@@ -117,6 +117,10 @@ export default function Accueil({ invitation }) {
             <span className="led-chiffre">+3</span>
             <span>pour un tour du chapeau</span>
           </div>
+          <div>
+            <span className="led-chiffre">+2</span>
+            <span>pour le pointage final deviné</span>
+          </div>
         </div>
         <p className="note">
           Tu oublies de choisir? On te donne ton joueur du match d’avant, ou le meilleur pointeur encore libre.

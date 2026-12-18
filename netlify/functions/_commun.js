@@ -289,6 +289,14 @@ export function calculerPointage(buts, passes) {
   return { tour_chapeau: tourChapeau, points: buts * 2 + passes + (tourChapeau ? 3 : 0) }
 }
 
+// Pointage deviné : +2 si le pointage final (prolongation et tirs de barrage
+// compris) est exactement celui prédit.
+export const POINTS_POINTAGE_DEVINE = 2
+export function bonusPronostic(prono, scoreDom, scoreVis) {
+  if (!prono || !Number.isInteger(scoreDom) || !Number.isInteger(scoreVis)) return 0
+  return prono.score_dom === scoreDom && prono.score_vis === scoreVis ? POINTS_POINTAGE_DEVINE : 0
+}
+
 // Buts et passes de chaque patineur d'un match (les buts en tirs de barrage
 // ne sont pas comptés par l'API dans les stats du joueur : même règle ici).
 export function statsDuBoxscore(boxscore) {

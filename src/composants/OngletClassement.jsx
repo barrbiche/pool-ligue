@@ -7,7 +7,7 @@ export function calculerClassement({ membres, resultats, matchs }) {
   const finis = matchs.filter((m) => m.statut === 'termine')
   const dernier = finis[finis.length - 1]
   const totaux = Object.fromEntries(
-    membres.map((m) => [m.user_id, { ...m, points: 0, buts: 0, passes: 0, chapeaux: 0, matchs: 0, dernier: null }])
+    membres.map((m) => [m.user_id, { ...m, points: 0, buts: 0, passes: 0, chapeaux: 0, exacts: 0, matchs: 0, dernier: null }])
   )
   for (const r of resultats) {
     const t = totaux[r.user_id]
@@ -16,6 +16,7 @@ export function calculerClassement({ membres, resultats, matchs }) {
     t.buts += r.buts
     t.passes += r.passes
     t.chapeaux += r.tour_chapeau ? 1 : 0
+    t.exacts += r.bonus > 0 ? 1 : 0
     t.matchs += 1
     if (dernier && r.match_id === dernier.id) t.dernier = r.points
   }
@@ -66,6 +67,7 @@ export default function OngletClassement({ classement, moi, donnees }) {
               <span>{c.pseudo}</span>
               <span className="discret">
                 {c.buts} B, {c.passes} A{c.chapeaux ? `, ${c.chapeaux} tour${c.chapeaux > 1 ? 's' : ''} du chapeau` : ''}
+                {c.exacts ? `, 🎯 ${c.exacts}` : ''}
               </span>
             </span>
             {c.dernier > 0 && <span className="classement-delta">+{c.dernier}</span>}

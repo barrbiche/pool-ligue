@@ -734,7 +734,7 @@ select:focus {
 
 .pointage-led {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
   background: var(--tableau);
   border-radius: 10px;
@@ -745,6 +745,7 @@ select:focus {
 
 .pointage-led > div {
   display: grid;
+  align-content: start;
   gap: 0.35rem;
   font-size: 0.85rem;
 }
@@ -4157,5 +4158,596 @@ button.carte-match,
   .lumiere-lampe {
     animation: fondu 0.6s ease reverse forwards !important;
     animation-duration: 0.6s !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Pointage deviné : un petit tableau indicateur qu'on règle soi-même
+   -------------------------------------------------------------------------- */
+
+.devine-prime {
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--or);
+}
+
+.devine-tableau {
+  background: var(--tableau);
+  border-radius: 12px;
+  padding: 0.9rem 0.6rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  box-shadow: inset 0 0 0 2px #1c2533, inset 0 0 0 5px var(--tableau), inset 0 0 0 6px #232e3e;
+}
+
+.devine-equipe {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+}
+
+.devine-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #e9eef5;
+}
+
+.devine-reglage {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.devine-led {
+  font-size: clamp(2.1rem, 11vw, 2.9rem);
+  min-width: 2.2ch;
+  justify-items: center;
+}
+
+.devine-chiffre {
+  animation: devineChiffre 0.22s ease-out;
+}
+
+@keyframes devineChiffre {
+  from {
+    opacity: 0.2;
+    transform: translateY(-6px);
+  }
+}
+
+.devine-bouton {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  border: 1px solid #2a3647;
+  background: #0b121c;
+  color: #e9eef5;
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.devine-bouton:hover:not(:disabled) {
+  background: #16202e;
+}
+
+.devine-bouton:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.devine-bouton:disabled {
+  opacity: 0.3;
+}
+
+.devine-tableau > .devine-tiret {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 2rem;
+  color: var(--led);
+  opacity: 0.6;
+  align-self: end;
+  padding-bottom: 0.55rem;
+}
+
+.devine-qui {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.devine-pastilles {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.devine-pastilles > span {
+  margin-right: -0.3rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.devine-pastilles .pas-fait {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.devine-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.devine-liste li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--rayon);
+  transition: background 0.3s ease;
+}
+
+.devine-liste li.moi {
+  background: var(--bleu-pale);
+}
+
+.devine-liste li.pile {
+  background: color-mix(in srgb, var(--or) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--or);
+}
+
+.devine-nom {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.devine-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--encre-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.devine-score b {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.3rem;
+  color: var(--encre);
+}
+
+.devine-liste li.pile .devine-score b {
+  color: var(--or);
+}
+
+.devine-score .devine-tiret {
+  color: var(--encre-2);
+}
+
+/* Historique : le pointage deviné sous les stats de chacun */
+.details-stats {
+  display: grid;
+  justify-items: end;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.details-devine {
+  font-size: 0.78rem;
+  color: var(--encre-2);
+}
+
+.details-devine.exact {
+  color: var(--or);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Onglet Stats : les trophées accrochés au plafond comme des bannières
+   -------------------------------------------------------------------------- */
+
+.stats-pool {
+  display: grid;
+  gap: 0;
+}
+
+.voute {
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0 0.5rem;
+}
+
+.voute-entete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.voute-entete h2 {
+  margin: 0;
+}
+
+/* La poutre du plafond où pendent les bannières */
+.bannieres {
+  list-style: none;
+  margin: 0;
+  padding: 1.1rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.6rem 0.8rem;
+  background: linear-gradient(180deg, #2b3a52, #1a2537) top / 100% 6px no-repeat;
+}
+
+@media (min-width: 560px) {
+  .bannieres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .bannieres {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.banniere {
+  position: relative;
+  display: grid;
+  transform-origin: 50% -1.1rem;
+  animation:
+    descendBanniere 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.1) backwards,
+    balanceBanniere 7s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 70ms), calc(0.7s + var(--i) * -0.9s);
+}
+
+/* Les deux câbles qui tiennent la bannière */
+.banniere::before,
+.banniere::after {
+  content: '';
+  position: absolute;
+  top: -1.1rem;
+  width: 2px;
+  height: 1.1rem;
+  background: linear-gradient(#55657d, #2c394d);
+}
+
+.banniere::before {
+  left: 18%;
+}
+
+.banniere::after {
+  right: 18%;
+}
+
+.banniere-tissu {
+  --fond: color-mix(in srgb, var(--couleur) 62%, #05080d);
+  --liseré: color-mix(in srgb, var(--couleur) 30%, #f5f1e6);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  text-align: center;
+  min-height: 11.5rem;
+  padding: 0.9rem 0.6rem 3.3rem;
+  color: #fff;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.22), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.22)),
+    linear-gradient(
+      180deg,
+      var(--fond) 0 calc(100% - 2.6rem),
+      var(--liseré) calc(100% - 2.6rem) calc(100% - 2.35rem),
+      var(--fond) calc(100% - 2.35rem) calc(100% - 2.1rem),
+      var(--liseré) calc(100% - 2.1rem) calc(100% - 1.85rem),
+      var(--fond) calc(100% - 1.85rem)
+    );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1rem), 0 100%);
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+}
+
+.banniere.mienne .banniere-tissu {
+  box-shadow: inset 0 3px 0 var(--or);
+}
+
+.banniere-icone {
+  font-size: 1.9rem;
+  line-height: 1;
+  width: 3.1rem;
+  height: 3.1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 2px var(--liseré);
+  margin-bottom: 0.25rem;
+}
+
+.banniere-titre {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.15rem;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.banniere-gagnant {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.banniere-gagnant.plusieurs {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.banniere-detail {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+@keyframes descendBanniere {
+  from {
+    opacity: 0;
+    transform: translateY(-2.5rem) scaleY(0.6);
+  }
+}
+
+@keyframes balanceBanniere {
+  0%,
+  100% {
+    rotate: -0.8deg;
+  }
+  50% {
+    rotate: 0.8deg;
+  }
+}
+
+/* Joueurs fétiches */
+.fetiches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.fetiches li {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 7.5rem) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.4rem;
+  border-radius: var(--rayon);
+}
+
+.fetiches li.moi {
+  background: var(--bleu-pale);
+}
+
+.fetiche-membre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.fetiche-membre > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fetiche-joueur {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.fetiche-nom {
+  display: grid;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.fetiche-nom .lien-joueur {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fetiche-fois {
+  display: grid;
+  justify-items: end;
+  line-height: 1;
+}
+
+.fetiche-fois b {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.7rem;
+}
+
+/* Les plus choisis / les meilleurs choix */
+.duo-listes {
+  display: grid;
+  gap: 0 1rem;
+}
+
+.duo-listes .bloc {
+  align-content: start;
+}
+
+.devine-ok {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--rayon);
+  border: 1px solid color-mix(in srgb, var(--or) 45%, transparent);
+  background: color-mix(in srgb, var(--or) 10%, transparent);
+  color: var(--or);
+  font-weight: 600;
+  text-align: center;
+  animation: devineChiffre 0.3s ease-out;
+}
+
+@media (min-width: 760px) {
+  .duo-listes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.palmares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+}
+
+.palmares li {
+  display: grid;
+  grid-template-columns: 1.4rem auto 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--givre);
+}
+
+.palmares li:last-child {
+  border-bottom: none;
+}
+
+.palmares-rang {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: var(--encre-2);
+  text-align: center;
+}
+
+.palmares li:first-child .palmares-rang {
+  color: var(--or);
+}
+
+.palmares-nom {
+  display: grid;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.palmares .lien-joueur {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palmares-valeur {
+  font-size: 0.8rem;
+  color: var(--encre-2);
+  white-space: nowrap;
+}
+
+.palmares-valeur b {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: var(--encre);
+}
+
+/* Feuille de stats */
+.defile-x {
+  overflow-x: auto;
+  margin: 0 -0.25rem;
+}
+
+.feuille-stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+}
+
+.feuille-stats th,
+.feuille-stats td {
+  padding: 0.5rem 0.4rem;
+  text-align: right;
+  border-bottom: 1px solid var(--givre);
+  white-space: nowrap;
+}
+
+.feuille-stats thead th {
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: var(--encre-2);
+  border-bottom-width: 2px;
+}
+
+.feuille-stats thead th:first-child,
+.feuille-stats tbody th {
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+
+.feuille-stats tbody th {
+  font-weight: 600;
+}
+
+.feuille-stats tr.moi th,
+.feuille-stats tr.moi td {
+  background: var(--bleu-pale);
+}
+
+.feuille-membre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.feuille-points {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.15rem;
+}
+
+@media (min-width: 640px) {
+  .pointage-led {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banniere,
+  .devine-chiffre,
+  .devine-ok {
+    animation: none !important;
   }
 }

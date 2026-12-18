@@ -7,6 +7,10 @@ se calculent tout seuls après le match.
 
 - **Saison régulière** ou **séries éliminatoires**
 - Pointage : 2 pts par but, 1 pt par passe, +3 pour un tour du chapeau
+- Pointage deviné : chacun devine le pointage final du match (prolongation et
+  tirs de barrage compris), +2 pts si exact. Caché aux autres jusqu'au match.
+- Onglet **Stats** de chaque pool : trophées (buts, passes, pointages devinés,
+  séries...), joueurs fétiches, joueurs les plus choisis, feuille de stats.
 - Rotation : celui qui choisit en premier passe dernier au match suivant
 - Délais : 30 min par place (le dernier a jusqu'à 30 min avant le match, le 1er
   jamais plus de 6 h avant). Délai manqué = joueur du match d'avant, sinon le
@@ -33,6 +37,9 @@ se calculent tout seuls après le match.
 Dans Supabase > SQL Editor (le même projet que le pool familial), colle et roule
 `supabase/schema.sql`. Toutes les tables commencent par `pl_` : rien du pool
 familial n'est touché. Le script peut être relancé sans danger.
+
+Base créée avant le pointage deviné : roule aussi `supabase/ajout-pointage-devine.sql`
+(une fois, relançable). Sans lui, le site marche, mais sans pointage deviné.
 
 Dans Supabase > Authentication > URL Configuration, ajoute l'adresse du nouveau
 site dans **Redirect URLs** (ex. `https://pool-ligue.netlify.app/**`), sinon les

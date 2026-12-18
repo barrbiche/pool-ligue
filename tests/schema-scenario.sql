@@ -130,6 +130,31 @@ do $$ begin
 end $$;
 select pg_temp.doit_echouer($$select pl_quitter_pool((select val::uuid from t where cle='pool'))$$, 'créateur');
 
+-- Pointage deviné : chacun voit le sien, pas celui des autres avant le match
+select pl_faire_pronostic((select val::bigint from t where cle='match'), 3, 2);
+select pl_faire_pronostic((select val::bigint from t where cle='match'), 4, 2); -- change d'idée
+select pg_temp.doit_echouer(
+  $$select pl_faire_pronostic((select val::bigint from t where cle='match'), 21, 2)$$, '0 à 20');
+select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
+select pl_faire_pronostic((select val::bigint from t where cle='match'), 1, 5);
+do $$ begin
+  assert (select count(*) from pl_pronostics) = 1, 'Bob ne voit que son pointage avant le match';
+  assert (select score_vis from pl_pronostics) = 5, 'le pointage de Bob';
+  assert (select count(*) from pl_pronostics_faits((select val::uuid from t where cle='pool'))) = 2,
+         'on voit qui a deviné';
+end $$;
+select pg_temp.comme('cccccccc-0000-0000-0000-000000000003');
+select pg_temp.doit_echouer(
+  $$select pl_faire_pronostic((select val::bigint from t where cle='match'), 1, 1)$$, 'pas partie');
+do $$ begin
+  assert (select count(*) from pl_pronostics_faits((select val::uuid from t where cle='pool'))) = 0,
+         'rien pour un non-membre';
+end $$;
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ begin
+  assert (select score_dom from pl_pronostics) = 4, 'Alice voit son pointage modifié';
+end $$;
+
 -- Correction après le match : le match revient « à calculer »
 reset role;
 update pl_matchs set statut = 'termine', date_match = now() - interval '3 hours';
@@ -143,6 +168,14 @@ end $$;
 -- Les choix des autres restent fermés une fois le match commencé
 select pg_temp.doit_echouer(
   $$select pl_faire_choix((select val::bigint from t where cle='match'), 20, 'Joueur', 'MTL')$$, 'commencé');
+-- Match commencé : le pointage deviné est fermé et tout le monde voit ceux des autres
+select pg_temp.doit_echouer(
+  $$select pl_faire_pronostic((select val::bigint from t where cle='match'), 2, 2)$$, 'commencé');
+do $$ begin
+  assert (select count(*) from pl_pronostics) = 2, 'les deux pointages visibles après le début';
+  assert (select count(*) from pl_pronostics_faits((select val::uuid from t where cle='pool'))) = 0,
+         'plus rien d''ouvert';
+end $$;
 
 -- Séries : on ne peut remplacer qu'une équipe éliminée
 select pg_temp.doit_echouer(
@@ -169,5 +202,6 @@ reset role;
 do $$ begin
   assert (select count(*) from pl_matchs) = 0, 'matchs supprimés en cascade';
   assert (select count(*) from pl_choix) = 0, 'choix supprimés en cascade';
+  assert (select count(*) from pl_pronostics) = 0, 'pointages devinés supprimés en cascade';
 end $$;
 select 'SCÉNARIO RÉUSSI' as resultat;

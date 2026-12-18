@@ -6,7 +6,8 @@ import { assignerChoix } from '../netlify/functions/auto-assigner.js'
 import { envoyerRappels } from '../netlify/functions/rappels.js'
 
 // Faux client : filtres de base de PostgREST sur des tableaux.
-function fauxSupabase(tables) {
+// « erreurs » imite une table ou une colonne absente : (action, valeurs) => message ou null.
+function fauxSupabase(tables, erreurs = {}) {
   const journal = []
   function requete(nom) {
     let action = 'select'
@@ -42,6 +43,11 @@ function fauxSupabase(tables) {
         const t = (tables[nom] ||= [])
         let data = null
         let error = null
+        const panne = erreurs[nom]?.(action, valeurs)
+        if (panne) {
+          journal.push({ nom, action, panne })
+          return Promise.resolve({ data: null, error: { message: panne } }).then(ok)
+        }
         if (action === 'select') {
           data = appliquer()
           if (limite) data = data.slice(0, limite)
@@ -125,6 +131,70 @@ test('calcul des points : un boxscore pour deux pools, notifications une seule f
   await calculerPoints({ supabase, lire, notifier: async (u, m) => notifs.push([u, m]), maintenant: MAINTENANT })
   assert.equal(tables.pl_resultats.find((r) => r.user_id === 'u2').points, 10)
   assert.equal(notifs.length, 3)
+})
+
+test('pointage deviné : +2 seulement pour le pointage exact, dans chaque pool', async () => {
+  const tables = {
+    pl_matchs: [
+      { id: 1, pool_id: 'A', nhl_game_id: 99, date_match: iso(-3), equipe_dom: 'MTL', equipe_vis: 'TOR', statut: 'a_venir', points_calcules_at: null },
+      { id: 2, pool_id: 'B', nhl_game_id: 99, date_match: iso(-3), equipe_dom: 'MTL', equipe_vis: 'TOR', statut: 'a_venir', points_calcules_at: null },
+    ],
+    pl_choix: [
+      { match_id: 1, user_id: 'u1', joueur_nhl_id: 10, joueur_nom: 'Suzuki' },
+      { match_id: 1, user_id: 'u2', joueur_nhl_id: 20, joueur_nom: 'Matthews' },
+      { match_id: 2, user_id: 'u3', joueur_nhl_id: 30, joueur_nom: 'Hutson' },
+    ],
+    pl_pronostics: [
+      { match_id: 1, user_id: 'u1', score_dom: 4, score_vis: 3 }, // exact (prolongation comprise)
+      { match_id: 1, user_id: 'u2', score_dom: 3, score_vis: 4 }, // à l'envers
+      { match_id: 2, user_id: 'u3', score_dom: 4, score_vis: 3 }, // exact, autre pool
+    ],
+    pl_resultats: [],
+  }
+  const supabase = fauxSupabase(tables)
+  const lire = async () => ({
+    gameState: 'FINAL',
+    homeTeam: { score: 4 },
+    awayTeam: { score: 3 },
+    playerByGameStats: {
+      homeTeam: { forwards: [{ playerId: 10, goals: 1, assists: 0 }], defense: [{ playerId: 30, goals: 0, assists: 0 }] },
+      awayTeam: { forwards: [{ playerId: 20, goals: 0, assists: 2 }], defense: [] },
+    },
+  })
+  const notifs = []
+  await calculerPoints({ supabase, lire, notifier: async (u, m) => notifs.push([u, m]), maintenant: MAINTENANT })
+  const r = (u) => tables.pl_resultats.find((x) => x.user_id === u)
+  assert.deepEqual([r('u1').points, r('u1').bonus], [2 + 2, 2])
+  assert.deepEqual([r('u2').points, r('u2').bonus], [2, 0])
+  assert.deepEqual([r('u3').points, r('u3').bonus], [2, 2])
+  const msg = (u) => notifs.find(([x]) => x === u)[1].corps
+  assert.match(msg('u1'), /\+2 pts\. 🎯 \+2 pour ton pointage deviné!/)
+  assert.match(msg('u3'), /blanchi.*🎯 \+2/)
+  assert.doesNotMatch(msg('u2'), /🎯/)
+})
+
+test('pointage deviné : sans le SQL de l’ajout, les points des joueurs passent quand même', async () => {
+  const tables = {
+    pl_matchs: [{ id: 1, pool_id: 'A', nhl_game_id: 99, date_match: iso(-3), equipe_dom: 'MTL', equipe_vis: 'TOR', statut: 'a_venir', points_calcules_at: null }],
+    pl_choix: [{ match_id: 1, user_id: 'u1', joueur_nhl_id: 10, joueur_nom: 'Suzuki' }],
+    pl_resultats: [],
+  }
+  const supabase = fauxSupabase(tables, {
+    pl_pronostics: () => 'Could not find the table public.pl_pronostics',
+    pl_resultats: (action, v) =>
+      action === 'upsert' && [].concat(v).some((l) => 'bonus' in l) ? 'Could not find the bonus column' : null,
+  })
+  const lire = async () => ({
+    gameState: 'OFF',
+    homeTeam: { score: 2 },
+    awayTeam: { score: 1 },
+    playerByGameStats: { homeTeam: { forwards: [{ playerId: 10, goals: 1, assists: 1 }], defense: [] }, awayTeam: { forwards: [], defense: [] } },
+  })
+  const bilan = await calculerPoints({ supabase, lire, notifier: null, maintenant: MAINTENANT })
+  assert.deepEqual(bilan.erreurs, [])
+  assert.equal(tables.pl_resultats[0].points, 3)
+  assert.equal('bonus' in tables.pl_resultats[0], false)
+  assert.equal(tables.pl_matchs[0].statut, 'termine')
 })
 
 test('calcul des points : un match pas fini attend, un match reporté depuis longtemps est mis de côté', async () => {

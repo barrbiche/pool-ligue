@@ -92,6 +92,22 @@ create table if not exists pl_resultats (
   primary key (match_id, user_id)
 );
 create index if not exists pl_resultats_pool on pl_resultats (pool_id);
+-- Bonus du pointage deviné, déjà compris dans « points ».
+alter table pl_resultats add column if not exists bonus int not null default 0;
+
+-- Pointage deviné : le pointage final que chaque membre prédit pour un match
+-- (prolongation et tirs de barrage compris). Modifiable jusqu'au début du
+-- match; +2 points si c'est exactement le bon.
+create table if not exists pl_pronostics (
+  match_id bigint not null references pl_matchs(id) on delete cascade,
+  pool_id uuid not null references pl_pools(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  score_dom int not null check (score_dom between 0 and 20),
+  score_vis int not null check (score_vis between 0 and 20),
+  updated_at timestamptz not null default now(),
+  primary key (match_id, user_id)
+);
+create index if not exists pl_pronostics_pool on pl_pronostics (pool_id);
 
 -- Joueurs que le créateur bloque (blessés) : personne ne peut les choisir.
 create table if not exists pl_blessures (
@@ -168,6 +184,7 @@ alter table pl_matchs enable row level security;
 alter table pl_choix enable row level security;
 alter table pl_resultats enable row level security;
 alter table pl_blessures enable row level security;
+alter table pl_pronostics enable row level security;
 alter table pl_abonnements_push enable row level security;
 
 drop policy if exists pl_profils_lecture on pl_profils;
@@ -192,6 +209,14 @@ drop policy if exists pl_resultats_lecture on pl_resultats;
 create policy pl_resultats_lecture on pl_resultats for select to authenticated using (pl_est_membre(pool_id));
 drop policy if exists pl_blessures_lecture on pl_blessures;
 create policy pl_blessures_lecture on pl_blessures for select to authenticated using (pl_est_membre(pool_id));
+-- Pointage deviné : le sien toujours; ceux des autres seulement une fois le
+-- match commencé (sinon on pourrait copier).
+drop policy if exists pl_pronostics_lecture on pl_pronostics;
+create policy pl_pronostics_lecture on pl_pronostics for select to authenticated using (
+  user_id = auth.uid() or (pl_est_membre(pool_id) and exists (
+    select 1 from pl_matchs m where m.id = match_id and (m.statut <> 'a_venir' or m.date_match <= now())
+  ))
+);
 -- pl_abonnements_push : aucune règle = aucun accès du site (fonctions seulement).
 
 -- ---------------------------------------------------------------------
@@ -416,6 +441,42 @@ begin
   end if;
 end $$;
 
+-- Deviner le pointage final d'un match (modifiable jusqu'au début du match).
+create or replace function pl_faire_pronostic(p_match bigint, p_dom int, p_vis int)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  m pl_matchs%rowtype;
+begin
+  if v_uid is null then raise exception 'Connecte-toi pour deviner le pointage.'; end if;
+  if p_dom is null or p_vis is null or p_dom not between 0 and 20 or p_vis not between 0 and 20 then
+    raise exception 'Les pointages vont de 0 à 20.';
+  end if;
+  select * into m from pl_matchs where id = p_match;
+  if not found then raise exception 'Match introuvable.'; end if;
+  if not exists (select 1 from pl_membres where pool_id = m.pool_id and user_id = v_uid) then
+    raise exception 'Tu ne fais pas partie de ce pool.';
+  end if;
+  if m.statut <> 'a_venir' or m.date_match <= now() then
+    raise exception 'Le match est commencé : le pointage deviné est fermé.';
+  end if;
+  insert into pl_pronostics (match_id, pool_id, user_id, score_dom, score_vis)
+    values (p_match, m.pool_id, v_uid, p_dom, p_vis)
+    on conflict (match_id, user_id) do update
+      set score_dom = excluded.score_dom, score_vis = excluded.score_vis, updated_at = now();
+end $$;
+
+-- Qui a déjà deviné le pointage des matchs pas encore commencés (jamais le
+-- pointage lui-même) : pour afficher « 3 sur 5 ont deviné ».
+create or replace function pl_pronostics_faits(p_pool uuid)
+returns table (match_id bigint, user_id uuid)
+language sql stable security definer set search_path = public as $$
+  select p.match_id, p.user_id
+  from pl_pronostics p join pl_matchs m on m.id = p.match_id
+  where p.pool_id = p_pool and m.statut = 'a_venir' and m.date_match > now()
+    and exists (select 1 from pl_membres where pool_id = p_pool and user_id = auth.uid());
+$$;
+
 -- Seules les personnes connectées peuvent appeler ces actions (pas « anon »).
 do $$
 declare f text;
@@ -425,7 +486,8 @@ begin
     'pl_faire_choix(bigint, int, text, text, int)', 'pl_quitter_pool(uuid)',
     'pl_retirer_membre(uuid, uuid)', 'pl_supprimer_pool(uuid)',
     'pl_remplacer_equipe(uuid, text, text)', 'pl_bloquer_joueur(uuid, int, text, boolean)',
-    'pl_corriger_choix(bigint, uuid, int, text, text, int)'
+    'pl_corriger_choix(bigint, uuid, int, text, text, int)',
+    'pl_faire_pronostic(bigint, int, int)', 'pl_pronostics_faits(uuid)'
   ] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);

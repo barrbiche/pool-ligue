@@ -4,12 +4,14 @@ import { naviguer } from '../lib/routeur'
 import OngletMatchs from './OngletMatchs'
 import OngletClassement, { calculerClassement } from './OngletClassement'
 import OngletHistorique from './OngletHistorique'
+import OngletStats from './OngletStats'
 import OngletLnh from './OngletLnh'
 import OngletPool from './OngletPool'
 
 const ONGLETS = [
   { id: 'matchs', libelle: 'Matchs' },
   { id: 'classement', libelle: 'Classement' },
+  { id: 'stats', libelle: 'Stats' },
   { id: 'historique', libelle: 'Historique' },
   { id: 'lnh', libelle: 'LNH' },
   { id: 'pool', libelle: 'Pool' },
@@ -42,7 +44,7 @@ export default function Pool({ poolId, session, profil }) {
       }
       const matchs = matchsR.data || []
       const ouverts = matchs.filter((m) => m.statut === 'a_venir').map((m) => m.id)
-      const [profilsR, choixR, resultats] = await Promise.all([
+      const [profilsR, choixR, resultats, pronostics, faitsR] = await Promise.all([
         supabase.from('pl_profils').select('user_id, pseudo').in('user_id', (membresR.data || []).map((m) => m.user_id)),
         ouverts.length
           ? supabase.from('pl_choix').select('*').in('match_id', ouverts)
@@ -50,6 +52,17 @@ export default function Pool({ poolId, session, profil }) {
         toutLire((de, a) =>
           supabase.from('pl_resultats').select('*').eq('pool_id', poolId).order('match_id').range(de, a)
         ),
+        // Pointage deviné : le mien, et ceux des autres une fois le match commencé.
+        // null = la table n'existe pas encore (SQL de l'ajout pas roulé).
+        toutLire((de, a) =>
+          supabase
+            .from('pl_pronostics')
+            .select('match_id, user_id, score_dom, score_vis')
+            .eq('pool_id', poolId)
+            .order('match_id')
+            .range(de, a)
+        ).catch(() => null),
+        supabase.rpc('pl_pronostics_faits', { p_pool: poolId }),
       ])
       if (choixR.error) throw choixR.error
       const pseudos = Object.fromEntries((profilsR.data || []).map((p) => [p.user_id, p.pseudo]))
@@ -62,6 +75,10 @@ export default function Pool({ poolId, session, profil }) {
         choix: choixR.data || [],
         resultats,
         bloques: blessuresR.data || [],
+        pronostics: pronostics || [],
+        pronosticsActifs: pronostics !== null,
+        // Qui a déjà deviné le pointage des matchs pas encore commencés
+        pronosticsFaits: faitsR.error ? [] : faitsR.data || [],
       })
       setErreur('')
     } catch (err) {
@@ -173,6 +190,7 @@ export default function Pool({ poolId, session, profil }) {
               <OngletMatchs donnees={donnees} moi={moi} recharger={charger} allerA={changerOnglet} />
             )}
             {onglet === 'classement' && <OngletClassement donnees={donnees} classement={classement} moi={moi} />}
+            {onglet === 'stats' && <OngletStats donnees={donnees} moi={moi} />}
             {onglet === 'historique' && <OngletHistorique donnees={donnees} moi={moi} />}
             {onglet === 'lnh' && <OngletLnh pool={donnees.pool} />}
             {onglet === 'pool' && (

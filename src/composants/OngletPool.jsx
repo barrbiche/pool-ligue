@@ -131,6 +131,10 @@ function Reglements({ pool, nbMembres }) {
         </li>
         <li>Tu peux changer de joueur jusqu’au début du match, s’il n’est pas déjà pris.</li>
         <li>Pointage : 2 points par but, 1 point par passe, 3 points de plus pour un tour du chapeau.</li>
+        <li>
+          Pointage deviné : devine le pointage final de chaque match (prolongation et tirs de barrage compris). Pile
+          dessus : 2 points de plus. Tu peux le changer jusqu’au début du match.
+        </li>
         {pool.type === 'series' ? (
           <li>Pool des séries : si une équipe suivie est éliminée, le créateur la remplace par une équipe encore en vie.</li>
         ) : (

@@ -1,8 +1,9 @@
 // Cron : dès qu'un match est fini, calcule les points de chaque membre des
-// pools concernés (2 par but, 1 par passe, +3 pour un tour du chapeau) et
-// envoie à chacun son résultat. Un même match de la LNH peut servir à
+// pools concernés (2 par but, 1 par passe, +3 pour un tour du chapeau, +2
+// pour le pointage deviné exact) et envoie à chacun son résultat. Un même match de la LNH peut servir à
 // plusieurs pools : on ne va chercher son boxscore qu'une seule fois.
 import {
+  bonusPronostic,
   calculerPointage,
   envoyerPush,
   fetchJson,
@@ -93,8 +94,20 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
     .eq('match_id', match.id)
   if (error) throw error
 
+  // Pointages devinés. Si la table n'existe pas encore (SQL pas roulé), on
+  // calcule quand même les points des joueurs, sans bonus.
+  const { data: pronos, error: ePronos } = await supabase
+    .from('pl_pronostics')
+    .select('user_id, score_dom, score_vis')
+    .eq('match_id', match.id)
+  const parUser = Object.fromEntries((ePronos ? [] : pronos || []).map((p) => [p.user_id, p]))
+  const scoreDom = boxscore.homeTeam?.score
+  const scoreVis = boxscore.awayTeam?.score
+
   const lignes = (choix || []).map((c) => {
     const s = stats.get(Number(c.joueur_nhl_id)) || { buts: 0, passes: 0 }
+    const pointage = calculerPointage(s.buts, s.passes)
+    const bonus = bonusPronostic(parUser[c.user_id], scoreDom, scoreVis)
     return {
       match_id: match.id,
       pool_id: match.pool_id,
@@ -103,11 +116,19 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
       joueur_nom: c.joueur_nom,
       buts: s.buts,
       passes: s.passes,
-      ...calculerPointage(s.buts, s.passes),
+      tour_chapeau: pointage.tour_chapeau,
+      points: pointage.points + bonus,
+      bonus,
     }
   })
   if (lignes.length) {
-    const { error: e } = await supabase.from('pl_resultats').upsert(lignes, { onConflict: 'match_id,user_id' })
+    let { error: e } = await supabase.from('pl_resultats').upsert(lignes, { onConflict: 'match_id,user_id' })
+    // Colonne « bonus » absente (SQL pas roulé) : on enregistre sans elle.
+    if (e && /bonus/i.test(e.message || '')) {
+      ;({ error: e } = await supabase
+        .from('pl_resultats')
+        .upsert(lignes.map(({ bonus, ...l }) => l), { onConflict: 'match_id,user_id' }))
+    }
     if (e) throw e
   }
   // Un choix corrigé peut avoir changé de personne : on enlève les résultats orphelins.
@@ -134,10 +155,12 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
   if (!reserve?.length || !premiereFois || !notifier) return
 
   for (const l of lignes) {
-    const corps =
-      l.points > 0
-        ? `${l.joueur_nom} : ${l.buts} but${l.buts > 1 ? 's' : ''}, ${l.passes} passe${l.passes > 1 ? 's' : ''}. +${l.points} pts${l.tour_chapeau ? ' avec le tour du chapeau!' : '.'}`
+    const pointsJoueur = l.points - l.bonus
+    let corps =
+      pointsJoueur > 0
+        ? `${l.joueur_nom} : ${l.buts} but${l.buts > 1 ? 's' : ''}, ${l.passes} passe${l.passes > 1 ? 's' : ''}. +${pointsJoueur} pts${l.tour_chapeau ? ' avec le tour du chapeau!' : '.'}`
         : `${l.joueur_nom} a été blanchi. 0 pt ce soir.`
+    if (l.bonus > 0) corps += ` 🎯 +${l.bonus} pour ton pointage deviné!`
     await notifier(l.user_id, {
       titre: `Fin du match ${libelleMatch(match)}`,
       corps,

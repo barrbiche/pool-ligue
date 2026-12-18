@@ -4,7 +4,7 @@ import { naviguer } from '../lib/routeur'
 import { PastilleEquipe, PastilleMembre } from './Pastilles'
 
 export default function OngletHistorique({ donnees, moi }) {
-  const { matchs, resultats, parId } = donnees
+  const { matchs, resultats, parId, pronostics = [] } = donnees
   const [combien, setCombien] = useState(12)
   const [ouvert, setOuvert] = useState(null)
   const finis = matchs.filter((m) => m.statut === 'termine' || m.statut === 'annule').reverse()
@@ -20,6 +20,8 @@ export default function OngletHistorique({ donnees, moi }) {
 
   const parMatch = {}
   for (const r of resultats) (parMatch[r.match_id] ||= []).push(r)
+  const devine = {}
+  for (const p of pronostics) devine[`${p.match_id}|${p.user_id}`] = p
 
   return (
     <div className="historique">
@@ -45,12 +47,16 @@ export default function OngletHistorique({ donnees, moi }) {
                   </span>
                   <PastilleEquipe abbrev={m.equipe_dom} taille="petite" />
                 </span>
-                <span className="historique-moi">{mien ? `${mien.points} pt${mien.points > 1 ? 's' : ''}` : ''}</span>
+                <span className="historique-moi">
+                  {mien ? `${mien.points} pt${mien.points > 1 ? 's' : ''}` : ''}
+                  {mien?.bonus > 0 && <span className="historique-cible" title="Pointage deviné exact"> 🎯</span>}
+                </span>
               </button>
               {estOuvert && (
                 <ul className="details-historique">
                   {lignes.map((l) => {
                     const membre = parId[l.user_id]
+                    const p = devine[`${m.id}|${l.user_id}`]
                     return (
                       <li key={l.user_id}>
                         <PastilleMembre couleur={membre?.couleur || '#8a99ab'} pseudo={membre?.pseudo} taille={24} />
@@ -67,8 +73,15 @@ export default function OngletHistorique({ donnees, moi }) {
                             {l.joueur_nom}
                           </a>
                         </span>
-                        <span className="discret">
-                          {l.buts} B, {l.passes} A{l.tour_chapeau ? ', tour du chapeau' : ''}
+                        <span className="details-stats">
+                          <span className="discret">
+                            {l.buts} B, {l.passes} A{l.tour_chapeau ? ', tour du chapeau' : ''}
+                          </span>
+                          {p && (
+                            <span className={`details-devine${l.bonus > 0 ? ' exact' : ''}`}>
+                              {l.bonus > 0 ? `🎯 ${p.score_vis}–${p.score_dom}, +${l.bonus}` : `Devinait ${p.score_vis}–${p.score_dom}`}
+                            </span>
+                          )}
                         </span>
                         <span className="details-points">{l.points}</span>
                       </li>

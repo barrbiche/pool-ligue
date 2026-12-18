@@ -7,12 +7,13 @@ import { useEffets } from './Effets'
 import { PastilleEquipe, PastilleMembre, Photo } from './Pastilles'
 import { Tableau } from './Tableau'
 import SelecteurJoueur from './SelecteurJoueur'
+import PointageDevine from './PointageDevine'
 import { useMatchEnDirect } from '../lib/useDirect'
 import { pointsProvisoires } from '../lib/direct'
 import { nomCourt } from '../lib/format'
 
 export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
-  const { pool, matchs, choix, parId, bloques } = donnees
+  const { pool, matchs, choix, parId, bloques, membres } = donnees
   const maintenant = useMaintenant(15000)
   const { lumiere, toast } = useEffets()
   const aVenir = useMemo(() => matchs.filter((m) => m.statut === 'a_venir'), [matchs])
@@ -124,6 +125,20 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
           </p>
         ) : null}
       </section>
+
+      {donnees.pronosticsActifs && (
+        <PointageDevine
+          key={match.id}
+          match={match}
+          moi={moi}
+          membres={membres}
+          pronostics={donnees.pronostics}
+          faits={donnees.pronosticsFaits}
+          commence={commence}
+          jeu={jeu}
+          recharger={recharger}
+        />
+      )}
 
       {aVenir.length > 1 && (
         <section className="bloc">
