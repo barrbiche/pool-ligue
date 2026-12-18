@@ -1,4 +1,4 @@
-import { equipe } from '../../netlify/functions/_equipes.js'
+import { couleurSurFonce, equipe } from '../../netlify/functions/_equipes.js'
 import { etatMatch, estEnDirect, estFini } from '../lib/direct'
 import { heure } from '../lib/temps'
 import { LogoEquipe } from './Pastilles'
@@ -15,6 +15,10 @@ export default function CarteMatch({ match, onClick, compacte = false, children 
     <Balise
       type={onClick ? 'button' : undefined}
       className={`carte-match${direct ? ' en-direct' : ''}${fini ? ' finie' : ''}${compacte ? ' compacte' : ''}`}
+      style={{
+        '--club-vis': couleurSurFonce(equipe(match.vis.abbrev).couleur),
+        '--club-dom': couleurSurFonce(equipe(match.dom.abbrev).couleur),
+      }}
       onClick={onClick}
     >
       {[

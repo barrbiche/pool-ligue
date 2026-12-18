@@ -87,3 +87,12 @@ test('scores : match en direct, buts avec passeurs', () => {
   assert.deepEqual(pointsProvisoires(m, 48), { buts: 0, passes: 1, points: 1 })
   assert.deepEqual(pointsProvisoires(m, 7), { buts: 0, passes: 0, points: 0 })
 })
+
+test('nouveaux buts : rien à la première lecture, puis seulement les buts ajoutés', async () => {
+  const { nouveauxButs } = await import('../src/lib/direct.js')
+  const m = (id, n) => ({ id, buts: Array.from({ length: n }, (_, i) => ({ temps: `0${i}:00` })) })
+  const premier = nouveauxButs(null, [m(1, 2), m(2, 0)])
+  assert.equal(premier.buts.length, 0)
+  const second = nouveauxButs(premier.connus, [m(1, 3), m(2, 0), m(3, 1)])
+  assert.deepEqual(second.buts.map((b) => [b.match.id, b.but.temps]), [[1, '02:00']]) // match 3 : nouveau, pas de fête
+})

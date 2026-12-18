@@ -53,3 +53,14 @@ export function texteSur(couleurHex) {
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
   return lum > 0.6 ? '#14213A' : '#FFFFFF'
 }
+
+// Couleur d'équipe assez claire pour être vue sur le fond foncé du site
+// (les bleus marine de Toronto ou Winnipeg disparaîtraient sinon).
+export function couleurSurFonce(couleurHex) {
+  const h = couleurHex.replace('#', '')
+  const c = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16))
+  const lum = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255
+  if (lum >= 0.28) return couleurHex
+  const melange = c.map((v) => Math.round(v + (255 - v) * 0.45))
+  return `#${melange.map((v) => v.toString(16).padStart(2, '0')).join('')}`
+}

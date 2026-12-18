@@ -2,6 +2,9 @@ import { supabase } from '../lib/supabase'
 import { naviguer } from '../lib/routeur'
 import { NOM_SITE } from '../lib/marque'
 import BoutonNotifications from './BoutonNotifications'
+import BandeauScores from './BandeauScores'
+import CelebrationBut from './CelebrationBut'
+import FiletSecurite from './FiletSecurite'
 
 // Menu principal : en bas de l'écran sur cellulaire, sur le côté sur ordi.
 const SECTIONS = [
@@ -46,7 +49,17 @@ export default function Coquille({ page, children }) {
           </button>
         </div>
       </nav>
-      <div className="coquille-contenu">{children}</div>
+      <div className="coquille-contenu">
+        <FiletSecurite>
+          <BandeauScores />
+        </FiletSecurite>
+        <div key={page} className="entree-page">
+          <FiletSecurite key={page}>{children}</FiletSecurite>
+        </div>
+      </div>
+      <FiletSecurite>
+        <CelebrationBut />
+      </FiletSecurite>
     </div>
   )
 }

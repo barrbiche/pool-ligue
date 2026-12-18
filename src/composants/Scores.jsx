@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { lireFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { estEnDirect, estFini } from '../lib/direct'
-import { equipe } from '../../netlify/functions/_equipes.js'
+import { couleurSurFonce, equipe } from '../../netlify/functions/_equipes.js'
 import CarteMatch from './CarteMatch'
 import { LogoEquipe, Photo } from './Pastilles'
 
@@ -131,8 +131,8 @@ function BarreTirs({ match }) {
   const total = (match.vis.tirs || 0) + (match.dom.tirs || 0) || 1
   return (
     <span className="barre-tirs" aria-hidden="true">
-      <span style={{ width: `${(match.vis.tirs / total) * 100}%`, background: equipe(match.vis.abbrev).couleur }} />
-      <span style={{ width: `${(match.dom.tirs / total) * 100}%`, background: equipe(match.dom.abbrev).couleur }} />
+      <span style={{ width: `${(match.vis.tirs / total) * 100}%`, background: couleurSurFonce(equipe(match.vis.abbrev).couleur) }} />
+      <span style={{ width: `${(match.dom.tirs / total) * 100}%`, background: couleurSurFonce(equipe(match.dom.abbrev).couleur) }} />
     </span>
   )
 }

@@ -27,3 +27,19 @@ export function etatMatch(m, heure) {
   }
   return heure ? heure(m.debut) : ''
 }
+
+// Compare le nombre de buts de chaque match avec la lecture précédente.
+// La toute première lecture ne déclenche rien. Fonction pure (testée).
+export function nouveauxButs(connus, matchs) {
+  const suivants = new Map(matchs.map((m) => [m.id, m.buts.length]))
+  if (!connus) return { buts: [], connus: suivants }
+  const buts = []
+  for (const m of matchs) {
+    const avant = connus.get(m.id)
+    if (avant !== undefined && m.buts.length > avant) {
+      for (const but of m.buts.slice(avant)) buts.push({ match: m, but })
+    }
+  }
+  return { buts, connus: suivants }
+}
+

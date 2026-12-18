@@ -7,6 +7,10 @@ import { estEnDirect, pointsProvisoires } from '../lib/direct'
 import { POSITIONS_COURT, rangFr } from '../lib/format'
 import { equipe } from '../../netlify/functions/_equipes.js'
 import CarteMatch from './CarteMatch'
+import MatchVedette, { choisirVedette } from './MatchVedette'
+import { useMesEquipes } from '../lib/mesEquipes'
+import CarteJoueur from './CarteJoueur'
+import { useScoresDuJour } from '../lib/scoresDuJour'
 import { LogoEquipe, Photo } from './Pastilles'
 
 // Lit une fonction et la relit à intervalle (0 = une seule fois).
@@ -29,7 +33,7 @@ function useDonnees(chemin, rafraichirMs = 0, cacheMs = 20e3) {
 }
 
 export default function CeSoir({ profil, session }) {
-  const scores = useDonnees('scores', 30e3, 20e3)
+  const scores = useScoresDuJour()
   const matchs = scores.donnees?.matchs || []
   const enDirect = matchs.filter(estEnDirect).length
 
@@ -57,6 +61,8 @@ export default function CeSoir({ profil, session }) {
           </div>
         </header>
 
+        <Vedette matchs={matchs} />
+
         <section className="section-soir">
           <div className="section-entete">
             <h2>Matchs du jour</h2>
@@ -83,8 +89,10 @@ export default function CeSoir({ profil, session }) {
             <p className="note">Pas de match aujourd’hui dans la LNH. Les prochains sont dans l’onglet Scores.</p>
           ) : (
             <div className="rangee-defilante">
-              {matchs.map((m) => (
-                <CarteMatch key={m.id} match={m} compacte onClick={() => naviguer(`/scores?match=${m.id}`)} />
+              {matchs.map((m, i) => (
+                <div key={m.id} className="apparait" style={{ '--i': i }}>
+                  <CarteMatch match={m} compacte onClick={() => naviguer(`/scores?match=${m.id}`)} />
+                </div>
               ))}
             </div>
           )}
@@ -98,6 +106,12 @@ export default function CeSoir({ profil, session }) {
       </main>
     </div>
   )
+}
+
+function Vedette({ matchs }) {
+  const suivies = useMesEquipes()
+  if (!matchs.length) return null
+  return <MatchVedette match={choisirVedette(matchs, suivies)} />
 }
 
 // ---------------------------------------------------------------------------
@@ -306,20 +320,23 @@ function Meneurs() {
       ) : (
         <div className="grille-meneurs">
           {CATEGORIES.map((c) => (
-            <ol key={c.id} className={`liste-meneurs${categorie === c.id ? ' visible' : ''}`} aria-label={c.libelle}>
-              <li className="liste-meneurs-titre">{c.libelle}</li>
-              {listes[c.id].map((j, i) => (
+            <div key={c.id} className={`colonne-meneurs${categorie === c.id ? ' visible' : ''}`}>
+              <CarteJoueur joueur={listes[c.id][0]} categorie={c.libelle} valeur={listes[c.id][0]?.valeur} />
+            <ol className="liste-meneurs" start={2} aria-label={c.libelle}>
+              {listes[c.id].slice(1).map((j, k) => {
+                const i = k + 1
+                return (
                 <li key={j.id}>
                   <a
                     href={`/joueur/${j.id}`}
-                    className={`meneur-ligne${i === 0 ? ' premier' : ''}`}
+                    className="meneur-ligne"
                     onClick={(e) => {
                       e.preventDefault()
                       naviguer(`/joueur/${j.id}`)
                     }}
                   >
                     <span className="meneur-rang">{i + 1}</span>
-                    <Photo nhlId={j.id} photo={j.photo} abbrev={j.equipe} taille={i === 0 ? 48 : 36} />
+                    <Photo nhlId={j.id} photo={j.photo} abbrev={j.equipe} taille={36} />
                     <span className="meneur-nom">
                       <span>{j.nom}</span>
                       <span className="discret">
@@ -329,8 +346,10 @@ function Meneurs() {
                     <span className="meneur-valeur">{j.valeur}</span>
                   </a>
                 </li>
-              ))}
+                )
+              })}
             </ol>
+            </div>
           ))}
         </div>
       )}

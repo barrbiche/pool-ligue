@@ -3173,16 +3173,7 @@ button.carte-match:active {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .liste-meneurs {
-    display: grid;
     align-content: start;
-  }
-  .liste-meneurs-titre {
-    display: block;
-    font-family: var(--f-titre);
-    font-weight: 800;
-    font-size: 1.15rem;
-    color: var(--encre-2);
-    padding-bottom: 0.3rem;
   }
 }
 
@@ -3435,6 +3426,718 @@ button.carte-match:active {
   align-items: center;
   gap: 0.3rem;
   font-size: 0.78rem;
+}
+
+/* ==========================================================================
+   Animations et grands moments
+   ========================================================================== */
+
+/* Les lumières de l'aréna bougent très lentement au plafond */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(106, 166, 255, 0.09), transparent 35%),
+    radial-gradient(circle at 70% 10%, rgba(255, 255, 255, 0.05), transparent 30%);
+  animation: plafond 38s ease-in-out infinite alternate;
+}
+
+@keyframes plafond {
+  to {
+    transform: translate3d(6%, 4%, 0) rotate(4deg);
+  }
+}
+
+/* Changement de page */
+.entree-page {
+  animation: entreePage 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes entreePage {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Apparition en cascade (une fois, au chargement) */
+.apparait {
+  animation: apparait 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* Cartes de match aux couleurs des deux équipes */
+.carte-match {
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--club-vis, transparent) 20%, transparent) 0%, transparent 42%),
+    linear-gradient(280deg, color-mix(in srgb, var(--club-dom, transparent) 20%, transparent) 0%, transparent 42%),
+    linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+button.carte-match:hover,
+.resume-pool:hover,
+.meneur-ligne:hover {
+  transform: translateY(-2px);
+}
+
+button.carte-match,
+.resume-pool,
+.meneur-ligne {
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, background-color 0.2s ease;
+}
+
+/* --------------------------------------------------------------------------
+   Bandeau de scores qui défile
+   -------------------------------------------------------------------------- */
+
+.bandeau-scores {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  overflow: hidden;
+  background: linear-gradient(180deg, #03060b, #060b13);
+  border-bottom: 1px solid var(--bordure);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+
+.bandeau-piste {
+  display: flex;
+  width: max-content;
+  animation: defile var(--duree, 40s) linear infinite;
+}
+
+.bandeau-scores:hover .bandeau-piste,
+.bandeau-scores:focus-within .bandeau-piste {
+  animation-play-state: paused;
+}
+
+@keyframes defile {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bandeau-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1.1rem;
+  color: var(--encre);
+  text-decoration: none;
+  white-space: nowrap;
+  border-right: 1px solid var(--bordure);
+  font-size: 0.85rem;
+  transition: background-color 0.3s ease;
+}
+
+.bandeau-match:hover {
+  background: var(--glace-2);
+}
+
+.bandeau-abbrev {
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.bandeau-score {
+  font-family: var(--f-led);
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--led);
+  text-shadow: 0 0 6px var(--led-ombre);
+}
+
+.bandeau-sep {
+  color: var(--encre-2);
+}
+
+.bandeau-etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--encre-2);
+  font-size: 0.78rem;
+  margin-left: 0.25rem;
+}
+
+.bandeau-match.direct .bandeau-etat {
+  color: var(--rouge);
+  font-weight: 600;
+}
+
+.bandeau-match.but {
+  animation: bandeauBut 1s ease-in-out 6;
+}
+
+@keyframes bandeauBut {
+  50% {
+    background: rgba(255, 68, 54, 0.28);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Célébration de but
+   -------------------------------------------------------------------------- */
+
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 40, 40, 0.18), rgba(3, 6, 11, 0.72) 70%);
+  animation: fondu 0.3s ease;
+  cursor: pointer;
+}
+
+.celebration-carte {
+  width: min(92vw, 30rem);
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  text-align: center;
+  padding: 1.5rem 1.25rem 1.25rem;
+  border-radius: 18px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--club) 45%, transparent), transparent 60%),
+    linear-gradient(180deg, #111a29, #0a1019);
+  border: 1px solid color-mix(in srgb, var(--club) 60%, var(--bordure));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 60px color-mix(in srgb, var(--club) 35%, transparent);
+  animation: celebrationEntre 0.55s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+
+@keyframes celebrationEntre {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-3deg);
+  }
+}
+
+.celebration-mot {
+  display: flex;
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: clamp(4.5rem, 22vw, 7.5rem);
+  line-height: 0.85;
+  color: #fff;
+  text-shadow: 0 0 30px rgba(255, 68, 54, 0.8), 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+.celebration-mot span {
+  display: inline-block;
+  animation: lettre 0.6s cubic-bezier(0.2, 1.6, 0.3, 1) both;
+  animation-delay: calc(0.15s + var(--i) * 0.07s);
+}
+
+@keyframes lettre {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.6);
+  }
+}
+
+.celebration-joueur {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+  animation: apparait 0.5s 0.45s both;
+}
+
+.celebration-texte {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.celebration-texte strong {
+  font-family: var(--f-titre);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+
+.celebration-equipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--encre-2);
+}
+
+.celebration-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 1.5rem;
+  background: var(--tableau);
+  border-radius: 10px;
+  padding: 0.4rem 0.9rem;
+  animation: apparait 0.5s 0.6s both;
+}
+
+.celebration-mien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: var(--or);
+  animation: apparait 0.5s 0.8s both, pulse 1.8s 1.3s ease-out 2;
+  border-radius: 10px;
+  padding: 0.2rem 0.6rem;
+}
+
+.celebration-mien .provisoire {
+  font-size: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Match vedette (jumbotron)
+   -------------------------------------------------------------------------- */
+
+.vedette {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  margin-top: 1rem;
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1rem 1rem;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  border-radius: 18px;
+  border: 1px solid var(--bordure);
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--club-vis) 55%, transparent) 0%, transparent 46%),
+    linear-gradient(285deg, color-mix(in srgb, var(--club-dom) 55%, transparent) 0%, transparent 46%),
+    radial-gradient(ellipse at 50% 0%, #182640, #070c14 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 20px 50px rgba(0, 0, 0, 0.45);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vedette:hover {
+  transform: translateY(-2px);
+}
+
+.vedette.en-direct {
+  border-color: color-mix(in srgb, var(--rouge) 50%, var(--bordure));
+}
+
+/* Deux projecteurs qui balaient la glace */
+.vedette-projecteurs {
+  position: absolute;
+  inset: -60% -20% auto;
+  height: 220%;
+  pointer-events: none;
+  background:
+    conic-gradient(from 160deg at 25% 0%, transparent 0deg, rgba(255, 255, 255, 0.09) 10deg, transparent 22deg),
+    conic-gradient(from 178deg at 75% 0%, transparent 0deg, rgba(255, 255, 255, 0.07) 9deg, transparent 20deg);
+  animation: projecteurs 9s ease-in-out infinite alternate;
+}
+
+@keyframes projecteurs {
+  to {
+    transform: translateX(8%) rotate(3deg);
+  }
+}
+
+.vedette-etiquette {
+  position: relative;
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(3, 6, 11, 0.6);
+  border: 1px solid var(--bordure);
+}
+
+.vedette.en-direct .vedette-etiquette {
+  color: var(--rouge);
+}
+
+.vedette-equipes {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vedette-equipe {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  animation: apparait 0.6s both;
+}
+
+.vedette-equipe.gauche {
+  order: 1;
+}
+
+.vedette-centre {
+  order: 2;
+}
+
+.vedette-equipe.droite {
+  order: 3;
+  animation-delay: 0.1s;
+}
+
+.vedette-equipe .medaillon {
+  width: clamp(58px, 17vw, 92px) !important;
+  height: clamp(58px, 17vw, 92px) !important;
+  animation: flotte 6s ease-in-out infinite;
+}
+
+.vedette-equipe.droite .medaillon {
+  animation-delay: -3s;
+}
+
+@keyframes flotte {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.vedette-abbrev {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  line-height: 1;
+}
+
+.vedette-nom {
+  font-size: 0.82rem;
+  color: var(--encre-2);
+}
+
+.vedette-centre {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+}
+
+.vedette-led {
+  font-size: clamp(1.6rem, 8vw, 3.2rem);
+}
+
+.vedette-etat {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.vedette.en-direct .vedette-etat {
+  color: var(--rouge);
+}
+
+.vedette-tirs {
+  font-size: 0.8rem;
+  color: var(--encre-2);
+}
+
+.vedette-buts {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 0.75rem;
+}
+
+.vedette-but {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+/* --------------------------------------------------------------------------
+   Cartes de hockey (meneurs)
+   -------------------------------------------------------------------------- */
+
+.colonne-meneurs {
+  display: none;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.colonne-meneurs.visible {
+  display: grid;
+}
+
+.colonne-meneurs .liste-meneurs {
+  display: grid;
+}
+
+.carte-hockey {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  aspect-ratio: 5 / 6;
+  max-width: 280px;
+  width: 100%;
+  justify-self: center;
+  border-radius: 14px;
+  color: #fff;
+  text-decoration: none;
+  isolation: isolate;
+  border: 2px solid color-mix(in srgb, var(--club) 70%, #ffffff 15%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45), inset 0 0 0 4px rgba(255, 255, 255, 0.06);
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s ease;
+  animation: apparait 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.carte-hockey:hover {
+  transform: translateY(-6px) rotate(-1deg);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55), 0 0 40px color-mix(in srgb, var(--club) 35%, transparent);
+}
+
+.carte-hockey-fond {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 10px, transparent 10px 22px),
+    radial-gradient(circle at 50% 75%, color-mix(in srgb, var(--club) 85%, #ffffff 10%), color-mix(in srgb, var(--club) 55%, #03060b) 70%);
+}
+
+.carte-hockey-filigrane {
+  position: absolute;
+  right: -0.4rem;
+  top: 2.2rem;
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: 6rem;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.08);
+  letter-spacing: -0.02em;
+}
+
+.carte-hockey-haut {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.7rem 0;
+}
+
+.carte-hockey-categorie {
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 1.1rem;
+  background: rgba(3, 6, 11, 0.55);
+  border-radius: 6px;
+  padding: 0.1rem 0.5rem;
+}
+
+.carte-hockey-led {
+  font-size: 1.9rem;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.carte-hockey-photo {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.carte-hockey-photo .photo-libre,
+.carte-hockey-photo .chandail {
+  width: 78% !important;
+  height: auto !important;
+  max-height: 100%;
+}
+
+.photo-libre {
+  display: block;
+  flex-shrink: 0;
+}
+
+.photo-libre img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  display: block;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+
+.carte-hockey-bas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem 0.65rem;
+  background: linear-gradient(180deg, rgba(3, 6, 11, 0.55), rgba(3, 6, 11, 0.92));
+  border-top: 2px solid color-mix(in srgb, var(--club) 70%, #ffffff 20%);
+}
+
+.carte-hockey-nom {
+  display: grid;
+  line-height: 1.15;
+  min-width: 0;
+  text-align: left;
+}
+
+.carte-hockey-nom strong {
+  font-family: var(--f-titre);
+  font-size: 1.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carte-hockey-nom span {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Le reflet holographique : passe une fois à l'arrivée, puis au survol */
+.carte-hockey-reflet {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.28) 45%, rgba(170, 220, 255, 0.18) 52%, transparent 65%);
+  transform: translateX(-120%);
+  animation: reflet 1.4s 0.6s ease-in-out both;
+}
+
+.carte-hockey:hover .carte-hockey-reflet {
+  animation: reflet 1s ease-in-out;
+}
+
+@keyframes reflet {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@media (min-width: 1100px) {
+  .colonne-meneurs {
+    display: grid;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Courbes
+   -------------------------------------------------------------------------- */
+
+.courbe {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.courbe-guide line {
+  stroke: var(--bordure);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.courbe-guide text {
+  fill: var(--encre-2);
+  font-size: 15px;
+}
+
+.courbe-ligne {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: dessine 1.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation-delay: var(--delai, 0ms);
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
+}
+
+.courbe-aire {
+  opacity: 0;
+  animation: aire 1s 0.9s ease forwards;
+}
+
+@keyframes aire {
+  to {
+    opacity: 0.16;
+  }
+}
+
+@keyframes dessine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.courbe-point {
+  opacity: 0;
+  animation: montre 0.4s forwards;
+  animation-delay: calc(var(--delai, 0ms) + 1.5s);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.courbe-etiquette {
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 18px;
+  opacity: 0;
+  animation: montre 0.4s forwards;
+  animation-delay: 1.6s;
+}
+
+@keyframes montre {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  .bandeau-piste,
+  .vedette-projecteurs,
+  .vedette-equipe .medaillon {
+    animation: none !important;
+  }
+  .bandeau-scores {
+    overflow-x: auto;
+  }
+  .courbe-ligne {
+    stroke-dashoffset: 0;
+  }
+  .courbe-aire {
+    opacity: 0.16;
+  }
+  .courbe-point,
+  .courbe-etiquette {
+    opacity: 1;
+  }
+  .carte-hockey-reflet {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4,8 +4,9 @@ import { supabase } from '../lib/supabase'
 import { retour } from '../lib/routeur'
 import { jourCourt } from '../lib/temps'
 import { POSITIONS, age, enSecondes, libelleSaison, libelleSaisonCourt, minutes, plusMoins, pourcentage, rangFr } from '../lib/format'
-import { equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
+import { couleurSurFonce, equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
 import { PastilleEquipe, Photo } from './Pastilles'
+import { CourbeCourse } from './Graphiques'
 
 const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SVK: 'Slovaquie', CHE: 'Suisse', DEU: 'Allemagne', DNK: 'Danemark', LVA: 'Lettonie', NOR: 'Norvège', AUT: 'Autriche', FRA: 'France', SVN: 'Slovénie', BLR: 'Bélarus', KAZ: 'Kazakhstan', UKR: 'Ukraine', GBR: 'Royaume-Uni', AUS: 'Australie', NLD: 'Pays-Bas', POL: 'Pologne' }
 
@@ -107,6 +108,7 @@ export default function FicheJoueur({ id, compact = false }) {
         <>
           <TableauSaison f={f} />
           <Forme matchs={f.matchs} />
+          <Progression matchs={f.matchs} couleur={eq.couleur} />
           {dansMesPools && dansMesPools.fois > 0 && (
             <section className="bloc fiche-pools">
               <h2>Dans tes pools</h2>
@@ -224,6 +226,27 @@ function Forme({ matchs }) {
       </div>
       <p className="legende-barres">
         <span className="pastille-legende buts" /> Buts <span className="pastille-legende passes" /> Passes
+      </p>
+    </section>
+  )
+}
+
+// Points cumulés de la saison, match après match.
+function Progression({ matchs, couleur }) {
+  if (matchs.length < 3) return null
+  let total = 0
+  const valeurs = [0, ...[...matchs].reverse().map((m) => (total += m.pts))]
+  return (
+    <section className="bloc">
+      <h2>Progression</h2>
+      <CourbeCourse
+        series={[{ cle: 'pts', libelle: 'Points', couleur: couleurSurFonce(couleur), valeurs }]}
+        hauteur={170}
+        remplir
+        etiquetteFin={false}
+      />
+      <p className="discret">
+        {total} points en {matchs.length} matchs cette saison.
       </p>
     </section>
   )

@@ -42,12 +42,12 @@ export function PastilleEquipe({ abbrev, taille = 'normale', eteinte = false, sa
 
 // Photo officielle du joueur dans un cercle aux couleurs de son équipe.
 // Pas de photo (recrue, panne) : son chandail avec son numéro.
-export function Photo({ nhlId, photo, abbrev, numero, taille = 40 }) {
+export function Photo({ nhlId, photo, abbrev, numero, taille = 40, libre = false }) {
   const [echec, setEchec] = useState(false)
   const e = equipe(abbrev)
   if (echec || !nhlId) return <Chandail numero={numero} abbrev={abbrev} taille={taille} />
   return (
-    <span className="photo" style={{ width: taille, height: taille, '--club': e.couleur }} aria-hidden="true">
+    <span className={libre ? 'photo-libre' : 'photo'} style={{ width: taille, height: taille, '--club': e.couleur }} aria-hidden="true">
       <img
         src={photo || `https://assets.nhle.com/mugs/nhl/latest/${nhlId}.png`}
         alt=""

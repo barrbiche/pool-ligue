@@ -1,5 +1,6 @@
 import { Compteur, useFlip } from './Effets'
 import { PastilleMembre } from './Pastilles'
+import { CourbeCourse } from './Graphiques'
 
 // Totaux de chaque membre actuel, avec les ex aequo au même rang.
 export function calculerClassement({ membres, resultats, matchs }) {
@@ -54,6 +55,8 @@ export default function OngletClassement({ classement, moi, donnees }) {
         </span>
       </div>
 
+      <CourseAuClassement donnees={donnees} classement={classement} />
+
       <ol className="liste-classement">
         {classement.map((c) => (
           <li key={c.user_id} ref={ref(c.user_id)} className={`${c.rang === 1 ? 'premier' : ''}${c.user_id === moi ? ' moi' : ''}`}>
@@ -74,5 +77,25 @@ export default function OngletClassement({ classement, moi, donnees }) {
         ))}
       </ol>
     </div>
+  )
+}
+
+// La course : les points cumulés de chacun, match après match.
+function CourseAuClassement({ donnees, classement }) {
+  const finis = donnees.matchs.filter((m) => m.statut === 'termine')
+  if (finis.length < 2) return null
+  const parMatch = {}
+  for (const r of donnees.resultats) (parMatch[r.match_id] ||= {})[r.user_id] = r.points
+  const series = classement.slice(0, 8).map((c) => {
+    let total = 0
+    const valeurs = [0, ...finis.map((m) => (total += parMatch[m.id]?.[c.user_id] || 0))]
+    return { cle: c.user_id, libelle: c.pseudo, couleur: c.couleur, valeurs }
+  })
+  return (
+    <section className="bloc course">
+      <h2>La course</h2>
+      <CourbeCourse series={series} />
+      <p className="discret">Points cumulés après chacun des {finis.length} matchs.</p>
+    </section>
   )
 }
