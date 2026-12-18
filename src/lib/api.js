@@ -29,7 +29,11 @@ export async function lireFonction(chemin, dureeMs = 5 * 60e3) {
   if (deja && Date.now() - deja.quand < dureeMs) return deja.valeur
   const res = await fetch(`/.netlify/functions/${chemin}`)
   const json = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(json?.error || `Erreur ${res.status}`)
+  if (!res.ok) {
+    // La raison technique (ex. « HTTP 400 ») aide à trouver ce qui bloque.
+    const base = json?.error || `Erreur ${res.status}`
+    throw new Error(json?.raison ? `${base} (${json.raison})` : base)
+  }
   cache.set(chemin, { quand: Date.now(), valeur: json })
   return json
 }

@@ -29,10 +29,10 @@ export function normaliserPatineur(j) {
 
 function url(saison, typeJeu, debut) {
   const cayenne = encodeURIComponent(`seasonId=${saison} and gameTypeId=${typeJeu}`)
+  // Même tri que le pool familial (l'API refuse certains champs de tri).
   const tri = encodeURIComponent(JSON.stringify([
     { property: 'points', direction: 'DESC' },
     { property: 'goals', direction: 'DESC' },
-    { property: 'playerId', direction: 'ASC' },
   ]))
   return `https://api.nhle.com/stats/rest/en/skater/summary?isAggregate=false&isGame=false&start=${debut}&limit=${PAGE}&sort=${tri}&cayenneExp=${cayenne}`
 }
@@ -42,7 +42,13 @@ export async function handler(event) {
   try {
     const { codeApi } = saisonEnCours()
     const premiere = await fetchJson(url(codeApi, typeJeu, 0), 6000)
-    if (!premiere) return json(503, { error: "L'API des statistiques de la LNH ne répond pas. Réessaie dans une minute." }, SANS_CACHE)
+    if (!premiere) {
+      // Raison exacte pour le diagnostic (code HTTP de l'API, ou délai dépassé)
+      const raison = await fetch(url(codeApi, typeJeu, 0))
+        .then((r) => `HTTP ${r.status}`)
+        .catch((e) => e.message)
+      return json(503, { error: "L'API des statistiques de la LNH ne répond pas. Réessaie dans une minute.", raison }, SANS_CACHE)
+    }
     const total = Math.min(premiere.total || 0, MAXIMUM)
     const debuts = []
     for (let d = PAGE; d < total; d += PAGE) debuts.push(d)

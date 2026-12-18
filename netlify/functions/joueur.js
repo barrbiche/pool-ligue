@@ -84,7 +84,12 @@ export async function handler(event) {
       fetchJson(`${API}/player/${id}/landing`, 5000),
       fetchJson(`${API}/player/${id}/game-log/now`, 5000),
     ])
-    if (!landing) return json(503, { error: "L'API de la LNH ne répond pas. Réessaie dans une minute." }, SANS_CACHE)
+    if (!landing) {
+      const raison = await fetch(`${API}/player/${id}/landing`)
+        .then((r) => `HTTP ${r.status}`)
+        .catch((e) => e.message)
+      return json(503, { error: "L'API de la LNH ne répond pas. Réessaie dans une minute.", raison }, SANS_CACHE)
+    }
     return json(200, normaliserFiche(landing, journal), CACHE_15_MIN)
   } catch (err) {
     return json(500, { error: err.message }, SANS_CACHE)
