@@ -3,7 +3,7 @@ import { NOM_SITE } from '../lib/marque'
 import { naviguer } from '../lib/routeur'
 import { decompte, useMaintenant } from '../lib/temps'
 import { Patinoire } from './Effets'
-import { Chandail, PastilleEquipe, PastilleMembre } from './Pastilles'
+import { PastilleEquipe, PastilleMembre, Photo } from './Pastilles'
 import Connexion from './Connexion'
 
 // Page publique : ce que voit quelqu'un qui arrive sans compte.
@@ -141,7 +141,7 @@ export default function Accueil({ invitation }) {
         <button type="button" className="bouton-principal" onClick={() => setConnexion('inscription')}>
           Créer mon pool
         </button>
-        <p>{NOM_SITE} est un projet indépendant, sans lien avec la Ligue nationale de hockey.</p>
+        <p>{NOM_SITE} est un projet indépendant, sans lien avec la Ligue nationale de hockey. Logos et photos : LNH.</p>
       </footer>
     </div>
   )
@@ -150,8 +150,8 @@ export default function Accueil({ invitation }) {
 // Tableau de démonstration : un vrai décompte, des choix fictifs.
 const DEPART_DEMO = Date.now() + (2 * 3600 + 13 * 60 + 41) * 1000
 const DEMO = [
-  { pseudo: 'Sylvie', couleur: '#1F5FBF', joueur: 'N. Suzuki', numero: 14 },
-  { pseudo: 'Marco', couleur: '#D7263D', joueur: 'L. Hutson', numero: 48 },
+  { pseudo: 'Sylvie', couleur: '#1F5FBF', joueur: 'N. Suzuki', numero: 14, id: 8480018 },
+  { pseudo: 'Marco', couleur: '#D7263D', joueur: 'L. Hutson', numero: 48, id: 8483457 },
   { pseudo: 'Ginette', couleur: '#E3A21A', joueur: null },
   { pseudo: 'Phil', couleur: '#1B998B', joueur: null },
 ]
@@ -184,7 +184,7 @@ function DemoTableau() {
             <span className="ordre-nom">{m.pseudo}</span>
             {m.joueur ? (
               <span className="ordre-joueur">
-                <Chandail numero={m.numero} abbrev="MTL" taille={26} />
+                <Photo nhlId={m.id} numero={m.numero} abbrev="MTL" taille={30} />
                 {m.joueur}
               </span>
             ) : (

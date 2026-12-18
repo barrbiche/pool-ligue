@@ -54,3 +54,36 @@ test('fiche : bio, saison, carrière LNH et journal', () => {
   ])
   assert.deepEqual(f.matchs[0], { id: 1, date: '2026-12-14', adversaire: 'EDM', domicile: true, b: 0, a: 1, pts: 1, pm: 0, ppp: 0, tirs: 0, tg: '19:43' })
 })
+
+import { normaliserScores } from '../netlify/functions/scores.js'
+import { pointsProvisoires } from '../src/lib/direct.js'
+
+test('scores : match en direct, buts avec passeurs', () => {
+  const r = normaliserScores({
+    currentDate: '2026-12-18', prevDate: '2026-12-17', nextDate: '2026-12-19',
+    games: [{
+      id: 99, gameType: 2, startTimeUTC: '2026-12-19T00:30:00Z', gameState: 'LIVE', gameScheduleState: 'OK',
+      venue: { default: 'Centre Bell' },
+      awayTeam: { abbrev: 'BUF', name: { default: 'Sabres' }, score: 1, sog: 12 },
+      homeTeam: { abbrev: 'MTL', name: { default: 'Canadiens' }, score: 2, sog: 15 },
+      periodDescriptor: { number: 2, periodType: 'REG' }, clock: { timeRemaining: '08:41', inIntermission: false },
+      goals: [
+        { periodDescriptor: { number: 1, periodType: 'REG' }, timeInPeriod: '05:10', playerId: 10, name: { default: 'N. Suzuki' }, teamAbbrev: 'MTL', strength: 'pp', goalModifier: 'none', awayScore: 0, homeScore: 1, assists: [{ playerId: 48, name: { default: 'L. Hutson' } }] },
+        { periodDescriptor: { number: 2, periodType: 'REG' }, timeInPeriod: '02:00', playerId: 10, name: { default: 'N. Suzuki' }, teamAbbrev: 'MTL', strength: 'ev', goalModifier: 'none', awayScore: 0, homeScore: 2, assists: [] },
+      ],
+    }],
+  })
+  const m = r.matchs[0]
+  assert.equal(r.veille, '2026-12-17')
+  assert.equal(m.etat, 'LIVE')
+  assert.equal(m.periode, 2)
+  assert.equal(m.temps, '08:41')
+  assert.deepEqual([m.vis.abbrev, m.vis.score, m.dom.tirs], ['BUF', 1, 15])
+  assert.equal(m.buts[0].force, 'pp')
+  assert.deepEqual(m.buts[0].passes, [{ id: 48, nom: 'L. Hutson' }])
+
+  // Points provisoires du pool : 2 par but, 1 par passe
+  assert.deepEqual(pointsProvisoires(m, 10), { buts: 2, passes: 0, points: 4 })
+  assert.deepEqual(pointsProvisoires(m, 48), { buts: 0, passes: 1, points: 1 })
+  assert.deepEqual(pointsProvisoires(m, 7), { buts: 0, passes: 0, points: 0 })
+})

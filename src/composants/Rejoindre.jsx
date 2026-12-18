@@ -36,7 +36,7 @@ export default function Rejoindre({ code, onFini }) {
 
   function ignorer() {
     onFini()
-    naviguer('/', { remplacer: true })
+    naviguer('/pools', { remplacer: true })
   }
 
   return (

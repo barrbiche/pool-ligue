@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
-// Petit routeur maison : /, /pool/:id, /rejoindre/:code, /creer, /joueurs, /joueur/:id
+// Petit routeur maison : / (Ce soir), /pools, /pool/:id, /rejoindre/:code, /creer,
+// /scores, /classement, /joueurs, /joueur/:id
 export function naviguer(chemin, { remplacer = false } = {}) {
   if (chemin === window.location.pathname + window.location.search) return
   window.__navigationInterne = true
@@ -10,9 +11,9 @@ export function naviguer(chemin, { remplacer = false } = {}) {
 }
 
 export function useChemin() {
-  const [chemin, setChemin] = useState(window.location.pathname)
+  const [chemin, setChemin] = useState(window.location.pathname + window.location.search)
   useEffect(() => {
-    const maj = () => setChemin(window.location.pathname)
+    const maj = () => setChemin(window.location.pathname + window.location.search)
     window.addEventListener('popstate', maj)
     window.addEventListener('navigation', maj)
     return () => {
@@ -23,12 +24,16 @@ export function useChemin() {
   return chemin
 }
 
-export function lireRoute(chemin) {
+export function lireRoute(cheminComplet) {
+  const chemin = cheminComplet.split('?')[0]
   const pool = chemin.match(/^\/pool\/([0-9a-f-]{36})\/?$/i)
   if (pool) return { page: 'pool', id: pool[1] }
   const code = chemin.match(/^\/rejoindre\/([A-Za-z0-9]{6})\/?$/)
   if (code) return { page: 'rejoindre', code: code[1].toUpperCase() }
   if (chemin === '/creer') return { page: 'creer' }
+  if (chemin === '/pools') return { page: 'pools' }
+  if (chemin === '/scores') return { page: 'scores' }
+  if (chemin === '/classement') return { page: 'classement' }
   if (chemin === '/joueurs') return { page: 'joueurs' }
   const joueur = chemin.match(/^\/joueur\/(\d{7})\/?$/)
   if (joueur) return { page: 'joueur', id: Number(joueur[1]) }

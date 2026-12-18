@@ -19,6 +19,7 @@ export function fusionnerStatsEquipes(parEquipe) {
         id,
         nom: `${texte(s.firstName)} ${texte(s.lastName)}`.trim(),
         position: s.positionCode || '',
+        photo: s.headshot || null,
         equipe: abbrev,
         mjEquipe: 0,
         mj: 0, b: 0, a: 0, pts: 0, pm: 0, pun: 0, ppb: 0, bg: 0, tirs: 0, tgTotal: 0,
@@ -36,6 +37,7 @@ export function fusionnerStatsEquipes(parEquipe) {
       if (mj >= j.mjEquipe) {
         j.equipe = abbrev
         j.mjEquipe = mj
+        if (s.headshot) j.photo = s.headshot
       }
       joueurs.set(id, j)
     }

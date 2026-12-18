@@ -3,7 +3,7 @@ import { lireFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { POSITIONS_COURT, deuxDecimales, minutes, plusMoins, pourcentage } from '../lib/format'
 import { EQUIPES } from '../../netlify/functions/_equipes.js'
-import { PastilleEquipe } from './Pastilles'
+import { LogoEquipe, Photo } from './Pastilles'
 
 // Colonnes du tableau. « cell » = visible aussi sur cellulaire.
 const COLONNES = [
@@ -180,9 +180,13 @@ export default function Joueurs() {
                           naviguer(`/joueur/${j.id}`)
                         }}
                       >
-                        <PastilleEquipe abbrev={j.equipe} taille="petite" />
-                        <span className="nom-joueur-texte">{j.nom}</span>
-                        <span className="discret">{POSITIONS_COURT[j.position] || j.position}</span>
+                        <Photo nhlId={j.id} photo={j.photo} abbrev={j.equipe} taille={34} />
+                        <span className="nom-joueur-texte">
+                          <span>{j.nom}</span>
+                          <span className="discret nom-joueur-detail">
+                            <LogoEquipe abbrev={j.equipe} taille={16} /> {j.equipe}, {POSITIONS_COURT[j.position] || j.position}
+                          </span>
+                        </span>
                       </a>
                     </td>
                     {COLONNES.map((c) => (

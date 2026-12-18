@@ -12,8 +12,12 @@ se calculent tout seuls après le match.
   jamais plus de 6 h avant). Délai manqué = joueur du match d'avant, sinon le
   meilleur pointeur encore libre.
 - Séries : quand une équipe suivie est éliminée, le créateur la remplace.
-- Page **Joueurs** : tous les patineurs de la LNH, recherche, filtres, tri, et
-  une fiche complète par joueur (saison, forme, matchs, carrière).
+- Page **Ce soir** : matchs du jour en direct, tes pools en un coup d'œil (ton
+  tour, ton rang, les points provisoires de ton joueur), meneurs, classement.
+- Pages **Scores** (par journée, buts et passeurs), **Classement** (divisions,
+  associations, ligue) et **Joueurs** (tous les patineurs, fiche complète).
+- Pendant un match, le pool montre le pointage et les points provisoires de
+  chaque choix; les points officiels sont calculés après le match.
 
 ## Pile technique
 
@@ -72,6 +76,7 @@ bloqués, corrections, séries, sécurité.
 
 Fonctions appelées par le site : `roster`, `classement-nhl`, `meneurs-lnh`,
 `joueurs-lnh` (tous les patineurs, page Joueurs), `joueur` (fiche complète),
+`scores` (matchs d'une journée en direct, buts et passeurs),
 `preparer-pool` (matchs créés tout de suite après la création d'un pool),
 `notifier-tour`, `recalculer`, `push-abonner`, `push-desabonner`, `push-test`.
 
@@ -90,5 +95,6 @@ n'est demandé qu'une fois; les calendriers sont lus une fois par équipe; tout 
 que le site lit passe par le cache de Netlify (15 min). Un échec n'est jamais
 mis en cache.
 
-Projet indépendant, sans lien avec la Ligue nationale de hockey : aucun logo ni
-photo officielle, seulement les abréviations et les couleurs des équipes.
+Projet indépendant, sans lien avec la Ligue nationale de hockey. Le site affiche
+les logos et les photos officielles servis par assets.nhle.com : à revoir avant
+de rendre le site payant.

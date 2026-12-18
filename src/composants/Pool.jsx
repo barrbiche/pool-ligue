@@ -111,7 +111,7 @@ export default function Pool({ poolId, session, profil }) {
           <div className="vide">
             <h1 className="titre-page">Pool introuvable</h1>
             <p>Ce pool n’existe plus, ou tu n’en fais pas partie.</p>
-            <button type="button" className="bouton-secondaire" onClick={() => naviguer('/')}>
+            <button type="button" className="bouton-secondaire" onClick={() => naviguer('/pools')}>
               Aller à mes pools
             </button>
           </div>
@@ -126,7 +126,7 @@ export default function Pool({ poolId, session, profil }) {
   return (
     <div className="page page-pool">
       <header className="entete entete-pool">
-        <button type="button" className="bouton-fantome entete-retour" onClick={() => naviguer('/')} aria-label="Retour à mes pools">
+        <button type="button" className="bouton-fantome entete-retour" onClick={() => naviguer('/pools')} aria-label="Retour à mes pools">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>

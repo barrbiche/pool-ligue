@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { lireFonction } from '../lib/api'
 import { equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
 import { Feuille } from './Effets'
-import { Chandail, PastilleEquipe } from './Pastilles'
+import { PastilleEquipe, Photo } from './Pastilles'
 import FicheJoueur from './FicheJoueur'
 
 const POSITIONS = [
@@ -150,7 +150,7 @@ export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques
                   aria-pressed={estChoisi}
                   onClick={() => setSelection(j)}
                 >
-                  <Chandail numero={j.numero} abbrev={j.equipe} taille={36} />
+                  <Photo nhlId={j.nhl_id} abbrev={j.equipe} numero={j.numero} taille={42} />
                   <span className="rangee-joueur-nom">
                     <span>{j.nom}</span>
                     <span className="discret">{NOM_POSITION[j.position] || j.position}</span>

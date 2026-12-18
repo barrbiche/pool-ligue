@@ -38,3 +38,9 @@ export function age(dateNaissance) {
 }
 
 export const rangFr = (n) => (n === 1 ? '1er' : `${n}e`)
+
+// « Nick Suzuki » -> « N. Suzuki » (format habituel au hockey, prend moins de place)
+export function nomCourt(nom) {
+  const [prenom, ...reste] = String(nom || '').trim().split(/\s+/)
+  return reste.length ? `${prenom.charAt(0)}. ${reste.join(' ')}` : prenom || ''
+}

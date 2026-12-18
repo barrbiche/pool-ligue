@@ -377,13 +377,13 @@ function ZoneDanger({ pool, createur }) {
     const { error } = await supabase.rpc('pl_quitter_pool', { p_pool: pool.id })
     if (error) return toast(messageErreur(error), 'erreur')
     toast(`Tu as quitté « ${pool.nom} »`)
-    naviguer('/', { remplacer: true })
+    naviguer('/pools', { remplacer: true })
   }
   async function supprimer() {
     const { error } = await supabase.rpc('pl_supprimer_pool', { p_pool: pool.id })
     if (error) return toast(messageErreur(error), 'erreur')
     toast(`« ${pool.nom} » a été supprimé`)
-    naviguer('/', { remplacer: true })
+    naviguer('/pools', { remplacer: true })
   }
 
   return (

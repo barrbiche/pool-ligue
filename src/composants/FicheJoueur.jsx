@@ -5,7 +5,7 @@ import { retour } from '../lib/routeur'
 import { jourCourt } from '../lib/temps'
 import { POSITIONS, age, enSecondes, libelleSaison, libelleSaisonCourt, minutes, plusMoins, pourcentage, rangFr } from '../lib/format'
 import { equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
-import { Chandail, PastilleEquipe } from './Pastilles'
+import { PastilleEquipe, Photo } from './Pastilles'
 
 const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SVK: 'Slovaquie', CHE: 'Suisse', DEU: 'Allemagne', DNK: 'Danemark', LVA: 'Lettonie', NOR: 'Norvège', AUT: 'Autriche', FRA: 'France', SVN: 'Slovénie', BLR: 'Bélarus', KAZ: 'Kazakhstan', UKR: 'Ukraine', GBR: 'Royaume-Uni', AUS: 'Australie', NLD: 'Pays-Bas', POL: 'Pologne' }
 
@@ -66,7 +66,7 @@ export default function FicheJoueur({ id, compact = false }) {
   return (
     <article className={`fiche${compact ? ' compacte' : ''}`} style={{ '--club': eq.couleur }}>
       <header className="fiche-entete">
-        <Chandail numero={f.numero} abbrev={f.equipe} taille={compact ? 64 : 92} />
+        <Photo nhlId={f.id} photo={f.photo} abbrev={f.equipe} numero={f.numero} taille={compact ? 76 : 120} />
         <div className="fiche-identite">
           <span className="fiche-prenom">{f.prenom}</span>
           <h1 className="fiche-nom">{f.nom}</h1>

@@ -12,6 +12,9 @@ import Pool from './composants/Pool'
 import Coquille from './composants/Coquille'
 import Joueurs from './composants/Joueurs'
 import { PageJoueur } from './composants/FicheJoueur'
+import CeSoir from './composants/CeSoir'
+import Scores from './composants/Scores'
+import Classement from './composants/Classement'
 
 const CLE_INVITATION = 'invitation-en-attente'
 
@@ -103,6 +106,12 @@ export default function App() {
       page = <CreerPool />
     } else if (route.page === 'joueurs') {
       page = <Joueurs />
+    } else if (route.page === 'pools') {
+      page = <MesPools profil={profil} />
+    } else if (route.page === 'scores') {
+      page = <Scores />
+    } else if (route.page === 'classement') {
+      page = <Classement />
     } else if (route.page === 'joueur') {
       page = <PageJoueur key={route.id} id={route.id} />
     } else if (route.page === 'rejoindre') {
@@ -119,7 +128,7 @@ export default function App() {
         />
       )
     } else {
-      page = <MesPools profil={profil} />
+      page = <CeSoir profil={profil} session={session} />
     }
     contenu = <Coquille page={route.page}>{page}</Coquille>
   }

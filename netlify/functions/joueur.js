@@ -31,6 +31,7 @@ export function normaliserFiche(landing, journal) {
     prenom: texte(landing.firstName),
     nom: texte(landing.lastName),
     numero: landing.sweaterNumber ?? null,
+    photo: landing.headshot || null,
     position: landing.position || '',
     equipe: landing.currentTeamAbbrev || null,
     actif: landing.isActive !== false,

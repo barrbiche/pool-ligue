@@ -4,6 +4,7 @@ import { appelFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { EQUIPES, texteSur } from '../../netlify/functions/_equipes.js'
 import { useEffets } from './Effets'
+import { LogoEquipe } from './Pastilles'
 
 export default function CreerPool() {
   const [nom, setNom] = useState('')
@@ -44,7 +45,7 @@ export default function CreerPool() {
   return (
     <div className="page">
       <header className="entete">
-        <button type="button" className="bouton-fantome" onClick={() => naviguer('/')}>
+        <button type="button" className="bouton-fantome" onClick={() => naviguer('/pools')}>
           Mes pools
         </button>
       </header>
@@ -104,8 +105,11 @@ export default function CreerPool() {
                         aria-pressed={choisie}
                         onClick={() => basculer(e.abbrev)}
                       >
-                        <span className="tuile-abbrev">{e.abbrev}</span>
-                        <span className="tuile-nom">{e.nom}</span>
+                        <LogoEquipe abbrev={e.abbrev} taille={34} />
+                        <span className="tuile-texte">
+                          <span className="tuile-abbrev">{e.abbrev}</span>
+                          <span className="tuile-nom">{e.nom}</span>
+                        </span>
                       </button>
                     )
                   })}
