@@ -1,19 +1,28 @@
 // Normalisation des données de joueurs (formes confirmées sur l'API publique).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { normaliserPatineur } from '../netlify/functions/joueurs-lnh.js'
+import { fusionnerStatsEquipes } from '../netlify/functions/joueurs-lnh.js'
 import { normaliserFiche } from '../netlify/functions/joueur.js'
 
-test('liste : un patineur échangé garde sa dernière équipe', () => {
-  const j = normaliserPatineur({
-    playerId: 1, skaterFullName: 'Test Joueur', teamAbbrevs: 'TOR, MTL', positionCode: 'R',
-    gamesPlayed: 30, goals: 10, assists: 12, points: 22, plusMinus: -3, ppPoints: 5,
-    shots: 80, shootingPct: 0.125, timeOnIcePerGame: 1023.6, pointsPerGame: 0.7333,
+test('liste : un joueur échangé est additionné, son équipe = celle où il a le plus joué', () => {
+  const nom = (p, n) => ({ firstName: { default: p }, lastName: { default: n } })
+  const liste = fusionnerStatsEquipes({
+    TOR: { skaters: [{ playerId: 1, ...nom('Test', 'Échangé'), positionCode: 'R', gamesPlayed: 10, goals: 3, assists: 2, points: 5, shots: 20, avgTimeOnIcePerGame: 900 }] },
+    MTL: {
+      skaters: [
+        { playerId: 1, ...nom('Test', 'Échangé'), positionCode: 'R', gamesPlayed: 20, goals: 7, assists: 8, points: 15, shots: 30, avgTimeOnIcePerGame: 1200 },
+        { playerId: 2, ...nom('Autre', 'Joueur'), positionCode: 'D', gamesPlayed: 30, goals: 1, assists: 4, points: 5, shots: 10, avgTimeOnIcePerGame: 1300 },
+      ],
+    },
   })
+  const j = liste.find((x) => x.id === 1)
+  assert.equal(j.nom, 'Test Échangé')
   assert.equal(j.equipe, 'MTL')
-  assert.equal(j.pts, 22)
-  assert.equal(j.tg, 1024)
-  assert.equal(j.pct_tir, 0.125)
+  assert.equal(j.mj, 30)
+  assert.equal(j.pts, 20)
+  assert.equal(j.tg, 1100) // moyenne pondérée par les matchs
+  assert.equal(j.pct_tir, 10 / 50)
+  assert.equal(liste[0].id, 1) // trié par points
 })
 
 test('fiche : bio, saison, carrière LNH et journal', () => {

@@ -1,71 +1,78 @@
-// Tous les patineurs de la LNH (environ 900) avec leurs stats de la saison,
-// pour la page Joueurs. ?type=series pour les séries. Une poignée d'appels
-// à l'API des statistiques, mis en cache 30 min par Netlify.
+// Tous les patineurs de la LNH avec leurs stats de la saison, pour la page
+// Joueurs. ?type=series pour les séries. On lit les stats des 32 équipes sur
+// api-web.nhle.com (la même API que le reste du site) : l'ancienne API des
+// statistiques refuse maintenant les requêtes (HTTP 400). Cache 30 min.
 import { SANS_CACHE, fetchJson, json, parLots, saisonEnCours } from './_commun.js'
+import { ABBREVS } from './_equipes.js'
 
-const PAGE = 100
-const MAXIMUM = 1500
+const texte = (v) => (v && typeof v === 'object' ? v.default || '' : v || '')
 
-export function normaliserPatineur(j) {
-  return {
-    id: j.playerId,
-    nom: j.skaterFullName,
-    equipe: String(j.teamAbbrevs || '').split(',').pop().trim(),
-    position: j.positionCode || '',
-    mj: j.gamesPlayed || 0,
-    b: j.goals || 0,
-    a: j.assists || 0,
-    pts: j.points || 0,
-    pm: j.plusMinus || 0,
-    pun: j.penaltyMinutes || 0,
-    ppp: j.ppPoints || 0,
-    bg: j.gameWinningGoals || 0,
-    tirs: j.shots || 0,
-    pct_tir: j.shootingPct ?? null,
-    tg: Math.round(j.timeOnIcePerGame || 0), // secondes par match
-    pts_mj: j.pointsPerGame ?? 0,
+// Un joueur échangé apparaît dans deux équipes : on additionne, et son équipe
+// est celle où il a joué le plus de matchs. Fonction pure (testée).
+export function fusionnerStatsEquipes(parEquipe) {
+  const joueurs = new Map()
+  for (const [abbrev, data] of Object.entries(parEquipe)) {
+    for (const s of data?.skaters || []) {
+      const id = Number(s.playerId)
+      const mj = s.gamesPlayed || 0
+      const j = joueurs.get(id) || {
+        id,
+        nom: `${texte(s.firstName)} ${texte(s.lastName)}`.trim(),
+        position: s.positionCode || '',
+        equipe: abbrev,
+        mjEquipe: 0,
+        mj: 0, b: 0, a: 0, pts: 0, pm: 0, pun: 0, ppb: 0, bg: 0, tirs: 0, tgTotal: 0,
+      }
+      j.mj += mj
+      j.b += s.goals || 0
+      j.a += s.assists || 0
+      j.pts += s.points || 0
+      j.pm += s.plusMinus || 0
+      j.pun += s.penaltyMinutes || 0
+      j.ppb += s.powerPlayGoals || 0
+      j.bg += s.gameWinningGoals || 0
+      j.tirs += s.shots || 0
+      j.tgTotal += (s.avgTimeOnIcePerGame || 0) * mj
+      if (mj >= j.mjEquipe) {
+        j.equipe = abbrev
+        j.mjEquipe = mj
+      }
+      joueurs.set(id, j)
+    }
   }
+  return [...joueurs.values()]
+    .map(({ mjEquipe, tgTotal, ...j }) => ({
+      ...j,
+      tg: j.mj ? Math.round(tgTotal / j.mj) : 0,
+      pct_tir: j.tirs ? j.b / j.tirs : null,
+      pts_mj: j.mj ? j.pts / j.mj : 0,
+    }))
+    .sort((x, y) => y.pts - x.pts || y.b - x.b || x.nom.localeCompare(y.nom))
 }
 
-function url(saison, typeJeu, debut) {
-  const cayenne = encodeURIComponent(`seasonId=${saison} and gameTypeId=${typeJeu}`)
-  // Même tri que le pool familial (l'API refuse certains champs de tri).
-  const tri = encodeURIComponent(JSON.stringify([
-    { property: 'points', direction: 'DESC' },
-    { property: 'goals', direction: 'DESC' },
-  ]))
-  return `https://api.nhle.com/stats/rest/en/skater/summary?isAggregate=false&isGame=false&start=${debut}&limit=${PAGE}&sort=${tri}&cayenneExp=${cayenne}`
+// Lit les 32 équipes. Retourne { joueurs, manquantes }.
+export async function chargerPatineurs(lire, saison, typeJeu) {
+  const parEquipe = {}
+  const manquantes = []
+  await parLots(ABBREVS, 8, async (abbrev) => {
+    const data = await lire(`https://api-web.nhle.com/v1/club-stats/${abbrev}/${saison}/${typeJeu}`, 5000)
+    if (data) parEquipe[abbrev] = data
+    else manquantes.push(abbrev)
+  })
+  return { joueurs: fusionnerStatsEquipes(parEquipe), manquantes }
 }
 
 export async function handler(event) {
-  const typeJeu = event.queryStringParameters?.type === 'series' ? 3 : 2
+  const series = event.queryStringParameters?.type === 'series'
   try {
     const { codeApi } = saisonEnCours()
-    const premiere = await fetchJson(url(codeApi, typeJeu, 0), 6000)
-    if (!premiere) {
-      // Raison exacte pour le diagnostic (code HTTP de l'API, ou délai dépassé)
-      const raison = await fetch(url(codeApi, typeJeu, 0))
-        .then((r) => `HTTP ${r.status}`)
-        .catch((e) => e.message)
-      return json(503, { error: "L'API des statistiques de la LNH ne répond pas. Réessaie dans une minute.", raison }, SANS_CACHE)
+    const { joueurs, manquantes } = await chargerPatineurs(fetchJson, codeApi, series ? 3 : 2)
+    // Avant les séries, aucune équipe n'a de stats de séries : liste vide, normal.
+    if (!joueurs.length && !series) {
+      return json(503, { error: "L'API de la LNH ne répond pas. Réessaie dans une minute.", raison: `${manquantes.length} équipes sans réponse` }, SANS_CACHE)
     }
-    const total = Math.min(premiere.total || 0, MAXIMUM)
-    const debuts = []
-    for (let d = PAGE; d < total; d += PAGE) debuts.push(d)
-    const pages = await parLots(debuts, 8, (d) => fetchJson(url(codeApi, typeJeu, d), 6000))
-
-    const vus = new Set()
-    const joueurs = []
-    for (const page of [premiere, ...pages]) {
-      for (const j of page?.data || []) {
-        if (!j.playerId || vus.has(j.playerId)) continue
-        vus.add(j.playerId)
-        joueurs.push(normaliserPatineur(j))
-      }
-    }
-    // Une page manquante (API capricieuse) : on ne met pas une liste trouée en cache.
-    const complet = pages.every(Boolean)
-    return json(200, { saison: codeApi, type: typeJeu === 3 ? 'series' : 'saison', joueurs }, complet ? {
+    const complet = manquantes.length === 0 || series
+    return json(200, { saison: codeApi, type: series ? 'series' : 'saison', joueurs, manquantes }, complet ? {
       'Cache-Control': 'public, max-age=300',
       'Netlify-CDN-Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=7200',
     } : SANS_CACHE)
