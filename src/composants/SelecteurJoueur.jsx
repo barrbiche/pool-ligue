@@ -1,0 +1,154 @@
+import { useEffect, useMemo, useState } from 'react'
+import { lireFonction } from '../lib/api'
+import { equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
+import { Feuille } from './Effets'
+import { Chandail, PastilleEquipe } from './Pastilles'
+
+const POSITIONS = [
+  { id: 'tous', libelle: 'Tous' },
+  { id: 'att', libelle: 'Attaquants', codes: ['C', 'L', 'R'] },
+  { id: 'def', libelle: 'Défenseurs', codes: ['D'] },
+]
+const NOM_POSITION = { C: 'Centre', L: 'Ailier gauche', R: 'Ailier droit', D: 'Défenseur' }
+
+// Feuille de sélection : alignement des équipes suivies du match, joueurs
+// déjà pris ou bloqués grisés. On touche un joueur, puis on confirme.
+export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques, actuel, onChoisir, titre, libelleBouton }) {
+  const [alignements, setAlignements] = useState({})
+  const [erreur, setErreur] = useState('')
+  const [equipeVue, setEquipeVue] = useState(match.equipes_choix[0])
+  const [position, setPosition] = useState('tous')
+  const [recherche, setRecherche] = useState('')
+  const [selection, setSelection] = useState(null)
+  const [envoi, setEnvoi] = useState(false)
+
+  const cleEquipes = match.equipes_choix.join(',')
+  useEffect(() => {
+    if (!ouvert) return
+    setSelection(null)
+    setEquipeVue(cleEquipes.split(',')[0])
+    let actif = true
+    Promise.all(
+      cleEquipes.split(',').map((e) =>
+        lireFonction(`roster?equipe=${e}`).then((r) => [e, r.joueurs]).catch((err) => {
+          if (actif) setErreur(err.message)
+          return [e, null]
+        })
+      )
+    ).then((paires) => actif && setAlignements(Object.fromEntries(paires)))
+    return () => {
+      actif = false
+    }
+  }, [ouvert, cleEquipes])
+
+  const liste = useMemo(() => {
+    const filtre = POSITIONS.find((p) => p.id === position)
+    const texte = recherche.trim().toLowerCase()
+    return (alignements[equipeVue] || []).filter(
+      (j) => (!filtre.codes || filtre.codes.includes(j.position)) && (!texte || j.nom.toLowerCase().includes(texte))
+    )
+  }, [alignements, equipeVue, position, recherche])
+
+  async function confirmer() {
+    if (!selection) return
+    setEnvoi(true)
+    await onChoisir(selection)
+    setEnvoi(false)
+  }
+
+  return (
+    <Feuille ouverte={ouvert} onFermer={onFermer} titre={titre}>
+      {match.equipes_choix.length > 1 && (
+        <div className="bascule" role="tablist">
+          {match.equipes_choix.map((e) => (
+            <button
+              key={e}
+              type="button"
+              role="tab"
+              aria-selected={equipeVue === e}
+              className={equipeVue === e ? 'actif' : ''}
+              onClick={() => setEquipeVue(e)}
+            >
+              <PastilleEquipe abbrev={e} taille="petite" /> {infoEquipe(e).nom}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="filtres">
+        {POSITIONS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`puce${position === p.id ? ' active' : ''}`}
+            aria-pressed={position === p.id}
+            onClick={() => setPosition(p.id)}
+          >
+            {p.libelle}
+          </button>
+        ))}
+        <input
+          className="recherche"
+          type="search"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          placeholder="Chercher un joueur"
+          aria-label="Chercher un joueur"
+        />
+      </div>
+
+      {alignements[equipeVue] === undefined ? (
+        <div className="squelette" aria-busy="true" />
+      ) : alignements[equipeVue] === null ? (
+        <p className="erreur">{erreur || 'L’alignement ne charge pas. Réessaie dans une minute.'}</p>
+      ) : (
+        <ul className="liste-joueurs">
+          {liste.map((j) => {
+            const parQui = pris[j.nhl_id]
+            const bloque = bloques.has(j.nhl_id)
+            const indisponible = !!parQui || bloque
+            const estActuel = j.nhl_id === Number(actuel)
+            const estChoisi = selection?.nhl_id === j.nhl_id
+            return (
+              <li key={j.nhl_id}>
+                <button
+                  type="button"
+                  className={`rangee-joueur${estChoisi ? ' selection' : ''}${estActuel ? ' actuel' : ''}`}
+                  disabled={indisponible}
+                  aria-pressed={estChoisi}
+                  onClick={() => setSelection(j)}
+                >
+                  <Chandail numero={j.numero} abbrev={j.equipe} taille={36} />
+                  <span className="rangee-joueur-nom">
+                    <span>{j.nom}</span>
+                    <span className="discret">{NOM_POSITION[j.position] || j.position}</span>
+                  </span>
+                  <span className="rangee-joueur-stats">
+                    {indisponible ? (
+                      <span className="etiquette">{bloque ? 'Bloqué' : `Pris par ${parQui}`}</span>
+                    ) : estActuel ? (
+                      <span className="etiquette etiquette-actuel">Ton choix</span>
+                    ) : (
+                      <>
+                        <span className="stat-points">{j.points}</span>
+                        <span className="discret">
+                          {j.buts} B, {j.passes} A
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+          {liste.length === 0 && <li className="note centre">Aucun joueur ne correspond.</li>}
+        </ul>
+      )}
+
+      <div className="feuille-pied">
+        <button type="button" className="bouton-principal large" disabled={!selection || envoi} onClick={confirmer}>
+          {envoi ? 'Un instant…' : selection ? `${libelleBouton || 'Choisir'} ${selection.nom}` : 'Touche un joueur'}
+        </button>
+      </div>
+    </Feuille>
+  )
+}

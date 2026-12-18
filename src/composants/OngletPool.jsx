@@ -1,0 +1,423 @@
+import { useState } from 'react'
+import { supabase, messageErreur } from '../lib/supabase'
+import { appelFonction, lireFonction } from '../lib/api'
+import { naviguer } from '../lib/routeur'
+import { jourCourt, pasMinutes } from '../lib/temps'
+import { EQUIPES, equipe } from '../../netlify/functions/_equipes.js'
+import { useEffets } from './Effets'
+import { PastilleEquipe, PastilleMembre } from './Pastilles'
+import BoutonNotifications from './BoutonNotifications'
+import SelecteurJoueur from './SelecteurJoueur'
+
+export default function OngletPool({ donnees, moi, createur, recharger }) {
+  const { pool, membres } = donnees
+  return (
+    <div className="onglet-pool">
+      <Invitation pool={pool} />
+      <section className="bloc">
+        <h2>Notifications</h2>
+        <p className="note">On te prévient quand c’est ton tour de choisir, et on t’envoie tes points après chaque match.</p>
+        <BoutonNotifications />
+      </section>
+      <Membres donnees={donnees} moi={moi} createur={createur} recharger={recharger} />
+      <Reglements pool={pool} nbMembres={membres.length} />
+      {createur && <Gestion donnees={donnees} recharger={recharger} />}
+      <ZoneDanger pool={pool} createur={createur} />
+    </div>
+  )
+}
+
+function Invitation({ pool }) {
+  const { toast } = useEffets()
+  const lien = `${window.location.origin}/rejoindre/${pool.code}`
+  async function partager() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: pool.nom, text: `Viens jouer dans mon pool de hockey « ${pool.nom} »`, url: lien })
+        return
+      } catch {
+        // partage annulé : on copie plutôt
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(lien)
+      toast('Lien copié')
+    } catch {
+      toast(lien)
+    }
+  }
+  return (
+    <section className="bloc invitation-bloc">
+      <h2>Inviter du monde</h2>
+      <div className="code-invitation">
+        <span className="led">
+          <span className="led-fond" aria-hidden="true">888888</span>
+          <span className="led-texte">{pool.code}</span>
+        </span>
+        <button type="button" className="bouton-principal" onClick={partager}>
+          Partager le lien
+        </button>
+      </div>
+      <p className="note">Les gens qui ouvrent le lien créent leur compte et arrivent directement dans le pool. 20 membres maximum.</p>
+    </section>
+  )
+}
+
+function Membres({ donnees, moi, createur, recharger }) {
+  const { pool, membres } = donnees
+  const { toast } = useEffets()
+  const [aConfirmer, setAConfirmer] = useState(null)
+  async function retirer(m) {
+    const { error } = await supabase.rpc('pl_retirer_membre', { p_pool: pool.id, p_user: m.user_id })
+    setAConfirmer(null)
+    if (error) return toast(messageErreur(error), 'erreur')
+    toast(`${m.pseudo} a été retiré du pool`)
+    recharger()
+  }
+  return (
+    <section className="bloc">
+      <h2>Membres ({membres.length})</h2>
+      <ul className="liste-membres">
+        {membres.map((m) => (
+          <li key={m.user_id}>
+            <PastilleMembre couleur={m.couleur} pseudo={m.pseudo} taille={30} />
+            <span className="membre-nom">
+              {m.pseudo}
+              {m.user_id === pool.createur_id && <span className="discret"> (créateur)</span>}
+              {m.user_id === moi && <span className="discret"> (toi)</span>}
+            </span>
+            {createur && m.user_id !== moi && (
+              aConfirmer === m.user_id ? (
+                <span className="confirmation">
+                  <button type="button" className="bouton-danger" onClick={() => retirer(m)}>
+                    Retirer
+                  </button>
+                  <button type="button" className="bouton-fantome" onClick={() => setAConfirmer(null)}>
+                    Annuler
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="bouton-fantome" onClick={() => setAConfirmer(m.user_id)}>
+                  Retirer
+                </button>
+              )
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Reglements({ pool, nbMembres }) {
+  const pas = pasMinutes(nbMembres)
+  const premier = nbMembres * pas
+  const enHeures = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ''}` : `${min} min`)
+  return (
+    <section className="bloc reglements">
+      <h2>Règlements</h2>
+      <ul>
+        <li>
+          À chaque match {pool.equipes.length > 1 ? 'd’une des équipes suivies' : `des ${equipe(pool.equipes[0]).nom}`}, chaque
+          membre choisit un joueur (attaquant ou défenseur). Un joueur ne peut être pris qu’une fois par match.
+        </li>
+        <li>On choisit à tour de rôle. Celui qui choisit en premier passe dernier au match suivant.</li>
+        <li>
+          Délais : avec {nbMembres} membre{nbMembres > 1 ? 's' : ''}, le 1er doit avoir choisi {enHeures(premier)} avant le
+          match, puis {pas} minutes de plus pour chaque suivant. Le dernier a jusqu’à {pas} minutes avant le match.
+        </li>
+        <li>
+          Délai manqué : on te donne ton joueur du match d’avant s’il est libre, sinon le meilleur pointeur encore disponible.
+        </li>
+        <li>Tu peux changer de joueur jusqu’au début du match, s’il n’est pas déjà pris.</li>
+        <li>Pointage : 2 points par but, 1 point par passe, 3 points de plus pour un tour du chapeau.</li>
+        {pool.type === 'series' ? (
+          <li>Pool des séries : si une équipe suivie est éliminée, le créateur la remplace par une équipe encore en vie.</li>
+        ) : (
+          <li>Les équipes suivies ne changent pas pendant la saison.</li>
+        )}
+      </ul>
+      <div className="rangee-pool-equipes">
+        {pool.equipes.map((e) => (
+          <PastilleEquipe key={e} abbrev={e} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Outils du créateur
+// ---------------------------------------------------------------------------
+
+function Gestion({ donnees, recharger }) {
+  const { pool } = donnees
+  return (
+    <section className="bloc gestion">
+      <h2>Outils du créateur</h2>
+      {pool.type === 'series' && <RemplacerEquipe pool={pool} recharger={recharger} />}
+      <JoueursBloques donnees={donnees} recharger={recharger} />
+      <CorrigerChoix donnees={donnees} recharger={recharger} />
+    </section>
+  )
+}
+
+function RemplacerEquipe({ pool, recharger }) {
+  const { toast, lumiere } = useEffets()
+  const eliminees = pool.equipes.filter((e) => (pool.equipes_eliminees || []).includes(e))
+  const disponibles = EQUIPES.filter((e) => !pool.equipes.includes(e.abbrev) && !(pool.equipes_eliminees || []).includes(e.abbrev))
+  const [choix, setChoix] = useState({})
+
+  async function remplacer(eliminee) {
+    const nouvelle = choix[eliminee]
+    if (!nouvelle) return
+    const { error } = await supabase.rpc('pl_remplacer_equipe', { p_pool: pool.id, p_eliminee: eliminee, p_nouvelle: nouvelle })
+    if (error) return toast(messageErreur(error), 'erreur')
+    await appelFonction('preparer-pool', { pool_id: pool.id }).catch(() => {})
+    lumiere()
+    toast(`${equipe(nouvelle).ville} remplace ${equipe(eliminee).ville}`)
+    recharger()
+  }
+
+  return (
+    <div className="outil">
+      <h3>Équipes éliminées</h3>
+      {eliminees.length === 0 ? (
+        <p className="note">Toutes tes équipes sont encore en vie.</p>
+      ) : (
+        eliminees.map((e) => (
+          <div key={e} className="remplacement">
+            <PastilleEquipe abbrev={e} eteinte />
+            <select value={choix[e] || ''} onChange={(ev) => setChoix((c) => ({ ...c, [e]: ev.target.value }))} aria-label={`Remplacer ${equipe(e).nom} par`}>
+              <option value="">Remplacer par…</option>
+              {disponibles.map((d) => (
+                <option key={d.abbrev} value={d.abbrev}>
+                  {d.ville} {d.nom}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="bouton-secondaire" disabled={!choix[e]} onClick={() => remplacer(e)}>
+              Remplacer
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  )
+}
+
+function JoueursBloques({ donnees, recharger }) {
+  const { pool, bloques } = donnees
+  const { toast } = useEffets()
+  const [equipeVue, setEquipeVue] = useState('')
+  const [alignement, setAlignement] = useState(null)
+
+  async function voirEquipe(abbrev) {
+    setEquipeVue(abbrev)
+    setAlignement(null)
+    if (!abbrev) return
+    try {
+      setAlignement((await lireFonction(`roster?equipe=${abbrev}`)).joueurs)
+    } catch (err) {
+      toast(err.message, 'erreur')
+    }
+  }
+
+  async function basculer(j, bloquer) {
+    const { error } = await supabase.rpc('pl_bloquer_joueur', {
+      p_pool: pool.id,
+      p_nhl_id: j.joueur_nhl_id ?? j.nhl_id,
+      p_nom: j.joueur_nom ?? j.nom,
+      p_bloque: bloquer,
+    })
+    if (error) return toast(messageErreur(error), 'erreur')
+    toast(bloquer ? `${j.nom} est bloqué` : `${j.joueur_nom ?? j.nom} est débloqué`)
+    recharger()
+  }
+
+  const idsBloques = new Set(bloques.map((b) => Number(b.joueur_nhl_id)))
+  return (
+    <div className="outil">
+      <h3>Joueurs blessés</h3>
+      <p className="note">Un joueur bloqué ne peut plus être choisi, ni assigné automatiquement.</p>
+      {bloques.length > 0 && (
+        <ul className="liste-bloques">
+          {bloques.map((b) => (
+            <li key={b.joueur_nhl_id}>
+              <span>{b.joueur_nom}</span>
+              <button type="button" className="bouton-fantome" onClick={() => basculer(b, false)}>
+                Débloquer
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <select value={equipeVue} onChange={(e) => voirEquipe(e.target.value)} aria-label="Équipe">
+        <option value="">Bloquer un joueur de…</option>
+        {pool.equipes.map((e) => (
+          <option key={e} value={e}>
+            {equipe(e).ville} {equipe(e).nom}
+          </option>
+        ))}
+      </select>
+      {equipeVue && !alignement && <div className="squelette" aria-busy="true" />}
+      {alignement && (
+        <ul className="liste-bloques">
+          {alignement
+            .filter((j) => !idsBloques.has(j.nhl_id))
+            .map((j) => (
+              <li key={j.nhl_id}>
+                <span>
+                  #{j.numero} {j.nom}
+                </span>
+                <button type="button" className="bouton-fantome" onClick={() => basculer(j, true)}>
+                  Bloquer
+                </button>
+              </li>
+            ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function CorrigerChoix({ donnees, recharger }) {
+  const { pool, matchs, membres } = donnees
+  const { toast } = useEffets()
+  const [matchId, setMatchId] = useState('')
+  const [userId, setUserId] = useState('')
+  const [selecteur, setSelecteur] = useState(false)
+  const [calcul, setCalcul] = useState(false)
+  const passes = matchs.filter((m) => m.statut !== 'annule' && new Date(m.date_match) <= new Date()).slice(-20).reverse()
+  const match = passes.find((m) => String(m.id) === matchId)
+
+  async function corriger(joueur) {
+    const { error } = await supabase.rpc('pl_corriger_choix', {
+      p_match: match.id,
+      p_user: userId,
+      p_nhl_id: joueur.nhl_id,
+      p_nom: joueur.nom,
+      p_equipe: joueur.equipe,
+      p_numero: joueur.numero ?? null,
+    })
+    if (error) {
+      toast(messageErreur(error), 'erreur')
+      return false
+    }
+    setSelecteur(false)
+    toast('Choix corrigé. Recalcul des points…')
+    await recalculer()
+    return true
+  }
+
+  async function recalculer() {
+    setCalcul(true)
+    try {
+      await appelFonction('recalculer', { pool_id: pool.id })
+      toast('Points recalculés')
+      recharger()
+    } catch (err) {
+      toast(err.message, 'erreur')
+    } finally {
+      setCalcul(false)
+    }
+  }
+
+  return (
+    <div className="outil">
+      <h3>Corriger un choix</h3>
+      <p className="note">Pour un match déjà commencé ou fini. Les points du match sont recalculés tout de suite.</p>
+      <select value={matchId} onChange={(e) => setMatchId(e.target.value)} aria-label="Match">
+        <option value="">Match…</option>
+        {passes.map((m) => (
+          <option key={m.id} value={m.id}>
+            {jourCourt(m.date_match)} : {m.equipe_vis} @ {m.equipe_dom}
+          </option>
+        ))}
+      </select>
+      <select value={userId} onChange={(e) => setUserId(e.target.value)} aria-label="Membre">
+        <option value="">Membre…</option>
+        {membres.map((m) => (
+          <option key={m.user_id} value={m.user_id}>
+            {m.pseudo}
+          </option>
+        ))}
+      </select>
+      <div className="rangee-boutons">
+        <button type="button" className="bouton-secondaire" disabled={!match || !userId} onClick={() => setSelecteur(true)}>
+          Choisir le joueur
+        </button>
+        <button type="button" className="bouton-fantome" onClick={recalculer} disabled={calcul}>
+          {calcul ? 'Calcul…' : 'Recalculer les points'}
+        </button>
+      </div>
+      {match && (
+        <SelecteurJoueur
+          ouvert={selecteur}
+          onFermer={() => setSelecteur(false)}
+          match={match}
+          pris={{}}
+          bloques={new Set()}
+          actuel={null}
+          onChoisir={corriger}
+          titre="Corriger le choix"
+          libelleBouton="Mettre"
+        />
+      )}
+    </div>
+  )
+}
+
+function ZoneDanger({ pool, createur }) {
+  const { toast } = useEffets()
+  const [confirmation, setConfirmation] = useState('')
+  const [ouvert, setOuvert] = useState(false)
+
+  async function quitter() {
+    const { error } = await supabase.rpc('pl_quitter_pool', { p_pool: pool.id })
+    if (error) return toast(messageErreur(error), 'erreur')
+    toast(`Tu as quitté « ${pool.nom} »`)
+    naviguer('/', { remplacer: true })
+  }
+  async function supprimer() {
+    const { error } = await supabase.rpc('pl_supprimer_pool', { p_pool: pool.id })
+    if (error) return toast(messageErreur(error), 'erreur')
+    toast(`« ${pool.nom} » a été supprimé`)
+    naviguer('/', { remplacer: true })
+  }
+
+  return (
+    <section className="bloc danger">
+      {!ouvert ? (
+        <button type="button" className="bouton-fantome danger-texte" onClick={() => setOuvert(true)}>
+          {createur ? 'Supprimer le pool' : 'Quitter le pool'}
+        </button>
+      ) : createur ? (
+        <>
+          <p>Tout le pool sera effacé : matchs, choix et classement. Écris le nom du pool pour confirmer.</p>
+          <input value={confirmation} onChange={(e) => setConfirmation(e.target.value)} placeholder={pool.nom} aria-label="Nom du pool" />
+          <div className="rangee-boutons">
+            <button type="button" className="bouton-danger" disabled={confirmation.trim() !== pool.nom} onClick={supprimer}>
+              Supprimer pour de bon
+            </button>
+            <button type="button" className="bouton-fantome" onClick={() => setOuvert(false)}>
+              Annuler
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Tu ne seras plus dans l’ordre de choix et tu disparaîtras du classement.</p>
+          <div className="rangee-boutons">
+            <button type="button" className="bouton-danger" onClick={quitter}>
+              Quitter le pool
+            </button>
+            <button type="button" className="bouton-fantome" onClick={() => setOuvert(false)}>
+              Annuler
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}

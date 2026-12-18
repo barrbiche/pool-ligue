@@ -1,0 +1,173 @@
+-- Scénario complet contre schema.sql (Postgres local qui imite Supabase).
+-- Chaque vérification qui échoue arrête le script (ON_ERROR_STOP).
+\set ON_ERROR_STOP 1
+grant insert, update on pl_profils to authenticated;
+
+insert into auth.users values
+  ('aaaaaaaa-0000-0000-0000-000000000001'), -- Alice, créatrice
+  ('bbbbbbbb-0000-0000-0000-000000000002'), -- Bob
+  ('cccccccc-0000-0000-0000-000000000003'); -- Carl, pas membre au début
+
+create temp table t (cle text primary key, val text);
+grant all on t to authenticated;
+
+create or replace function pg_temp.comme(p_user text) returns void language sql as
+  $$ select set_config('request.jwt.claim.sub', p_user, false) $$;
+
+-- Échoue si l'instruction ne lève PAS d'erreur contenant le texte attendu.
+create or replace function pg_temp.doit_echouer(p_sql text, p_attendu text) returns void
+language plpgsql as $$
+begin
+  execute p_sql;
+  raise exception 'ÉCHEC : aurait dû refuser : %', p_sql;
+exception when others then
+  if sqlerrm not like '%' || p_attendu || '%' then
+    raise exception 'ÉCHEC : mauvaise erreur pour %: %', p_sql, sqlerrm;
+  end if;
+end $$;
+
+set role authenticated;
+
+-- Alice crée un pool (doublons et équipes inconnues ignorés)
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+insert into pl_profils (user_id, pseudo) values ('aaaaaaaa-0000-0000-0000-000000000001', 'Alice');
+insert into t select 'pool', pl_creer_pool('Pool des chums', 'saison', array['MTL','XXX','MTL']);
+do $$ declare p pl_pools%rowtype; begin
+  select * into p from pl_pools where id = (select val::uuid from t where cle = 'pool');
+  assert p.equipes = array['MTL'], 'équipes nettoyées';
+  assert length(p.code) = 6, 'code de 6 caractères';
+  assert p.saison ~ '^\d{8}$', 'saison au format API';
+end $$;
+insert into t select 'code', code from pl_pools;
+select pg_temp.doit_echouer($$select pl_creer_pool('X', 'saison', array['MTL'])$$, 'au moins 2 lettres');
+select pg_temp.doit_echouer($$select pl_creer_pool('Mon pool', 'saison', array['ZZZ'])$$, 'au moins une équipe');
+
+-- Carl ne voit rien tant qu'il n'est pas membre
+select pg_temp.comme('cccccccc-0000-0000-0000-000000000003');
+do $$ begin
+  assert (select count(*) from pl_pools) = 0, 'pool caché aux non-membres';
+  assert (select count(*) from pl_profils) = 0, 'profils cachés aux non-membres';
+end $$;
+
+-- Bob voit l'aperçu puis rejoint
+select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ declare r record; begin
+  select * into r from pl_apercu_pool(lower((select val from t where cle = 'code')));
+  assert r.nom = 'Pool des chums' and r.nb_membres = 1 and r.createur = 'Alice', 'aperçu';
+end $$;
+select pl_rejoindre_pool((select val from t where cle = 'code'));
+select pl_rejoindre_pool((select val from t where cle = 'code')); -- 2e fois : rien de cassé
+do $$ begin
+  assert (select count(*) from pl_membres) = 2, 'Bob membre une seule fois';
+  assert (select rang from pl_membres where user_id = auth.uid()) = 1, 'Bob choisit 2e';
+  assert (select count(*) from pl_profils) = 1, 'Bob voit le pseudo d''Alice';
+end $$;
+select pg_temp.doit_echouer($$select pl_rejoindre_pool('ZZZZZZ')$$, 'aucun pool actif');
+
+-- Le cron crée un match (fait ici comme superutilisateur)
+reset role;
+insert into pl_matchs (pool_id, nhl_game_id, date_match, equipe_dom, equipe_vis, equipes_choix, ordre_choix)
+  select val::uuid, 2026020500, now() + interval '1 day', 'MTL', 'TOR', array['MTL'],
+         array['aaaaaaaa-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002']::uuid[]
+  from t where cle = 'pool';
+insert into t select 'match', id::text from pl_matchs;
+set role authenticated;
+
+-- Bob ne peut pas choisir avant Alice
+select pg_temp.doit_echouer(
+  $$select pl_faire_choix((select val::bigint from t where cle='match'), 2, 'Cole Caufield', 'MTL')$$,
+  'pas encore ton tour');
+
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ begin
+  assert pl_faire_choix((select val::bigint from t where cle='match'), 1, 'Nick Suzuki', 'MTL')
+         = 'bbbbbbbb-0000-0000-0000-000000000002', 'au tour de Bob';
+end $$;
+
+select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.doit_echouer(
+  $$select pl_faire_choix((select val::bigint from t where cle='match'), 1, 'Nick Suzuki', 'MTL')$$,
+  'déjà pris');
+select pg_temp.doit_echouer(
+  $$select pl_faire_choix((select val::bigint from t where cle='match'), 34, 'Auston Matthews', 'TOR')$$,
+  'équipe suivie');
+do $$ begin
+  assert pl_faire_choix((select val::bigint from t where cle='match'), 2, 'Cole Caufield', 'MTL') is null,
+         'tout le monde a choisi';
+end $$;
+
+-- Alice change d'idée (permis jusqu'au match)
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+select pl_faire_choix((select val::bigint from t where cle='match'), 3, 'Lane Hutson', 'MTL');
+do $$ begin
+  assert (select joueur_nom from pl_choix where user_id = auth.uid()) = 'Lane Hutson', 'choix changé';
+  assert (select count(*) from pl_choix) = 2, 'toujours 2 choix';
+end $$;
+
+-- Joueur bloqué par la créatrice
+select pl_bloquer_joueur((select val::uuid from t where cle='pool'), 14, 'Juraj Slafkovsky', true);
+select pg_temp.doit_echouer(
+  $$select pl_faire_choix((select val::bigint from t where cle='match'), 14, 'Juraj Slafkovsky', 'MTL')$$,
+  'bloqué');
+
+-- Carl rejoint : il s'ajoute à la fin de l'ordre du match à venir
+select pg_temp.comme('cccccccc-0000-0000-0000-000000000003');
+select pl_rejoindre_pool((select val from t where cle = 'code'));
+do $$ begin
+  assert (select ordre_choix[3] from pl_matchs) = 'cccccccc-0000-0000-0000-000000000003', 'Carl ajouté à l''ordre';
+end $$;
+
+-- Seule la créatrice gère les membres
+select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.doit_echouer(
+  $$select pl_retirer_membre((select val::uuid from t where cle='pool'), 'cccccccc-0000-0000-0000-000000000003')$$,
+  'Seul le créateur');
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+select pl_retirer_membre((select val::uuid from t where cle='pool'), 'cccccccc-0000-0000-0000-000000000003');
+do $$ begin
+  assert (select cardinality(ordre_choix) from pl_matchs) = 2, 'Carl retiré de l''ordre';
+  assert (select count(*) from pl_membres) = 2, 'Carl retiré du pool';
+end $$;
+select pg_temp.doit_echouer($$select pl_quitter_pool((select val::uuid from t where cle='pool'))$$, 'créateur');
+
+-- Correction après le match : le match revient « à calculer »
+reset role;
+update pl_matchs set statut = 'termine', date_match = now() - interval '3 hours';
+set role authenticated;
+select pl_corriger_choix((select val::bigint from t where cle='match'),
+  'bbbbbbbb-0000-0000-0000-000000000002', 1, 'Nick Suzuki', 'MTL');
+do $$ begin
+  assert (select statut from pl_matchs) = 'a_venir', 'match à recalculer';
+  assert (select joueur_nom from pl_choix where user_id = 'bbbbbbbb-0000-0000-0000-000000000002') = 'Nick Suzuki', 'choix corrigé';
+end $$;
+-- Les choix des autres restent fermés une fois le match commencé
+select pg_temp.doit_echouer(
+  $$select pl_faire_choix((select val::bigint from t where cle='match'), 20, 'Joueur', 'MTL')$$, 'commencé');
+
+-- Séries : on ne peut remplacer qu'une équipe éliminée
+select pg_temp.doit_echouer(
+  $$select pl_remplacer_equipe((select val::uuid from t where cle='pool'), 'MTL', 'TOR')$$, 'ne changent pas');
+insert into t select 'series', pl_creer_pool('Pool des séries', 'series', array['MTL','BOS']);
+select pg_temp.doit_echouer(
+  $$select pl_remplacer_equipe((select val::uuid from t where cle='series'), 'MTL', 'TOR')$$, 'éliminée');
+reset role;
+update pl_pools set equipes_eliminees = array['MTL','OTT'] where nom = 'Pool des séries';
+set role authenticated;
+select pg_temp.doit_echouer(
+  $$select pl_remplacer_equipe((select val::uuid from t where cle='series'), 'MTL', 'OTT')$$, 'éliminée aussi');
+select pl_remplacer_equipe((select val::uuid from t where cle='series'), 'MTL', 'TOR');
+do $$ begin
+  assert (select equipes from pl_pools where nom = 'Pool des séries') = array['BOS','TOR'], 'MTL remplacé par TOR';
+end $$;
+
+-- Bob quitte, Alice supprime : tout part en cascade
+select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
+select pl_quitter_pool((select val::uuid from t where cle='pool'));
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+select pl_supprimer_pool((select val::uuid from t where cle='pool'));
+reset role;
+do $$ begin
+  assert (select count(*) from pl_matchs) = 0, 'matchs supprimés en cascade';
+  assert (select count(*) from pl_choix) = 0, 'choix supprimés en cascade';
+end $$;
+select 'SCÉNARIO RÉUSSI' as resultat;

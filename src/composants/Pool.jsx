@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { supabase, toutLire, messageErreur } from '../lib/supabase'
+import { naviguer } from '../lib/routeur'
+import OngletMatchs from './OngletMatchs'
+import OngletClassement, { calculerClassement } from './OngletClassement'
+import OngletHistorique from './OngletHistorique'
+import OngletLnh from './OngletLnh'
+import OngletPool from './OngletPool'
+
+const ONGLETS = [
+  { id: 'matchs', libelle: 'Matchs', icone: 'M4 7h16M4 12h16M4 17h10' },
+  { id: 'classement', libelle: 'Classement', icone: 'M6 20V10M12 20V4M18 20v-7' },
+  { id: 'historique', libelle: 'Historique', icone: 'M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v4h-4' },
+  { id: 'lnh', libelle: 'LNH', icone: 'M5 5h14v14H5zM5 12h14M12 5v14' },
+  { id: 'pool', libelle: 'Pool', icone: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 6 6' },
+]
+
+export default function Pool({ poolId, session, profil }) {
+  const [donnees, setDonnees] = useState(null)
+  const [erreur, setErreur] = useState('')
+  const [onglet, setOnglet] = useState('matchs')
+  const [sens, setSens] = useState('droite')
+  const moi = session.user.id
+
+  const charger = useCallback(async () => {
+    try {
+      const [poolR, membresR, matchsR, blessuresR] = await Promise.all([
+        supabase.from('pl_pools').select('*').eq('id', poolId).maybeSingle(),
+        supabase.from('pl_membres').select('user_id, rang, couleur').eq('pool_id', poolId).order('rang'),
+        supabase.from('pl_matchs').select('*').eq('pool_id', poolId).order('date_match', { ascending: true }),
+        supabase.from('pl_blessures').select('joueur_nhl_id, joueur_nom').eq('pool_id', poolId),
+      ])
+      for (const r of [poolR, membresR, matchsR, blessuresR]) if (r.error) throw r.error
+      if (!poolR.data) {
+        setDonnees(false)
+        return
+      }
+      const matchs = matchsR.data || []
+      const ouverts = matchs.filter((m) => m.statut === 'a_venir').map((m) => m.id)
+      const [profilsR, choixR, resultats] = await Promise.all([
+        supabase.from('pl_profils').select('user_id, pseudo').in('user_id', (membresR.data || []).map((m) => m.user_id)),
+        ouverts.length
+          ? supabase.from('pl_choix').select('*').in('match_id', ouverts)
+          : Promise.resolve({ data: [] }),
+        toutLire((de, a) =>
+          supabase.from('pl_resultats').select('*').eq('pool_id', poolId).order('match_id').range(de, a)
+        ),
+      ])
+      if (choixR.error) throw choixR.error
+      const pseudos = Object.fromEntries((profilsR.data || []).map((p) => [p.user_id, p.pseudo]))
+      const membres = (membresR.data || []).map((m) => ({ ...m, pseudo: pseudos[m.user_id] || 'Membre' }))
+      setDonnees({
+        pool: poolR.data,
+        membres,
+        parId: Object.fromEntries(membres.map((m) => [m.user_id, m])),
+        matchs,
+        choix: choixR.data || [],
+        resultats,
+        bloques: blessuresR.data || [],
+      })
+      setErreur('')
+    } catch (err) {
+      setErreur(messageErreur(err))
+    }
+  }, [poolId])
+
+  // Chargement, puis mises à jour en direct des choix et rafraîchissement
+  // régulier (pointages finaux, nouveaux matchs) tant que la page est ouverte.
+  const chargerRef = useRef(charger)
+  useEffect(() => {
+    chargerRef.current = charger
+  }, [charger])
+  useEffect(() => {
+    charger()
+    const canal = supabase
+      .channel(`pool-${poolId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pl_choix', filter: `pool_id=eq.${poolId}` }, () =>
+        chargerRef.current()
+      )
+      .subscribe()
+    const minuterie = setInterval(() => document.visibilityState === 'visible' && chargerRef.current(), 90e3)
+    const auRetour = () => document.visibilityState === 'visible' && chargerRef.current()
+    document.addEventListener('visibilitychange', auRetour)
+    return () => {
+      supabase.removeChannel(canal)
+      clearInterval(minuterie)
+      document.removeEventListener('visibilitychange', auRetour)
+    }
+  }, [charger, poolId])
+
+  const classement = useMemo(() => (donnees ? calculerClassement(donnees) : []), [donnees])
+
+  function changerOnglet(id) {
+    const avant = ONGLETS.findIndex((o) => o.id === onglet)
+    const apres = ONGLETS.findIndex((o) => o.id === id)
+    setSens(apres >= avant ? 'droite' : 'gauche')
+    setOnglet(id)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  if (donnees === false) {
+    return (
+      <div className="page">
+        <main className="contenu contenu-centre">
+          <div className="vide">
+            <h1 className="titre-page">Pool introuvable</h1>
+            <p>Ce pool n’existe plus, ou tu n’en fais pas partie.</p>
+            <button type="button" className="bouton-secondaire" onClick={() => naviguer('/')}>
+              Aller à mes pools
+            </button>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
+  const createur = donnees && donnees.pool.createur_id === moi
+  const maLigne = classement.find((c) => c.user_id === moi)
+
+  return (
+    <div className="page page-pool">
+      <header className="entete entete-pool">
+        <button type="button" className="bouton-fantome" onClick={() => naviguer('/')} aria-label="Retour à mes pools">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div className="entete-pool-titre">
+          <span className="entete-pool-nom">{donnees ? donnees.pool.nom : ' '}</span>
+          {maLigne && (
+            <span className="entete-pool-rang">
+              {maLigne.rang === 1 ? '1er' : `${maLigne.rang}e`} sur {classement.length}, {maLigne.points} pts
+            </span>
+          )}
+        </div>
+        <span className="entete-pool-type">{donnees?.pool.type === 'series' ? 'Séries' : 'Saison'}</span>
+      </header>
+
+      {erreur && (
+        <p className="erreur bandeau-erreur" role="alert">
+          {erreur}{' '}
+          <button type="button" className="lien" onClick={charger}>
+            Réessayer
+          </button>
+        </p>
+      )}
+
+      <main className="contenu">
+        {!donnees ? (
+          <div className="squelette grand" aria-busy="true" />
+        ) : (
+          <div key={onglet} className={`onglet-contenu entree-${sens}`}>
+            {onglet === 'matchs' && (
+              <OngletMatchs donnees={donnees} moi={moi} recharger={charger} allerA={changerOnglet} />
+            )}
+            {onglet === 'classement' && <OngletClassement donnees={donnees} classement={classement} moi={moi} />}
+            {onglet === 'historique' && <OngletHistorique donnees={donnees} moi={moi} />}
+            {onglet === 'lnh' && <OngletLnh pool={donnees.pool} />}
+            {onglet === 'pool' && (
+              <OngletPool donnees={donnees} moi={moi} createur={createur} profil={profil} recharger={charger} />
+            )}
+          </div>
+        )}
+      </main>
+
+      <nav className="barre-onglets" aria-label="Sections du pool">
+        {ONGLETS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={onglet === o.id ? 'actif' : ''}
+            aria-current={onglet === o.id ? 'page' : undefined}
+            onClick={() => changerOnglet(o.id)}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={o.icone} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>{o.libelle}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  )
+}

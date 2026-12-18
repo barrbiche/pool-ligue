@@ -1,0 +1,91 @@
+# Pool Ligue
+
+Plateforme de pools de hockey entre amis. N'importe qui crée un pool, choisit
+ses équipes de la LNH et invite sa gang avec un lien. À chaque match d'une
+équipe suivie, chaque membre choisit **un joueur**, à tour de rôle. Les points
+se calculent tout seuls après le match.
+
+- **Saison régulière** ou **séries éliminatoires**
+- Pointage : 2 pts par but, 1 pt par passe, +3 pour un tour du chapeau
+- Rotation : celui qui choisit en premier passe dernier au match suivant
+- Délais : 30 min par place (le dernier a jusqu'à 30 min avant le match, le 1er
+  jamais plus de 6 h avant). Délai manqué = joueur du match d'avant, sinon le
+  meilleur pointeur encore libre.
+- Séries : quand une équipe suivie est éliminée, le créateur la remplace.
+
+## Pile technique
+
+- React 19 + Vite (site mobile d'abord, polices hébergées avec le site)
+- Supabase (base de données, comptes, mises à jour en direct des choix)
+- Netlify (hébergement, fonctions, tâches planifiées)
+- API publique non officielle `api-web.nhle.com`
+
+## Mise en ligne
+
+### 1. Base de données (une seule fois)
+
+Dans Supabase > SQL Editor (le même projet que le pool familial), colle et roule
+`supabase/schema.sql`. Toutes les tables commencent par `pl_` : rien du pool
+familial n'est touché. Le script peut être relancé sans danger.
+
+Dans Supabase > Authentication > URL Configuration, ajoute l'adresse du nouveau
+site dans **Redirect URLs** (ex. `https://pool-ligue.netlify.app/**`), sinon les
+liens de confirmation de compte et de mot de passe oublié ne marchent pas.
+
+### 2. Netlify
+
+Crée un site relié à ce repo. Variables d'environnement :
+
+```
+VITE_SUPABASE_URL        # même valeur que le pool familial
+VITE_SUPABASE_ANON_KEY   # même valeur que le pool familial
+SUPABASE_URL             # même URL
+SUPABASE_SECRET_KEY      # clé service_role, jamais côté navigateur
+VAPID_PUBLIC_KEY         # mêmes clés que le pool familial
+VAPID_PRIVATE_KEY
+VITE_VAPID_PUBLIC_KEY    # optionnel : par défaut, la clé publique du pool familial
+```
+
+### 3. Développement
+
+```bash
+npm install
+npm run dev      # le site (fichier .env avec les deux VITE_SUPABASE_...)
+npm test         # tests de la logique (rotation, pointage, séries, assignation)
+npm run lint
+```
+
+`tests/schema.sh` teste `supabase/schema.sql` au complet dans un Postgres local
+(port 5433) qui imite Supabase : création, invitation, tours, joueurs pris ou
+bloqués, corrections, séries, sécurité.
+
+## Tâches planifiées (Netlify)
+
+| Fonction | Quand | Rôle |
+|---|---|---|
+| `creer-matchs` | aux 3 h | crée les matchs des 30 prochains jours, suit les reports, annule les matchs de séries qui n'auront pas lieu, note les équipes éliminées |
+| `calculer-points` | aux 15 min | calcule les points des matchs finis, envoie le résultat à chacun |
+| `auto-assigner` | aux 15 min | assigne un joueur à qui a manqué son délai |
+| `rappels` | aux 15 min | « c'est ton tour » dans les 24 h avant le match |
+
+Fonctions appelées par le site : `roster`, `classement-nhl`, `meneurs-lnh`,
+`preparer-pool` (matchs créés tout de suite après la création d'un pool),
+`notifier-tour`, `recalculer`, `push-abonner`, `push-desabonner`, `push-test`.
+
+## Séries éliminatoires
+
+- Les matchs 1 à 4 d'une série sont créés d'avance. Les matchs 5, 6 et 7
+  seulement quand ils sont confirmés (tous les matchs d'avant joués, série pas
+  encore gagnée). Pas de choix ni de rappel pour un match qui n'aura pas lieu.
+- Une équipe est éliminée quand un adversaire a gagné 4 matchs contre elle, ou
+  quand le classement la met hors course avant les séries.
+
+## Ménager l'API de la LNH
+
+L'API est gratuite et non documentée. Un même match qui sert à plusieurs pools
+n'est demandé qu'une fois; les calendriers sont lus une fois par équipe; tout ce
+que le site lit passe par le cache de Netlify (15 min). Un échec n'est jamais
+mis en cache.
+
+Projet indépendant, sans lien avec la Ligue nationale de hockey : aucun logo ni
+photo officielle, seulement les abréviations et les couleurs des équipes.

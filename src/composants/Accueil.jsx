@@ -1,0 +1,198 @@
+import { useState } from 'react'
+import { NOM_SITE } from '../lib/marque'
+import { naviguer } from '../lib/routeur'
+import { decompte, useMaintenant } from '../lib/temps'
+import { Patinoire } from './Effets'
+import { Chandail, PastilleEquipe, PastilleMembre } from './Pastilles'
+import Connexion from './Connexion'
+
+// Page publique : ce que voit quelqu'un qui arrive sans compte.
+export default function Accueil({ invitation }) {
+  const [connexion, setConnexion] = useState(invitation ? 'inscription' : null)
+  const [code, setCode] = useState('')
+  const [saisieCode, setSaisieCode] = useState(false)
+
+  if (connexion) {
+    return (
+      <Connexion
+        modeInitial={connexion}
+        invitation={invitation}
+        onRetour={() => setConnexion(null)}
+      />
+    )
+  }
+
+  function allerAuCode(e) {
+    e.preventDefault()
+    const propre = code.trim().toUpperCase()
+    if (/^[A-Z0-9]{6}$/.test(propre)) naviguer(`/rejoindre/${propre}`)
+  }
+
+  return (
+    <div className="accueil">
+      <header className="accueil-entete">
+        <span className="marque">{NOM_SITE}</span>
+        <button type="button" className="bouton-fantome" onClick={() => setConnexion('connexion')}>
+          Se connecter
+        </button>
+      </header>
+
+      <section className="accueil-heros">
+        <Patinoire className="heros-patinoire" />
+        <div className="heros-contenu">
+          {invitation && (
+            <p className="bandeau-invitation">
+              Tu es invité dans un pool. Crée ton compte ou connecte-toi pour le rejoindre.
+            </p>
+          )}
+          <h1 className="heros-titre">
+            Ton pool de hockey, un match à la fois.
+          </h1>
+          <p className="heros-texte">
+            À chaque match de tes équipes, chacun choisit un joueur à tour de rôle. Les buts et
+            les passes se comptent tout seuls après la partie.
+          </p>
+          <div className="heros-actions">
+            <button type="button" className="bouton-principal" onClick={() => setConnexion('inscription')}>
+              Créer mon pool
+            </button>
+            {saisieCode ? (
+              <form className="saisie-code" onSubmit={allerAuCode}>
+                <input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Code à 6 caractères"
+                  maxLength={6}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-label="Code d'invitation"
+                  autoFocus
+                />
+                <button type="submit" className="bouton-secondaire">
+                  Rejoindre
+                </button>
+              </form>
+            ) : (
+              <button type="button" className="bouton-secondaire" onClick={() => setSaisieCode(true)}>
+                J’ai un code d’invitation
+              </button>
+            )}
+          </div>
+          <div className="rondelle" aria-hidden="true" />
+        </div>
+        <DemoTableau />
+      </section>
+
+      <section className="accueil-section">
+        <h2>Comment ça marche</h2>
+        <ol className="etapes">
+          <li>
+            <h3>Crée ton pool</h3>
+            <p>Choisis une ou plusieurs équipes, pour la saison régulière ou pour les séries.</p>
+          </li>
+          <li>
+            <h3>Invite ta gang</h3>
+            <p>Tu envoies un lien. Pas d’application à installer : ça marche dans le navigateur du cellulaire.</p>
+          </li>
+          <li>
+            <h3>Choisis ton joueur</h3>
+            <p>Avant chaque match, à ton tour. Celui qui choisit en premier passe dernier au match suivant.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="accueil-section">
+        <h2>Le pointage</h2>
+        <div className="pointage-led">
+          <div>
+            <span className="led-chiffre">2</span>
+            <span>points par but</span>
+          </div>
+          <div>
+            <span className="led-chiffre">1</span>
+            <span>point par passe</span>
+          </div>
+          <div>
+            <span className="led-chiffre">+3</span>
+            <span>pour un tour du chapeau</span>
+          </div>
+        </div>
+        <p className="note">
+          Tu oublies de choisir? On te donne ton joueur du match d’avant, ou le meilleur pointeur encore libre.
+        </p>
+      </section>
+
+      <section className="accueil-section deux-colonnes">
+        <div>
+          <h2>Saison régulière</h2>
+          <p>Le pool suit tes équipes du début à la fin de la saison. Tu peux le partir n’importe quand.</p>
+        </div>
+        <div>
+          <h2>Séries éliminatoires</h2>
+          <p>
+            Ton équipe se fait sortir? Le créateur du pool la remplace par une équipe encore en vie, et
+            le pool continue jusqu’à la coupe.
+          </p>
+        </div>
+      </section>
+
+      <footer className="accueil-pied">
+        <button type="button" className="bouton-principal" onClick={() => setConnexion('inscription')}>
+          Créer mon pool
+        </button>
+        <p>{NOM_SITE} est un projet indépendant, sans lien avec la Ligue nationale de hockey.</p>
+      </footer>
+    </div>
+  )
+}
+
+// Tableau de démonstration : un vrai décompte, des choix fictifs.
+const DEPART_DEMO = Date.now() + (2 * 3600 + 13 * 60 + 41) * 1000
+const DEMO = [
+  { pseudo: 'Sylvie', couleur: '#1F5FBF', joueur: 'N. Suzuki', numero: 14 },
+  { pseudo: 'Marco', couleur: '#D7263D', joueur: 'L. Hutson', numero: 48 },
+  { pseudo: 'Ginette', couleur: '#E3A21A', joueur: null },
+  { pseudo: 'Phil', couleur: '#1B998B', joueur: null },
+]
+
+function DemoTableau() {
+  const maintenant = useMaintenant(1000)
+  const ecran = decompte(DEPART_DEMO - maintenant).texte
+  return (
+    <div className="demo" aria-label="Exemple d'un match dans un pool">
+      <div className="tableau compact">
+        <div className="tableau-equipe">
+          <PastilleEquipe abbrev="MTL" taille="grande" />
+        </div>
+        <div className="tableau-centre">
+          <div className="led">
+            <span className="led-fond" aria-hidden="true">88:88:88</span>
+            <span className="led-texte">{ecran}</span>
+          </div>
+          <span className="tableau-legende">Ce soir, 19 h</span>
+        </div>
+        <div className="tableau-equipe">
+          <PastilleEquipe abbrev="TOR" taille="grande" />
+        </div>
+      </div>
+      <ol className="ordre ordre-demo">
+        {DEMO.map((m, i) => (
+          <li key={m.pseudo} className={i === 2 ? 'a-son-tour' : ''}>
+            <span className="ordre-rang">{i + 1}</span>
+            <PastilleMembre couleur={m.couleur} pseudo={m.pseudo} taille={26} />
+            <span className="ordre-nom">{m.pseudo}</span>
+            {m.joueur ? (
+              <span className="ordre-joueur">
+                <Chandail numero={m.numero} abbrev="MTL" taille={26} />
+                {m.joueur}
+              </span>
+            ) : (
+              <span className="ordre-attente">{i === 2 ? 'À son tour' : 'En attente'}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

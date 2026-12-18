@@ -1,0 +1,443 @@
+-- =====================================================================
+-- Pool Ligue — plateforme de pools de hockey entre amis
+-- À rouler UNE fois dans Supabase > SQL Editor (projet du pool familial).
+-- Toutes les tables commencent par pl_ : elles vivent à côté de celles du
+-- pool familial (matchs, choix, resultats...) sans jamais y toucher.
+-- Le script peut être relancé sans danger (create if not exists / or replace).
+-- =====================================================================
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------
+
+-- Pseudo affiché dans les pools (auth.users n'est pas lisible du site).
+create table if not exists pl_profils (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  pseudo text not null check (char_length(pseudo) between 2 and 24),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists pl_pools (
+  id uuid primary key default gen_random_uuid(),
+  nom text not null check (char_length(nom) between 2 and 40),
+  type text not null check (type in ('saison', 'series')),
+  saison text not null,                          -- format API : '20262027'
+  equipes text[] not null check (cardinality(equipes) between 1 and 32),
+  equipes_eliminees text[] not null default '{}', -- séries : rempli par le cron
+  createur_id uuid not null references auth.users(id) on delete cascade,
+  code text not null unique,                     -- code d'invitation
+  date_debut timestamptz not null default now(), -- seuls les matchs après comptent
+  statut text not null default 'actif' check (statut in ('actif', 'termine')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists pl_membres (
+  pool_id uuid not null references pl_pools(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  rang int not null,        -- ordre de choix du 1er match (rotation ensuite)
+  couleur text not null,
+  joined_at timestamptz not null default now(),
+  primary key (pool_id, user_id)
+);
+
+create table if not exists pl_matchs (
+  id bigint generated always as identity primary key,
+  pool_id uuid not null references pl_pools(id) on delete cascade,
+  nhl_game_id bigint not null,
+  date_match timestamptz not null,
+  equipe_dom text not null,
+  equipe_vis text not null,
+  equipes_choix text[] not null,  -- équipes suivies qui jouent ce match
+  numero_serie int,               -- séries : match no X de la série
+  statut text not null default 'a_venir' check (statut in ('a_venir', 'termine', 'annule')),
+  ordre_choix uuid[] not null default '{}',
+  rappels uuid[] not null default '{}', -- à qui on a déjà dit « c'est ton tour »
+  score_dom int,
+  score_vis int,
+  points_calcules_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (pool_id, nhl_game_id)
+);
+create index if not exists pl_matchs_statut_date on pl_matchs (statut, date_match);
+create index if not exists pl_matchs_pool_date on pl_matchs (pool_id, date_match);
+
+create table if not exists pl_choix (
+  id bigint generated always as identity primary key,
+  match_id bigint not null references pl_matchs(id) on delete cascade,
+  pool_id uuid not null references pl_pools(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joueur_nhl_id int not null,
+  joueur_nom text not null,
+  joueur_numero int,
+  equipe text not null,
+  auto boolean not null default false, -- true = assigné parce que le délai est passé
+  updated_at timestamptz not null default now(),
+  unique (match_id, user_id),
+  unique (match_id, joueur_nhl_id)     -- un joueur ne peut être pris qu'une fois par match
+);
+create index if not exists pl_choix_pool on pl_choix (pool_id);
+
+create table if not exists pl_resultats (
+  match_id bigint not null references pl_matchs(id) on delete cascade,
+  pool_id uuid not null references pl_pools(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joueur_nhl_id int not null,
+  joueur_nom text not null,
+  buts int not null default 0,
+  passes int not null default 0,
+  tour_chapeau boolean not null default false,
+  points int not null default 0,
+  primary key (match_id, user_id)
+);
+create index if not exists pl_resultats_pool on pl_resultats (pool_id);
+
+-- Joueurs que le créateur bloque (blessés) : personne ne peut les choisir.
+create table if not exists pl_blessures (
+  pool_id uuid not null references pl_pools(id) on delete cascade,
+  joueur_nhl_id int not null,
+  joueur_nom text not null,
+  created_at timestamptz not null default now(),
+  primary key (pool_id, joueur_nhl_id)
+);
+
+-- Un abonnement par appareil (cellulaire, ordi...). Lu seulement par les fonctions.
+create table if not exists pl_abonnements_push (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  subscription jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists pl_abonnements_user on pl_abonnements_push (user_id);
+
+-- ---------------------------------------------------------------------
+-- Fonctions d'aide (security definer : évite la récursion des règles RLS)
+-- ---------------------------------------------------------------------
+
+create or replace function pl_est_membre(p_pool uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from pl_membres where pool_id = p_pool and user_id = auth.uid());
+$$;
+
+create or replace function pl_partage_un_pool(p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_user = auth.uid() or exists (
+    select 1 from pl_membres a join pl_membres b on a.pool_id = b.pool_id
+    where a.user_id = auth.uid() and b.user_id = p_user
+  );
+$$;
+
+create or replace function pl_exiger_createur(p_pool uuid) returns void
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Connecte-toi pour continuer.'; end if;
+  if not exists (select 1 from pl_pools where id = p_pool and createur_id = auth.uid()) then
+    raise exception 'Seul le créateur du pool peut faire ça.';
+  end if;
+end $$;
+
+-- Saison LNH en cours au format de l'API ('20262027'). Change le 1er juillet.
+create or replace function pl_saison_en_cours() returns text
+language sql stable as $$
+  select case
+    when extract(month from now() at time zone 'America/Toronto') >= 7
+      then extract(year from now() at time zone 'America/Toronto')::int::text
+           || (extract(year from now() at time zone 'America/Toronto')::int + 1)::text
+    else (extract(year from now() at time zone 'America/Toronto')::int - 1)::text
+           || extract(year from now() at time zone 'America/Toronto')::int::text
+  end;
+$$;
+
+create or replace function pl_couleur(p_index int) returns text
+language sql immutable as $$
+  select (array['#1F5FBF','#D7263D','#E3A21A','#1B998B','#7B4FD6','#F26419',
+                '#2E86AB','#C2185B','#5C8001','#8D6E63','#00897B','#3949AB'])[1 + (p_index % 12)];
+$$;
+
+-- ---------------------------------------------------------------------
+-- Sécurité (RLS) : on lit seulement ce qui concerne ses propres pools.
+-- Toutes les écritures passent par les fonctions plus bas ou par les
+-- fonctions Netlify (clé service_role), jamais directement du site.
+-- ---------------------------------------------------------------------
+
+alter table pl_profils enable row level security;
+alter table pl_pools enable row level security;
+alter table pl_membres enable row level security;
+alter table pl_matchs enable row level security;
+alter table pl_choix enable row level security;
+alter table pl_resultats enable row level security;
+alter table pl_blessures enable row level security;
+alter table pl_abonnements_push enable row level security;
+
+drop policy if exists pl_profils_lecture on pl_profils;
+create policy pl_profils_lecture on pl_profils for select to authenticated
+  using (pl_partage_un_pool(user_id));
+drop policy if exists pl_profils_creation on pl_profils;
+create policy pl_profils_creation on pl_profils for insert to authenticated
+  with check (user_id = auth.uid());
+drop policy if exists pl_profils_maj on pl_profils;
+create policy pl_profils_maj on pl_profils for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists pl_pools_lecture on pl_pools;
+create policy pl_pools_lecture on pl_pools for select to authenticated using (pl_est_membre(id));
+drop policy if exists pl_membres_lecture on pl_membres;
+create policy pl_membres_lecture on pl_membres for select to authenticated using (pl_est_membre(pool_id));
+drop policy if exists pl_matchs_lecture on pl_matchs;
+create policy pl_matchs_lecture on pl_matchs for select to authenticated using (pl_est_membre(pool_id));
+drop policy if exists pl_choix_lecture on pl_choix;
+create policy pl_choix_lecture on pl_choix for select to authenticated using (pl_est_membre(pool_id));
+drop policy if exists pl_resultats_lecture on pl_resultats;
+create policy pl_resultats_lecture on pl_resultats for select to authenticated using (pl_est_membre(pool_id));
+drop policy if exists pl_blessures_lecture on pl_blessures;
+create policy pl_blessures_lecture on pl_blessures for select to authenticated using (pl_est_membre(pool_id));
+-- pl_abonnements_push : aucune règle = aucun accès du site (fonctions seulement).
+
+-- ---------------------------------------------------------------------
+-- Actions appelées par le site (supabase.rpc)
+-- ---------------------------------------------------------------------
+
+-- Créer un pool. Les équipes sont choisies ici, une fois pour toutes.
+create or replace function pl_creer_pool(p_nom text, p_type text, p_equipes text[])
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_equipes text[];
+  v_code text;
+  v_id uuid;
+  v_alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  v_valides text[] := array['ANA','BOS','BUF','CGY','CAR','CHI','COL','CBJ','DAL','DET','EDM',
+    'FLA','LAK','MIN','MTL','NSH','NJD','NYI','NYR','OTT','PHI','PIT','SJS','SEA','STL','TBL',
+    'TOR','UTA','VAN','VGK','WSH','WPG'];
+begin
+  if v_uid is null then raise exception 'Connecte-toi pour créer un pool.'; end if;
+  if p_type not in ('saison', 'series') then raise exception 'Type de pool inconnu.'; end if;
+  if char_length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Donne un nom d''au moins 2 lettres au pool.'; end if;
+  select array_agg(distinct e order by e) into v_equipes
+    from unnest(p_equipes) e where e = any(v_valides);
+  if v_equipes is null or cardinality(v_equipes) = 0 then raise exception 'Choisis au moins une équipe.'; end if;
+  if (select count(*) from pl_pools where createur_id = v_uid and statut = 'actif') >= 10 then
+    raise exception 'Tu as déjà 10 pools actifs. Termine ou supprime un pool avant d''en créer un autre.';
+  end if;
+  loop
+    select string_agg(substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1), '')
+      into v_code from generate_series(1, 6);
+    exit when not exists (select 1 from pl_pools where code = v_code);
+  end loop;
+  insert into pl_pools (nom, type, saison, equipes, createur_id, code)
+    values (left(trim(p_nom), 40), p_type, pl_saison_en_cours(), v_equipes, v_uid, v_code)
+    returning id into v_id;
+  insert into pl_membres (pool_id, user_id, rang, couleur) values (v_id, v_uid, 0, pl_couleur(0));
+  return v_id;
+end $$;
+
+-- Aperçu d'un pool avant de le rejoindre (le pool est caché aux non-membres).
+create or replace function pl_apercu_pool(p_code text)
+returns table (nom text, type text, equipes text[], nb_membres int, createur text)
+language sql stable security definer set search_path = public as $$
+  select p.nom, p.type, p.equipes,
+         (select count(*)::int from pl_membres m where m.pool_id = p.id),
+         coalesce((select pseudo from pl_profils where user_id = p.createur_id), 'Quelqu''un')
+  from pl_pools p where p.code = upper(trim(p_code)) and p.statut = 'actif';
+$$;
+
+create or replace function pl_rejoindre_pool(p_code text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_pool pl_pools%rowtype;
+  v_nb int;
+begin
+  if v_uid is null then raise exception 'Connecte-toi pour rejoindre un pool.'; end if;
+  select * into v_pool from pl_pools where code = upper(trim(p_code)) and statut = 'actif';
+  if not found then raise exception 'Ce code d''invitation ne correspond à aucun pool actif.'; end if;
+  if exists (select 1 from pl_membres where pool_id = v_pool.id and user_id = v_uid) then
+    return v_pool.id;
+  end if;
+  select count(*) into v_nb from pl_membres where pool_id = v_pool.id;
+  if v_nb >= 20 then raise exception 'Ce pool est plein (20 membres maximum).'; end if;
+  insert into pl_membres (pool_id, user_id, rang, couleur)
+    values (v_pool.id, v_uid,
+            coalesce((select max(rang) + 1 from pl_membres where pool_id = v_pool.id), 0),
+            pl_couleur(v_nb));
+  -- Le nouveau choisit en dernier aux matchs déjà prévus (pas encore commencés).
+  update pl_matchs set ordre_choix = array_append(ordre_choix, v_uid)
+    where pool_id = v_pool.id and statut = 'a_venir' and date_match > now()
+      and not (v_uid = any(ordre_choix));
+  return v_pool.id;
+end $$;
+
+-- Choisir (ou changer) son joueur pour un match.
+-- Retourne la personne qui doit choisir ensuite (pour lui envoyer une notification).
+create or replace function pl_faire_choix(p_match bigint, p_nhl_id int, p_nom text, p_equipe text, p_numero int default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  m pl_matchs%rowtype;
+  v_pris uuid;
+  v_prochain uuid;
+begin
+  if v_uid is null then raise exception 'Connecte-toi pour choisir.'; end if;
+  select * into m from pl_matchs where id = p_match for update;
+  if not found then raise exception 'Match introuvable.'; end if;
+  if not exists (select 1 from pl_membres where pool_id = m.pool_id and user_id = v_uid) then
+    raise exception 'Tu ne fais pas partie de ce pool.';
+  end if;
+  if m.statut <> 'a_venir' or m.date_match <= now() then
+    raise exception 'Le match est commencé : les choix sont fermés.';
+  end if;
+  if not (p_equipe = any(m.equipes_choix)) then
+    raise exception 'Choisis un joueur d''une équipe suivie dans ce match.';
+  end if;
+  if not (v_uid = any(m.ordre_choix)) then
+    raise exception 'Tu n''es pas dans l''ordre de choix de ce match.';
+  end if;
+  if exists (select 1 from pl_blessures where pool_id = m.pool_id and joueur_nhl_id = p_nhl_id) then
+    raise exception '% est bloqué (blessé) dans ce pool.', p_nom;
+  end if;
+  select user_id into v_pris from pl_choix where match_id = p_match and joueur_nhl_id = p_nhl_id;
+  if v_pris is not null and v_pris <> v_uid then
+    raise exception '% est déjà pris pour ce match.', p_nom;
+  end if;
+  -- Premier choix : il faut que ce soit son tour. Changer de joueur : permis jusqu'au match.
+  if not exists (select 1 from pl_choix where match_id = p_match and user_id = v_uid) then
+    select o.u into v_prochain from unnest(m.ordre_choix) with ordinality as o(u, i)
+      where not exists (select 1 from pl_choix c where c.match_id = p_match and c.user_id = o.u)
+      order by o.i limit 1;
+    if v_prochain is distinct from v_uid then raise exception 'Ce n''est pas encore ton tour.'; end if;
+  end if;
+  insert into pl_choix (match_id, pool_id, user_id, joueur_nhl_id, joueur_nom, joueur_numero, equipe, auto)
+    values (p_match, m.pool_id, v_uid, p_nhl_id, left(p_nom, 60), p_numero, p_equipe, false)
+    on conflict (match_id, user_id) do update
+      set joueur_nhl_id = excluded.joueur_nhl_id, joueur_nom = excluded.joueur_nom,
+          joueur_numero = excluded.joueur_numero, equipe = excluded.equipe, auto = false, updated_at = now();
+  select o.u into v_prochain from unnest(m.ordre_choix) with ordinality as o(u, i)
+    where not exists (select 1 from pl_choix c where c.match_id = p_match and c.user_id = o.u)
+    order by o.i limit 1;
+  return v_prochain;
+end $$;
+
+-- Quitter un pool (le créateur ne peut pas quitter : il supprime le pool).
+create or replace function pl_quitter_pool(p_pool uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then raise exception 'Connecte-toi pour continuer.'; end if;
+  if exists (select 1 from pl_pools where id = p_pool and createur_id = v_uid) then
+    raise exception 'Tu es le créateur : supprime le pool plutôt que de le quitter.';
+  end if;
+  perform pl_retirer_de_l_ordre(p_pool, v_uid);
+  delete from pl_membres where pool_id = p_pool and user_id = v_uid;
+end $$;
+
+create or replace function pl_retirer_membre(p_pool uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform pl_exiger_createur(p_pool);
+  if p_user = auth.uid() then raise exception 'Tu ne peux pas te retirer toi-même.'; end if;
+  perform pl_retirer_de_l_ordre(p_pool, p_user);
+  delete from pl_membres where pool_id = p_pool and user_id = p_user;
+end $$;
+
+-- Utilisé par les deux fonctions ci-dessus (pas appelable du site).
+create or replace function pl_retirer_de_l_ordre(p_pool uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from pl_choix c using pl_matchs m
+    where c.match_id = m.id and m.pool_id = p_pool and c.user_id = p_user
+      and m.statut = 'a_venir' and m.date_match > now();
+  update pl_matchs set ordre_choix = array_remove(ordre_choix, p_user)
+    where pool_id = p_pool and statut = 'a_venir' and date_match > now();
+end $$;
+revoke execute on function pl_retirer_de_l_ordre(uuid, uuid) from public, anon, authenticated;
+
+create or replace function pl_supprimer_pool(p_pool uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform pl_exiger_createur(p_pool);
+  delete from pl_pools where id = p_pool;
+end $$;
+
+-- Séries : remplacer une équipe éliminée par une équipe encore en vie.
+create or replace function pl_remplacer_equipe(p_pool uuid, p_eliminee text, p_nouvelle text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_pool pl_pools%rowtype;
+begin
+  perform pl_exiger_createur(p_pool);
+  select * into v_pool from pl_pools where id = p_pool;
+  if v_pool.type <> 'series' then raise exception 'Les équipes d''un pool de saison ne changent pas.'; end if;
+  if not (p_eliminee = any(v_pool.equipes)) or not (p_eliminee = any(v_pool.equipes_eliminees)) then
+    raise exception 'Tu peux seulement remplacer une équipe éliminée.';
+  end if;
+  if p_nouvelle = any(v_pool.equipes) then raise exception 'Cette équipe est déjà suivie.'; end if;
+  if p_nouvelle = any(v_pool.equipes_eliminees) then raise exception 'Cette équipe est éliminée aussi.'; end if;
+  if p_nouvelle not in ('ANA','BOS','BUF','CGY','CAR','CHI','COL','CBJ','DAL','DET','EDM','FLA',
+    'LAK','MIN','MTL','NSH','NJD','NYI','NYR','OTT','PHI','PIT','SJS','SEA','STL','TBL','TOR',
+    'UTA','VAN','VGK','WSH','WPG') then raise exception 'Équipe inconnue.'; end if;
+  update pl_pools set equipes = array_append(array_remove(equipes, p_eliminee), p_nouvelle)
+    where id = p_pool;
+end $$;
+
+create or replace function pl_bloquer_joueur(p_pool uuid, p_nhl_id int, p_nom text, p_bloque boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform pl_exiger_createur(p_pool);
+  if p_bloque then
+    insert into pl_blessures (pool_id, joueur_nhl_id, joueur_nom)
+      values (p_pool, p_nhl_id, left(p_nom, 60)) on conflict do nothing;
+  else
+    delete from pl_blessures where pool_id = p_pool and joueur_nhl_id = p_nhl_id;
+  end if;
+end $$;
+
+-- Corriger le choix d'un membre (même après le match). Les points du match
+-- sont recalculés au prochain passage du calcul (aux 15 min) ou tout de suite
+-- avec le bouton « Recalculer » du site.
+create or replace function pl_corriger_choix(p_match bigint, p_user uuid, p_nhl_id int, p_nom text, p_equipe text, p_numero int default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare m pl_matchs%rowtype;
+begin
+  select * into m from pl_matchs where id = p_match;
+  if not found then raise exception 'Match introuvable.'; end if;
+  perform pl_exiger_createur(m.pool_id);
+  if not exists (select 1 from pl_membres where pool_id = m.pool_id and user_id = p_user) then
+    raise exception 'Cette personne ne fait plus partie du pool.';
+  end if;
+  if not (p_equipe = any(m.equipes_choix)) then raise exception 'Ce joueur ne joue pas dans ce match.'; end if;
+  delete from pl_choix where match_id = p_match and joueur_nhl_id = p_nhl_id and user_id <> p_user;
+  insert into pl_choix (match_id, pool_id, user_id, joueur_nhl_id, joueur_nom, joueur_numero, equipe, auto)
+    values (p_match, m.pool_id, p_user, p_nhl_id, left(p_nom, 60), p_numero, p_equipe, false)
+    on conflict (match_id, user_id) do update
+      set joueur_nhl_id = excluded.joueur_nhl_id, joueur_nom = excluded.joueur_nom,
+          joueur_numero = excluded.joueur_numero, equipe = excluded.equipe, auto = false, updated_at = now();
+  if m.statut = 'termine' then
+    update pl_matchs set statut = 'a_venir' where id = p_match;
+  end if;
+end $$;
+
+-- Seules les personnes connectées peuvent appeler ces actions (pas « anon »).
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'pl_creer_pool(text, text, text[])', 'pl_apercu_pool(text)', 'pl_rejoindre_pool(text)',
+    'pl_faire_choix(bigint, int, text, text, int)', 'pl_quitter_pool(uuid)',
+    'pl_retirer_membre(uuid, uuid)', 'pl_supprimer_pool(uuid)',
+    'pl_remplacer_equipe(uuid, text, text)', 'pl_bloquer_joueur(uuid, int, text, boolean)',
+    'pl_corriger_choix(bigint, uuid, int, text, text, int)'
+  ] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+-- Mises à jour en direct des choix dans le site (les règles RLS s'appliquent).
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables
+                     where pubname = 'supabase_realtime' and tablename = 'pl_choix') then
+    alter publication supabase_realtime add table pl_choix;
+  end if;
+end $$;

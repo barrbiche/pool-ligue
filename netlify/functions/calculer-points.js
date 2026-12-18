@@ -1,0 +1,147 @@
+// Cron : dès qu'un match est fini, calcule les points de chaque membre des
+// pools concernés (2 par but, 1 par passe, +3 pour un tour du chapeau) et
+// envoie à chacun son résultat. Un même match de la LNH peut servir à
+// plusieurs pools : on ne va chercher son boxscore qu'une seule fois.
+import {
+  calculerPointage,
+  envoyerPush,
+  fetchJson,
+  json,
+  libelleMatch,
+  matchTermine,
+  statsDuBoxscore,
+  supabaseAdmin,
+  urls,
+} from './_commun.js'
+
+export const config = { schedule: '*/15 * * * *' }
+
+const MATCHS_LNH_PAR_PASSAGE = 12
+
+export async function handler() {
+  try {
+    const supabase = supabaseAdmin()
+    const resultat = await calculerPoints({
+      supabase,
+      lire: fetchJson,
+      notifier: (userId, message) => envoyerPush(supabase, userId, message),
+    })
+    return json(200, resultat)
+  } catch (err) {
+    return json(500, { error: err.message })
+  }
+}
+
+export async function calculerPoints({ supabase, lire, notifier, poolId = null, maintenant = new Date() }) {
+  // Seulement les matchs déjà commencés : un match futur ne peut pas être fini.
+  let requete = supabase
+    .from('pl_matchs')
+    .select('id, pool_id, nhl_game_id, date_match, equipe_dom, equipe_vis, points_calcules_at')
+    .eq('statut', 'a_venir')
+    .lte('date_match', maintenant.toISOString())
+    .order('date_match', { ascending: true })
+    .limit(200)
+  if (poolId) requete = requete.eq('pool_id', poolId)
+  const { data: matchs, error } = await requete
+  if (error) throw error
+  if (!matchs?.length) return { matchsTermines: [] }
+
+  const parGame = new Map()
+  for (const m of matchs) {
+    if (!parGame.has(m.nhl_game_id)) parGame.set(m.nhl_game_id, [])
+    parGame.get(m.nhl_game_id).push(m)
+  }
+
+  const bilan = { matchsTermines: [], annules: [], erreurs: [] }
+  for (const [gameId, matchsDuPool] of [...parGame.entries()].slice(0, MATCHS_LNH_PAR_PASSAGE)) {
+    try {
+      const boxscore = await lire(urls.boxscore(gameId))
+      // Un match reporté (ou disparu de l'API) depuis longtemps est mis de côté
+      // pour ne pas bloquer les autres; creer-matchs le ramène s'il est replacé.
+      const depuisHeures = (maintenant - new Date(matchsDuPool[0].date_match)) / 3600e3
+      const reporte = boxscore?.gameScheduleState === 'PPD' && depuisHeures > 6
+      const disparu = !boxscore && depuisHeures > 48
+      if (reporte || disparu) {
+        await supabase.from('pl_matchs').update({ statut: 'annule' }).in('id', matchsDuPool.map((m) => m.id))
+        bilan.annules.push(gameId)
+        continue
+      }
+      if (!boxscore) continue
+      if (boxscore.gameScheduleState === 'CNCL') {
+        await supabase.from('pl_matchs').update({ statut: 'annule' }).in('id', matchsDuPool.map((m) => m.id))
+        bilan.annules.push(gameId)
+        continue
+      }
+      if (!matchTermine(boxscore.gameState)) continue
+
+      const stats = statsDuBoxscore(boxscore)
+      for (const m of matchsDuPool) {
+        await terminerMatch(supabase, m, boxscore, stats, notifier)
+        bilan.matchsTermines.push(m.id)
+      }
+    } catch (err) {
+      bilan.erreurs.push({ game: gameId, erreur: String(err?.message || err) })
+    }
+  }
+  return bilan
+}
+
+async function terminerMatch(supabase, match, boxscore, stats, notifier) {
+  const { data: choix, error } = await supabase
+    .from('pl_choix')
+    .select('user_id, joueur_nhl_id, joueur_nom')
+    .eq('match_id', match.id)
+  if (error) throw error
+
+  const lignes = (choix || []).map((c) => {
+    const s = stats.get(Number(c.joueur_nhl_id)) || { buts: 0, passes: 0 }
+    return {
+      match_id: match.id,
+      pool_id: match.pool_id,
+      user_id: c.user_id,
+      joueur_nhl_id: c.joueur_nhl_id,
+      joueur_nom: c.joueur_nom,
+      buts: s.buts,
+      passes: s.passes,
+      ...calculerPointage(s.buts, s.passes),
+    }
+  })
+  if (lignes.length) {
+    const { error: e } = await supabase.from('pl_resultats').upsert(lignes, { onConflict: 'match_id,user_id' })
+    if (e) throw e
+  }
+  // Un choix corrigé peut avoir changé de personne : on enlève les résultats orphelins.
+  const avecChoix = lignes.map((l) => l.user_id)
+  let nettoyage = supabase.from('pl_resultats').delete().eq('match_id', match.id)
+  if (avecChoix.length) nettoyage = nettoyage.not('user_id', 'in', `(${avecChoix.join(',')})`)
+  await nettoyage
+
+  // Réserver le match avant d'envoyer les notifications : si deux passages
+  // arrivent en même temps, un seul obtient la ligne.
+  const premiereFois = !match.points_calcules_at
+  const { data: reserve, error: e2 } = await supabase
+    .from('pl_matchs')
+    .update({
+      statut: 'termine',
+      score_dom: boxscore.homeTeam?.score ?? null,
+      score_vis: boxscore.awayTeam?.score ?? null,
+      points_calcules_at: new Date().toISOString(),
+    })
+    .eq('id', match.id)
+    .eq('statut', 'a_venir')
+    .select('id')
+  if (e2) throw e2
+  if (!reserve?.length || !premiereFois || !notifier) return
+
+  for (const l of lignes) {
+    const corps =
+      l.points > 0
+        ? `${l.joueur_nom} : ${l.buts} but${l.buts > 1 ? 's' : ''}, ${l.passes} passe${l.passes > 1 ? 's' : ''}. +${l.points} pts${l.tour_chapeau ? ' avec le tour du chapeau!' : '.'}`
+        : `${l.joueur_nom} a été blanchi. 0 pt ce soir.`
+    await notifier(l.user_id, {
+      titre: `Fin du match ${libelleMatch(match)}`,
+      corps,
+      url: `/pool/${match.pool_id}`,
+    })
+  }
+}
