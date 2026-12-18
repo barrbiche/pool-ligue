@@ -12,6 +12,8 @@ se calculent tout seuls après le match.
   jamais plus de 6 h avant). Délai manqué = joueur du match d'avant, sinon le
   meilleur pointeur encore libre.
 - Séries : quand une équipe suivie est éliminée, le créateur la remplace.
+- Page **Joueurs** : tous les patineurs de la LNH, recherche, filtres, tri, et
+  une fiche complète par joueur (saison, forme, matchs, carrière).
 
 ## Pile technique
 
@@ -69,6 +71,7 @@ bloqués, corrections, séries, sécurité.
 | `rappels` | aux 15 min | « c'est ton tour » dans les 24 h avant le match |
 
 Fonctions appelées par le site : `roster`, `classement-nhl`, `meneurs-lnh`,
+`joueurs-lnh` (tous les patineurs, page Joueurs), `joueur` (fiche complète),
 `preparer-pool` (matchs créés tout de suite après la création d'un pool),
 `notifier-tour`, `recalculer`, `push-abonner`, `push-desabonner`, `push-test`.
 

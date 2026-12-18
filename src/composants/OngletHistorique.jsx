@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { jourCourt } from '../lib/temps'
+import { naviguer } from '../lib/routeur'
 import { PastilleEquipe, PastilleMembre } from './Pastilles'
 
 export default function OngletHistorique({ donnees, moi }) {
@@ -55,7 +56,16 @@ export default function OngletHistorique({ donnees, moi }) {
                         <PastilleMembre couleur={membre?.couleur || '#8a99ab'} pseudo={membre?.pseudo} taille={24} />
                         <span className="details-nom">
                           <span>{membre?.pseudo || 'Ancien membre'}</span>
-                          <span className="discret">{l.joueur_nom}</span>
+                          <a
+                            className="lien-joueur"
+                            href={`/joueur/${l.joueur_nhl_id}`}
+                            onClick={(e) => {
+                              e.preventDefault()
+                              naviguer(`/joueur/${l.joueur_nhl_id}`)
+                            }}
+                          >
+                            {l.joueur_nom}
+                          </a>
                         </span>
                         <span className="discret">
                           {l.buts} B, {l.passes} A{l.tour_chapeau ? ', tour du chapeau' : ''}

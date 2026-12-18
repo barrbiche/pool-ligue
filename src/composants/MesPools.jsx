@@ -49,7 +49,7 @@ export default function MesPools({ profil }) {
 
   return (
     <div className="page">
-      <header className="entete">
+      <header className="entete entete-cell">
         <span className="marque">{NOM_SITE}</span>
         <div className="entete-actions">
           <BoutonNotifications compact />

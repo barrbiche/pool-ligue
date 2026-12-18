@@ -1,0 +1,49 @@
+import { supabase } from '../lib/supabase'
+import { naviguer } from '../lib/routeur'
+import { NOM_SITE } from '../lib/marque'
+import BoutonNotifications from './BoutonNotifications'
+
+// Menu principal : en bas de l'écran sur cellulaire, sur le côté sur ordi.
+const SECTIONS = [
+  { id: 'pools', libelle: 'Mes pools', chemin: '/', pages: ['accueil', 'pool', 'creer', 'rejoindre'], icone: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 6 6' },
+  { id: 'joueurs', libelle: 'Joueurs', chemin: '/joueurs', pages: ['joueurs', 'joueur'], icone: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0' },
+]
+
+export default function Coquille({ page, children }) {
+  return (
+    <div className="coquille">
+      <nav className="nav-principale" aria-label="Menu principal">
+        <span className="marque nav-marque">{NOM_SITE}</span>
+        <div className="nav-liens">
+          {SECTIONS.map((s) => {
+            const actif = s.pages.includes(page)
+            return (
+              <a
+                key={s.id}
+                href={s.chemin}
+                className={actif ? 'actif' : ''}
+                aria-current={actif ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault()
+                  naviguer(s.chemin)
+                }}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={s.icone} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span>{s.libelle}</span>
+              </a>
+            )
+          })}
+        </div>
+        <div className="nav-bas">
+          <BoutonNotifications />
+          <button type="button" className="bouton-fantome" onClick={() => supabase.auth.signOut()}>
+            Déconnexion
+          </button>
+        </div>
+      </nav>
+      <div className="coquille-contenu">{children}</div>
+    </div>
+  )
+}

@@ -8,17 +8,22 @@ import OngletLnh from './OngletLnh'
 import OngletPool from './OngletPool'
 
 const ONGLETS = [
-  { id: 'matchs', libelle: 'Matchs', icone: 'M4 7h16M4 12h16M4 17h10' },
-  { id: 'classement', libelle: 'Classement', icone: 'M6 20V10M12 20V4M18 20v-7' },
-  { id: 'historique', libelle: 'Historique', icone: 'M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v4h-4' },
-  { id: 'lnh', libelle: 'LNH', icone: 'M5 5h14v14H5zM5 12h14M12 5v14' },
-  { id: 'pool', libelle: 'Pool', icone: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 20a6 6 0 0 1 12 0M17 11a2.5 2.5 0 1 0 0-5M16 14a5 5 0 0 1 6 6' },
+  { id: 'matchs', libelle: 'Matchs' },
+  { id: 'classement', libelle: 'Classement' },
+  { id: 'historique', libelle: 'Historique' },
+  { id: 'lnh', libelle: 'LNH' },
+  { id: 'pool', libelle: 'Pool' },
 ]
 
 export default function Pool({ poolId, session, profil }) {
   const [donnees, setDonnees] = useState(null)
   const [erreur, setErreur] = useState('')
-  const [onglet, setOnglet] = useState('matchs')
+  // L'onglet est gardé dans l'adresse : en revenant d'une fiche joueur, on
+  // retombe au même endroit.
+  const [onglet, setOnglet] = useState(() => {
+    const demande = new URLSearchParams(window.location.search).get('onglet')
+    return ONGLETS.some((o) => o.id === demande) ? demande : 'matchs'
+  })
   const [sens, setSens] = useState('droite')
   const moi = session.user.id
 
@@ -95,6 +100,7 @@ export default function Pool({ poolId, session, profil }) {
     const apres = ONGLETS.findIndex((o) => o.id === id)
     setSens(apres >= avant ? 'droite' : 'gauche')
     setOnglet(id)
+    window.history.replaceState(null, '', `/pool/${poolId}${id === 'matchs' ? '' : `?onglet=${id}`}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -120,7 +126,7 @@ export default function Pool({ poolId, session, profil }) {
   return (
     <div className="page page-pool">
       <header className="entete entete-pool">
-        <button type="button" className="bouton-fantome" onClick={() => naviguer('/')} aria-label="Retour à mes pools">
+        <button type="button" className="bouton-fantome entete-retour" onClick={() => naviguer('/')} aria-label="Retour à mes pools">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
@@ -134,6 +140,19 @@ export default function Pool({ poolId, session, profil }) {
           )}
         </div>
         <span className="entete-pool-type">{donnees?.pool.type === 'series' ? 'Séries' : 'Saison'}</span>
+        <nav className="onglets-pool" aria-label="Sections du pool">
+          {ONGLETS.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              className={onglet === o.id ? 'actif' : ''}
+              aria-current={onglet === o.id ? 'page' : undefined}
+              onClick={() => changerOnglet(o.id)}
+            >
+              {o.libelle}
+            </button>
+          ))}
+        </nav>
       </header>
 
       {erreur && (
@@ -163,22 +182,6 @@ export default function Pool({ poolId, session, profil }) {
         )}
       </main>
 
-      <nav className="barre-onglets" aria-label="Sections du pool">
-        {ONGLETS.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={onglet === o.id ? 'actif' : ''}
-            aria-current={onglet === o.id ? 'page' : undefined}
-            onClick={() => changerOnglet(o.id)}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <path d={o.icone} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span>{o.libelle}</span>
-          </button>
-        ))}
-      </nav>
     </div>
   )
 }

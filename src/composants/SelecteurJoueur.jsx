@@ -3,6 +3,7 @@ import { lireFonction } from '../lib/api'
 import { equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
 import { Feuille } from './Effets'
 import { Chandail, PastilleEquipe } from './Pastilles'
+import FicheJoueur from './FicheJoueur'
 
 const POSITIONS = [
   { id: 'tous', libelle: 'Tous' },
@@ -20,12 +21,14 @@ export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques
   const [position, setPosition] = useState('tous')
   const [recherche, setRecherche] = useState('')
   const [selection, setSelection] = useState(null)
+  const [ficheDe, setFicheDe] = useState(null)
   const [envoi, setEnvoi] = useState(false)
 
   const cleEquipes = match.equipes_choix.join(',')
   useEffect(() => {
     if (!ouvert) return
     setSelection(null)
+    setFicheDe(null)
     setEquipeVue(cleEquipes.split(',')[0])
     let actif = true
     Promise.all(
@@ -54,6 +57,37 @@ export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques
     setEnvoi(true)
     await onChoisir(selection)
     setEnvoi(false)
+  }
+
+  const indisponible = (j) => !!pris[j.nhl_id] || bloques.has(j.nhl_id)
+
+  // Fiche d'un joueur ouverte depuis la liste
+  if (ouvert && ficheDe) {
+    return (
+      <Feuille ouverte={ouvert} onFermer={onFermer} titre={titre}>
+        <button type="button" className="bouton-fantome retour-liste" onClick={() => setFicheDe(null)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          Retour à la liste
+        </button>
+        <FicheJoueur id={ficheDe.nhl_id} compact />
+        <div className="feuille-pied">
+          <button
+            type="button"
+            className="bouton-principal large"
+            disabled={indisponible(ficheDe) || envoi}
+            onClick={async () => {
+              setEnvoi(true)
+              await onChoisir(ficheDe)
+              setEnvoi(false)
+            }}
+          >
+            {indisponible(ficheDe) ? 'Pas disponible pour ce match' : `${libelleBouton || 'Choisir'} ${ficheDe.nom}`}
+          </button>
+        </div>
+      </Feuille>
+    )
   }
 
   return (
@@ -105,15 +139,14 @@ export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques
           {liste.map((j) => {
             const parQui = pris[j.nhl_id]
             const bloque = bloques.has(j.nhl_id)
-            const indisponible = !!parQui || bloque
             const estActuel = j.nhl_id === Number(actuel)
             const estChoisi = selection?.nhl_id === j.nhl_id
             return (
-              <li key={j.nhl_id}>
+              <li key={j.nhl_id} className="ligne-joueur">
                 <button
                   type="button"
                   className={`rangee-joueur${estChoisi ? ' selection' : ''}${estActuel ? ' actuel' : ''}`}
-                  disabled={indisponible}
+                  disabled={indisponible(j)}
                   aria-pressed={estChoisi}
                   onClick={() => setSelection(j)}
                 >
@@ -123,7 +156,7 @@ export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques
                     <span className="discret">{NOM_POSITION[j.position] || j.position}</span>
                   </span>
                   <span className="rangee-joueur-stats">
-                    {indisponible ? (
+                    {indisponible(j) ? (
                       <span className="etiquette">{bloque ? 'Bloqué' : `Pris par ${parQui}`}</span>
                     ) : estActuel ? (
                       <span className="etiquette etiquette-actuel">Ton choix</span>
@@ -136,6 +169,17 @@ export default function SelecteurJoueur({ ouvert, onFermer, match, pris, bloques
                       </>
                     )}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className="bouton-fiche"
+                  onClick={() => setFicheDe(j)}
+                  aria-label={`Fiche de ${j.nom}`}
+                  title="Voir sa fiche"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
                 </button>
               </li>
             )

@@ -9,6 +9,9 @@ import MesPools from './composants/MesPools'
 import CreerPool from './composants/CreerPool'
 import Rejoindre from './composants/Rejoindre'
 import Pool from './composants/Pool'
+import Coquille from './composants/Coquille'
+import Joueurs from './composants/Joueurs'
+import { PageJoueur } from './composants/FicheJoueur'
 
 const CLE_INVITATION = 'invitation-en-attente'
 
@@ -92,25 +95,33 @@ export default function App() {
     contenu = <Accueil invitation={route.page === 'rejoindre' ? route.code : null} />
   } else if (!profil) {
     contenu = <ChoisirPseudo userId={userId} onFini={setProfil} />
-  } else if (route.page === 'pool') {
-    contenu = <Pool key={route.id} poolId={route.id} session={session} profil={profil} />
-  } else if (route.page === 'creer') {
-    contenu = <CreerPool />
-  } else if (route.page === 'rejoindre') {
-    contenu = (
-      <Rejoindre
-        code={route.code}
-        onFini={() => {
-          try {
-            localStorage.removeItem(CLE_INVITATION)
-          } catch {
-            // rien
-          }
-        }}
-      />
-    )
   } else {
-    contenu = <MesPools profil={profil} />
+    let page
+    if (route.page === 'pool') {
+      page = <Pool key={route.id} poolId={route.id} session={session} profil={profil} />
+    } else if (route.page === 'creer') {
+      page = <CreerPool />
+    } else if (route.page === 'joueurs') {
+      page = <Joueurs />
+    } else if (route.page === 'joueur') {
+      page = <PageJoueur key={route.id} id={route.id} />
+    } else if (route.page === 'rejoindre') {
+      page = (
+        <Rejoindre
+          code={route.code}
+          onFini={() => {
+            try {
+              localStorage.removeItem(CLE_INVITATION)
+            } catch {
+              // rien
+            }
+          }}
+        />
+      )
+    } else {
+      page = <MesPools profil={profil} />
+    }
+    contenu = <Coquille page={route.page}>{page}</Coquille>
   }
 
   return <FournisseurEffets>{contenu}</FournisseurEffets>

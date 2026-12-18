@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 
-// Petit routeur maison : /, /pool/:id, /rejoindre/:code, /creer
+// Petit routeur maison : /, /pool/:id, /rejoindre/:code, /creer, /joueurs, /joueur/:id
 export function naviguer(chemin, { remplacer = false } = {}) {
-  if (chemin === window.location.pathname) return
+  if (chemin === window.location.pathname + window.location.search) return
+  window.__navigationInterne = true
   window.history[remplacer ? 'replaceState' : 'pushState'](null, '', chemin)
   window.dispatchEvent(new Event('navigation'))
   window.scrollTo({ top: 0 })
@@ -28,5 +29,14 @@ export function lireRoute(chemin) {
   const code = chemin.match(/^\/rejoindre\/([A-Za-z0-9]{6})\/?$/)
   if (code) return { page: 'rejoindre', code: code[1].toUpperCase() }
   if (chemin === '/creer') return { page: 'creer' }
+  if (chemin === '/joueurs') return { page: 'joueurs' }
+  const joueur = chemin.match(/^\/joueur\/(\d{7})\/?$/)
+  if (joueur) return { page: 'joueur', id: Number(joueur[1]) }
   return { page: 'accueil' }
+}
+
+// Retour : page précédente si on est arrivé ici dans le site, sinon `secours`.
+export function retour(secours = '/') {
+  if (window.__navigationInterne) window.history.back()
+  else naviguer(secours, { remplacer: true })
 }
