@@ -40,6 +40,30 @@ export function PastilleEquipe({ abbrev, taille = 'normale', eteinte = false, sa
   )
 }
 
+// Grand logo pâle en arrière-plan d'une carte (version pour fond foncé).
+// Pas de logo : l'abréviation en grosses lettres.
+export function LogoFiligrane({ abbrev, className = '' }) {
+  const [echec, setEchec] = useState(false)
+  if (!abbrev) return null
+  if (echec) {
+    return (
+      <span className={`filigrane filigrane-texte ${className}`} aria-hidden="true">
+        {abbrev}
+      </span>
+    )
+  }
+  return (
+    <img
+      className={`filigrane ${className}`}
+      src={`https://assets.nhle.com/logos/nhl/svg/${abbrev}_dark.svg`}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      onError={() => setEchec(true)}
+    />
+  )
+}
+
 // Photo officielle du joueur dans un cercle aux couleurs de son équipe.
 // Pas de photo (recrue, panne) : son chandail avec son numéro.
 export function Photo({ nhlId, photo, abbrev, numero, taille = 40, libre = false }) {

@@ -1,44 +1,31 @@
-import { useEffect, useState } from 'react'
-import { supabase, messageErreur } from '../lib/supabase'
+import { useState } from 'react'
+import { supabase } from '../lib/supabase'
 import { naviguer } from '../lib/routeur'
 import { NOM_SITE } from '../lib/marque'
-import { jourCourt, heure } from '../lib/temps'
-import { PastilleEquipe } from './Pastilles'
+import { rangFr } from '../lib/format'
+import { useResumePools } from '../lib/resumePools'
+import { useScoresDuJour } from '../lib/scoresDuJour'
+import { equipe, couleurSurFonce } from '../../netlify/functions/_equipes.js'
+import { LogoFiligrane, PastilleEquipe, PastilleMembre } from './Pastilles'
+import StatutPool from './StatutPool'
 import BoutonNotifications from './BoutonNotifications'
 
-export default function MesPools({ profil }) {
-  const [pools, setPools] = useState(null)
-  const [prochains, setProchains] = useState({})
+const MAX_PASTILLES = 8
+
+// Est-ce mon tour de choisir dans le prochain match de ce pool?
+function aMonTour(pool, moi) {
+  const m = pool.prochain
+  if (!m || new Date(m.date_match) <= new Date()) return false
+  const ont = new Set(pool.choixMatch.map((c) => c.user_id))
+  if (ont.has(moi)) return false
+  return (m.ordre_choix || []).find((u) => !ont.has(u)) === moi
+}
+
+export default function MesPools({ profil, moi }) {
+  const { pools, erreur: erreurChargement } = useResumePools(moi)
+  const scores = useScoresDuJour()
   const [erreur, setErreur] = useState('')
   const [code, setCode] = useState('')
-
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const { data, error } = await supabase
-          .from('pl_pools')
-          .select('id, nom, type, equipes, statut, created_at, pl_membres(count)')
-          .order('created_at', { ascending: false })
-        if (error) throw error
-        setPools(data || [])
-        if (data?.length) {
-          const { data: matchs } = await supabase
-            .from('pl_matchs')
-            .select('pool_id, date_match, equipe_dom, equipe_vis')
-            .eq('statut', 'a_venir')
-            .gte('date_match', new Date(Date.now() - 4 * 3600e3).toISOString())
-            .order('date_match', { ascending: true })
-            .limit(200)
-          const premiers = {}
-          for (const m of matchs || []) if (!premiers[m.pool_id]) premiers[m.pool_id] = m
-          setProchains(premiers)
-        }
-      } catch (err) {
-        setErreur(messageErreur(err))
-        setPools([])
-      }
-    })()
-  }, [])
 
   function rejoindre(e) {
     e.preventDefault()
@@ -47,8 +34,12 @@ export default function MesPools({ profil }) {
     else setErreur('Le code d’invitation a 6 caractères (lettres et chiffres).')
   }
 
+  const actifs = (pools || []).filter((p) => p.statut === 'actif')
+  const tours = actifs.filter((p) => aMonTour(p, moi)).length
+  const enTete = actifs.filter((p) => p.rang === 1 && p.nb > 1).length
+
   return (
-    <div className="page">
+    <div className="page page-large">
       <header className="entete entete-cell">
         <span className="marque">{NOM_SITE}</span>
         <div className="entete-actions">
@@ -60,68 +51,141 @@ export default function MesPools({ profil }) {
       </header>
 
       <main className="contenu">
-        <h1 className="titre-page">Salut {profil.pseudo}</h1>
+        <header className="mes-pools-entete">
+          <div>
+            <p className="discret ce-soir-date">Salut {profil.pseudo}</p>
+            <h1 className="titre-page">Tes pools</h1>
+          </div>
+          {actifs.length > 0 && (
+            <div className="compteurs">
+              <Compteur valeur={actifs.length} texte={actifs.length > 1 ? 'pools actifs' : 'pool actif'} />
+              {enTete > 0 && <Compteur valeur={enTete} texte="en tête" />}
+              <Compteur valeur={tours} texte="à toi de choisir" chaud={tours > 0} />
+            </div>
+          )}
+        </header>
 
         {pools === null ? (
-          <div className="squelette" aria-busy="true" />
-        ) : pools.length === 0 ? (
-          <div className="vide">
-            <p>Tu n’as pas encore de pool. Crée le tien et invite ta gang, ou entre le code qu’on t’a envoyé.</p>
+          <div className="grille-pools">
+            {[0, 1].map((i) => (
+              <div key={i} className="squelette carte-pool-squelette" />
+            ))}
           </div>
         ) : (
-          <ul className="liste-pools">
-            {pools.map((p) => {
-              const prochain = prochains[p.id]
-              return (
-                <li key={p.id}>
-                  <button type="button" className="rangee-pool" onClick={() => naviguer(`/pool/${p.id}`)}>
-                    <span className="rangee-pool-haut">
-                      <span className="rangee-pool-nom">{p.nom}</span>
-                      <span className={`etiquette etiquette-${p.type}`}>{p.type === 'series' ? 'Séries' : 'Saison'}</span>
-                    </span>
-                    <span className="rangee-pool-equipes">
-                      {p.equipes.map((e) => (
-                        <PastilleEquipe key={e} abbrev={e} taille="petite" />
-                      ))}
-                      <span className="discret">
-                        {p.pl_membres?.[0]?.count ?? 1} membre{(p.pl_membres?.[0]?.count ?? 1) > 1 ? 's' : ''}
-                      </span>
-                    </span>
-                    <span className="rangee-pool-prochain">
-                      {prochain
-                        ? `Prochain match : ${jourCourt(prochain.date_match)}, ${heure(prochain.date_match)}, ${prochain.equipe_vis} @ ${prochain.equipe_dom}`
-                        : 'Aucun match prévu pour l’instant'}
-                    </span>
+          <ul className="grille-pools">
+            {pools.map((p, i) => (
+              <li key={p.id} className="apparait" style={{ '--i': i }}>
+                <CartePool pool={p} moi={moi} matchsDuJour={scores.donnees?.matchs || []} />
+              </li>
+            ))}
+            <li className="apparait" style={{ '--i': pools.length }}>
+              <div className="carte-pool nouveau-pool">
+                <span className="rondelle" aria-hidden="true" />
+                <h2>{pools.length ? 'Un autre pool?' : 'Ton premier pool'}</h2>
+                <p className="discret">Crée le tien et invite ta gang, ou entre le code qu’on t’a envoyé.</p>
+                <button type="button" className="bouton-principal large" onClick={() => naviguer('/creer')}>
+                  Créer un pool
+                </button>
+                <form className="saisie-code" onSubmit={rejoindre}>
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="Code d’invitation"
+                    maxLength={6}
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    aria-label="Code d'invitation"
+                  />
+                  <button type="submit" className="bouton-secondaire">
+                    Rejoindre
                   </button>
-                </li>
-              )
-            })}
+                </form>
+                {(erreur || erreurChargement) && (
+                  <p className="erreur" role="alert">
+                    {erreur || 'Impossible de charger tes pools. Recharge la page.'}
+                  </p>
+                )}
+              </div>
+            </li>
           </ul>
         )}
-
-        {erreur && <p className="erreur" role="alert">{erreur}</p>}
-
-        <div className="actions-pools">
-          <button type="button" className="bouton-principal large" onClick={() => naviguer('/creer')}>
-            Créer un pool
-          </button>
-          <form className="saisie-code" onSubmit={rejoindre}>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="Code d’invitation"
-              maxLength={6}
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-label="Code d'invitation"
-            />
-            <button type="submit" className="bouton-secondaire">
-              Rejoindre
-            </button>
-          </form>
-        </div>
       </main>
     </div>
+  )
+}
+
+function Compteur({ valeur, texte, chaud = false }) {
+  return (
+    <div className={`compteur${chaud ? ' chaud' : ''}`}>
+      <span className="led">
+        <span className="led-fond" aria-hidden="true">
+          88
+        </span>
+        <span className="led-texte">{String(valeur).padStart(2, '0')}</span>
+      </span>
+      <span className="compteur-texte">{texte}</span>
+    </div>
+  )
+}
+
+function CartePool({ pool, moi, matchsDuJour }) {
+  const couleurs = pool.equipes.map((e) => couleurSurFonce(equipe(e).couleur))
+  const termine = pool.statut !== 'actif'
+  const tour = aMonTour(pool, moi)
+  return (
+    <button
+      type="button"
+      className={`carte-pool${tour ? ' a-mon-tour' : ''}${termine ? ' terminee' : ''}`}
+      style={{ '--club1': couleurs[0], '--club2': couleurs[1] || couleurs[0] }}
+      onClick={() => naviguer(`/pool/${pool.id}`)}
+    >
+      <span className="carte-pool-filigranes" aria-hidden="true">
+        {pool.equipes.slice(0, 3).map((e) => (
+          <LogoFiligrane key={e} abbrev={e} />
+        ))}
+      </span>
+
+      <span className="carte-pool-haut">
+        <span className="carte-pool-nom">{pool.nom}</span>
+        <span className={`etiquette etiquette-${pool.type}`}>{pool.type === 'series' ? 'Séries' : 'Saison'}</span>
+      </span>
+
+      <span className="carte-pool-rang">
+        <span className="led">
+          <span className="led-fond" aria-hidden="true">
+            88
+          </span>
+          <span className="led-texte">{String(pool.rang).padStart(2, '0')}</span>
+        </span>
+        <span className="carte-pool-rang-texte">
+          <b>
+            {rangFr(pool.rang)} sur {pool.nb}
+          </b>
+          <span className="discret">
+            {pool.mesPoints} pts
+            {pool.retard > 0 ? `, ${pool.retard} derrière le 1er` : pool.nb > 1 && pool.mesPoints > 0 ? ', en tête' : ''}
+          </span>
+        </span>
+      </span>
+
+      <span className="carte-pool-milieu">
+        <span className="carte-pool-membres">
+          {pool.membres.slice(0, MAX_PASTILLES).map((m) => (
+            <PastilleMembre key={m.user_id} couleur={m.couleur} pseudo={m.pseudo} taille={26} />
+          ))}
+          {pool.nb > MAX_PASTILLES && <span className="plus-membres">+{pool.nb - MAX_PASTILLES}</span>}
+        </span>
+        <span className="carte-pool-equipes">
+          {pool.equipes.map((e) => (
+            <PastilleEquipe key={e} abbrev={e} taille="petite" />
+          ))}
+        </span>
+      </span>
+
+      <span className="carte-pool-bas">
+        {termine ? <span className="discret">Pool terminé</span> : <StatutPool pool={pool} moi={moi} matchsDuJour={matchsDuJour} />}
+      </span>
+    </button>
   )
 }

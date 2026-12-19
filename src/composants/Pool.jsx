@@ -7,6 +7,9 @@ import OngletHistorique from './OngletHistorique'
 import OngletStats from './OngletStats'
 import OngletLnh from './OngletLnh'
 import OngletPool from './OngletPool'
+import PanneauPool from './PanneauPool'
+import { LogoFiligrane } from './Pastilles'
+import { oublierResumePools } from '../lib/resumePools'
 
 const ONGLETS = [
   { id: 'matchs', libelle: 'Matchs' },
@@ -104,6 +107,7 @@ export default function Pool({ poolId, session, profil }) {
     const auRetour = () => document.visibilityState === 'visible' && chargerRef.current()
     document.addEventListener('visibilitychange', auRetour)
     return () => {
+      oublierResumePools() // le résumé de Mes pools sera relu (choix faits ici)
       supabase.removeChannel(canal)
       clearInterval(minuterie)
       document.removeEventListener('visibilitychange', auRetour)
@@ -143,6 +147,13 @@ export default function Pool({ poolId, session, profil }) {
   return (
     <div className="page page-pool">
       <header className="entete entete-pool">
+        {donnees && (
+          <span className="entete-pool-filigranes" aria-hidden="true">
+            {donnees.pool.equipes.slice(0, 4).map((e) => (
+              <LogoFiligrane key={e} abbrev={e} />
+            ))}
+          </span>
+        )}
         <button type="button" className="bouton-fantome entete-retour" onClick={() => naviguer('/pools')} aria-label="Retour à mes pools">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -181,6 +192,7 @@ export default function Pool({ poolId, session, profil }) {
         </p>
       )}
 
+      <div className="pool-corps">
       <main className="contenu">
         {!donnees ? (
           <div className="squelette grand" aria-busy="true" />
@@ -199,7 +211,8 @@ export default function Pool({ poolId, session, profil }) {
           </div>
         )}
       </main>
-
+      {donnees && <PanneauPool donnees={donnees} classement={classement} moi={moi} allerA={changerOnglet} />}
+      </div>
     </div>
   )
 }

@@ -5,6 +5,8 @@ import BoutonNotifications from './BoutonNotifications'
 import BandeauScores from './BandeauScores'
 import CelebrationBut from './CelebrationBut'
 import FiletSecurite from './FiletSecurite'
+import PanneauInfos from './PanneauInfos'
+import { Bandes, DecorArena, Foule } from './Decor'
 
 // Menu principal : en bas de l'écran sur cellulaire, sur le côté sur ordi.
 const SECTIONS = [
@@ -15,9 +17,16 @@ const SECTIONS = [
   { id: 'classement', libelle: 'Classement', chemin: '/classement', pages: ['classement'], icone: 'M6 20V10M12 20V4M18 20v-7' },
 ]
 
-export default function Coquille({ page, children }) {
+// Pages qui ont le panneau d'infos (à droite sur grand écran). Sur cellulaire,
+// il s'affiche sous la page seulement là où il ne l'allonge pas trop.
+const AVEC_PANNEAU = ['pools', 'scores', 'joueurs', 'classement', 'joueur']
+const PANNEAU_EN_BAS = ['pools', 'scores', 'classement']
+
+export default function Coquille({ page, moi, children }) {
+  const panneau = AVEC_PANNEAU.includes(page)
   return (
     <div className="coquille">
+      <DecorArena />
       <nav className="nav-principale" aria-label="Menu principal">
         <span className="marque nav-marque">{NOM_SITE}</span>
         <div className="nav-liens">
@@ -50,12 +59,21 @@ export default function Coquille({ page, children }) {
         </div>
       </nav>
       <div className="coquille-contenu">
+        <Foule />
         <FiletSecurite>
           <BandeauScores />
         </FiletSecurite>
-        <div key={page} className="entree-page">
-          <FiletSecurite key={page}>{children}</FiletSecurite>
+        <div className={`zone-page${panneau ? ' avec-panneau' : ''}${PANNEAU_EN_BAS.includes(page) ? ' panneau-en-bas' : ''}`}>
+          <div key={page} className="entree-page">
+            <FiletSecurite key={page}>{children}</FiletSecurite>
+          </div>
+          {panneau && (
+            <FiletSecurite>
+              <PanneauInfos moi={moi} page={page} />
+            </FiletSecurite>
+          )}
         </div>
+        <Bandes />
       </div>
       <FiletSecurite>
         <CelebrationBut />

@@ -80,7 +80,7 @@ export default function Classement() {
                         <td className="gauche">
                           <span className="cellule-equipe">
                             <span className="rang-lnh">{i + 1}</span>
-                            <LogoEquipe abbrev={e.abbrev} taille={28} />
+                            <LogoEquipe abbrev={e.abbrev} taille={34} />
                             <span className="nom-classement">
                               <span className="nom-court">{e.abbrev}</span>
                               <span className="nom-long">{equipe(e.abbrev).nom}</span>

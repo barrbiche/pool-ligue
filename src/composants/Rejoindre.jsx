@@ -4,6 +4,7 @@ import { appelFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { PastilleEquipe } from './Pastilles'
 import { useEffets } from './Effets'
+import { oublierResumePools } from '../lib/resumePools'
 
 export default function Rejoindre({ code, onFini }) {
   const [apercu, setApercu] = useState(undefined)
@@ -31,6 +32,7 @@ export default function Rejoindre({ code, onFini }) {
     await appelFonction('preparer-pool', { pool_id: id }).catch(() => {})
     lumiere()
     toast(`Bienvenue dans « ${apercu.nom} »`)
+    oublierResumePools()
     naviguer(`/pool/${id}`, { remplacer: true })
   }
 

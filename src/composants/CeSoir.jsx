@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
-import { lireFonction } from '../lib/api'
-import { supabase, toutLire } from '../lib/supabase'
+import { useMemo, useState } from 'react'
+import { useDonnees } from '../lib/useDonnees'
 import { naviguer } from '../lib/routeur'
-import { heure, heureLimite, jour, jourCourt } from '../lib/temps'
-import { estEnDirect, pointsProvisoires } from '../lib/direct'
+import { jour } from '../lib/temps'
+import { estEnDirect } from '../lib/direct'
 import { POSITIONS_COURT, rangFr } from '../lib/format'
+import { useResumePools } from '../lib/resumePools'
+import StatutPool from './StatutPool'
+import { DerniersButs } from './PanneauInfos'
 import { equipe } from '../../netlify/functions/_equipes.js'
 import CarteMatch from './CarteMatch'
 import MatchVedette, { choisirVedette } from './MatchVedette'
@@ -12,25 +14,6 @@ import { useMesEquipes } from '../lib/mesEquipes'
 import CarteJoueur from './CarteJoueur'
 import { useScoresDuJour } from '../lib/scoresDuJour'
 import { LogoEquipe, Photo } from './Pastilles'
-
-// Lit une fonction et la relit à intervalle (0 = une seule fois).
-function useDonnees(chemin, rafraichirMs = 0, cacheMs = 20e3) {
-  const [etat, setEtat] = useState({ donnees: null, erreur: '' })
-  useEffect(() => {
-    let actif = true
-    const lire = () =>
-      lireFonction(chemin, cacheMs)
-        .then((d) => actif && setEtat({ donnees: d, erreur: '' }))
-        .catch((e) => actif && setEtat((x) => ({ donnees: x.donnees, erreur: e.message })))
-    lire()
-    const id = rafraichirMs ? setInterval(() => document.visibilityState === 'visible' && lire(), rafraichirMs) : null
-    return () => {
-      actif = false
-      if (id) clearInterval(id)
-    }
-  }, [chemin, rafraichirMs, cacheMs])
-  return etat
-}
 
 export default function CeSoir({ profil, session }) {
   const scores = useScoresDuJour()
@@ -99,7 +82,10 @@ export default function CeSoir({ profil, session }) {
         </section>
 
         <div className="grille-soir">
-          <MesPoolsResume moi={session.user.id} matchsDuJour={matchs} />
+          <div className="colonne-soir">
+            <MesPoolsResume moi={session.user.id} matchsDuJour={matchs} />
+            <DerniersButs />
+          </div>
           <ResumeClassement />
           <Meneurs />
         </div>
@@ -118,53 +104,8 @@ function Vedette({ matchs }) {
 // Tes pools en un coup d'œil
 // ---------------------------------------------------------------------------
 function MesPoolsResume({ moi, matchsDuJour }) {
-  const [pools, setPools] = useState(null)
-
-  useEffect(() => {
-    let actif = true
-    ;(async () => {
-      try {
-        const { data: lesPools } = await supabase.from('pl_pools').select('id, nom, type').eq('statut', 'actif')
-        if (!lesPools?.length) return actif && setPools([])
-        const ids = lesPools.map((p) => p.id)
-        const [{ data: membres }, resultats, { data: matchs }] = await Promise.all([
-          supabase.from('pl_membres').select('pool_id, user_id').in('pool_id', ids),
-          toutLire((de, a) => supabase.from('pl_resultats').select('pool_id, user_id, points').in('pool_id', ids).range(de, a)),
-          supabase
-            .from('pl_matchs')
-            .select('id, pool_id, nhl_game_id, date_match, equipe_dom, equipe_vis, ordre_choix')
-            .in('pool_id', ids)
-            .eq('statut', 'a_venir')
-            .gte('date_match', new Date(Date.now() - 6 * 3600e3).toISOString())
-            .order('date_match', { ascending: true }),
-        ])
-        const prochains = {}
-        for (const m of matchs || []) if (!prochains[m.pool_id]) prochains[m.pool_id] = m
-        const idsMatchs = Object.values(prochains).map((m) => m.id)
-        const { data: choix } = idsMatchs.length
-          ? await supabase.from('pl_choix').select('match_id, user_id, joueur_nhl_id, joueur_nom, joueur_numero, equipe').in('match_id', idsMatchs)
-          : { data: [] }
-
-        const resume = lesPools.map((p) => {
-          const totaux = {}
-          for (const m of membres || []) if (m.pool_id === p.id) totaux[m.user_id] = 0
-          for (const r of resultats) if (r.pool_id === p.id && r.user_id in totaux) totaux[r.user_id] += r.points
-          const tri = Object.entries(totaux).sort((a, b) => b[1] - a[1])
-          const mesPoints = totaux[moi] ?? 0
-          const rang = 1 + tri.filter(([, pts]) => pts > mesPoints).length
-          const prochain = prochains[p.id] || null
-          const choixMatch = (choix || []).filter((c) => prochain && c.match_id === prochain.id)
-          return { ...p, rang, nb: tri.length, mesPoints, prochain, choixMatch }
-        })
-        if (actif) setPools(resume)
-      } catch {
-        if (actif) setPools([])
-      }
-    })()
-    return () => {
-      actif = false
-    }
-  }, [moi])
+  const { pools: tous } = useResumePools(moi)
+  const pools = tous && tous.filter((p) => p.statut === 'actif')
 
   return (
     <section className="section-soir panneau">
@@ -211,60 +152,6 @@ function MesPoolsResume({ moi, matchsDuJour }) {
         </ul>
       )}
     </section>
-  )
-}
-
-function StatutPool({ pool, moi, matchsDuJour }) {
-  const m = pool.prochain
-  if (!m) return <span className="discret">Aucun match prévu pour l’instant</span>
-  const mien = pool.choixMatch.find((c) => c.user_id === moi)
-  const ont = new Set(pool.choixMatch.map((c) => c.user_id))
-  const prochain = (m.ordre_choix || []).find((u) => !ont.has(u))
-  const position = (m.ordre_choix || []).indexOf(moi)
-  const enCours = new Date(m.date_match) <= new Date()
-  const direct = matchsDuJour.find((g) => Number(g.id) === Number(m.nhl_game_id))
-  const provisoire = mien && direct && estEnDirect(direct) ? pointsProvisoires(direct, mien.joueur_nhl_id) : null
-
-  let statut
-  if (mien) {
-    statut = (
-      <span className="statut-choix">
-        <Photo nhlId={mien.joueur_nhl_id} abbrev={mien.equipe} numero={mien.joueur_numero} taille={30} />
-        <span>
-          {mien.joueur_nom}
-          {provisoire && (
-            <>
-              <span className={`provisoire${provisoire.points > 0 ? ' marque' : ''}`}>+{provisoire.points}</span>
-              <span className="discret"> en direct</span>
-            </>
-          )}
-        </span>
-      </span>
-    )
-  } else if (enCours) {
-    statut = <span className="discret">Match commencé</span>
-  } else if (prochain === moi) {
-    statut = (
-      <span className="a-toi">
-        À toi de choisir avant {heure(heureLimite(m.date_match, position, m.ordre_choix.length))}
-      </span>
-    )
-  } else if (position >= 0) {
-    statut = <span className="discret">Tu choisis {rangFr(position + 1)}</span>
-  }
-
-  return (
-    <span className="resume-pool-match">
-      <span className="resume-pool-equipes">
-        <LogoEquipe abbrev={m.equipe_vis} taille={24} />
-        <span className="discret">@</span>
-        <LogoEquipe abbrev={m.equipe_dom} taille={24} />
-        <span className="discret">
-          {jourCourt(m.date_match)}, {heure(m.date_match)}
-        </span>
-      </span>
-      {statut}
-    </span>
   )
 }
 

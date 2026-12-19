@@ -107,7 +107,7 @@ export default function App() {
     } else if (route.page === 'joueurs') {
       page = <Joueurs />
     } else if (route.page === 'pools') {
-      page = <MesPools profil={profil} />
+      page = <MesPools profil={profil} moi={userId} />
     } else if (route.page === 'scores') {
       page = <Scores />
     } else if (route.page === 'classement') {
@@ -130,7 +130,11 @@ export default function App() {
     } else {
       page = <CeSoir profil={profil} session={session} />
     }
-    contenu = <Coquille page={route.page}>{page}</Coquille>
+    contenu = (
+      <Coquille page={route.page} moi={userId}>
+        {page}
+      </Coquille>
+    )
   }
 
   return <FournisseurEffets>{contenu}</FournisseurEffets>

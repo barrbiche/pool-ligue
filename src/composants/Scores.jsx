@@ -5,6 +5,7 @@ import { estEnDirect, estFini } from '../lib/direct'
 import { couleurSurFonce, equipe } from '../../netlify/functions/_equipes.js'
 import CarteMatch from './CarteMatch'
 import { LogoEquipe, Photo } from './Pastilles'
+import { useDonnees } from '../lib/useDonnees'
 
 const TZ = 'America/Toronto'
 const fmtDate = new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -29,6 +30,8 @@ export default function Scores() {
   const matchVise = Number(params.get('match')) || null
   const [etat, setEtat] = useState({ cle: null, donnees: null, erreur: '' })
   const [ouverts, setOuverts] = useState(() => new Set(matchVise ? [matchVise] : []))
+  const { donnees: classement } = useDonnees('classement-nhl', 0, 15 * 60e3)
+  const fiches = Object.fromEntries((classement?.equipes || []).map((e) => [e.abbrev, e]))
 
   const chemin = date ? `scores?date=${date}` : 'scores'
   useEffect(() => {
@@ -103,6 +106,18 @@ export default function Scores() {
                 <div key={m.id} id={`match-${m.id}`} className={`bloc-score${m.id === matchVise ? ' vise' : ''}`}>
                   <CarteMatch match={m}>
                     {(estFini(m) || estEnDirect(m)) && m.vis.tirs !== null && <BarreTirs match={m} />}
+                    {!estFini(m) && !estEnDirect(m) && (fiches[m.vis.abbrev] || fiches[m.dom.abbrev]) && (
+                      <span className="fiches-match">
+                        {[m.vis.abbrev, m.dom.abbrev].map((a) =>
+                          fiches[a] ? (
+                            <span key={a}>
+                              <b>{a}</b> {fiches[a].victoires}-{fiches[a].defaites}-{fiches[a].defaites_prol},{' '}
+                              {fiches[a].points} pts
+                            </span>
+                          ) : null
+                        )}
+                      </span>
+                    )}
                     {m.serie && (
                       <span className="serie-etat">
                         {m.serie.victoires_haut === m.serie.victoires_bas
@@ -113,6 +128,11 @@ export default function Scores() {
                   </CarteMatch>
                   {avecButs && (
                     <button type="button" className="bouton-fantome voir-buts" aria-expanded={ouvert} onClick={() => basculer(m.id)}>
+                      <span className="visages-buteurs" aria-hidden="true">
+                        {[...new Map(m.buts.map((b) => [b.joueur_id, b])).values()].slice(0, 5).map((b) => (
+                          <Photo key={b.joueur_id} nhlId={b.joueur_id} abbrev={b.equipe} taille={28} />
+                        ))}
+                      </span>
                       {ouvert ? 'Cacher les buts' : `Voir les buts (${m.buts.length})`}
                     </button>
                   )}

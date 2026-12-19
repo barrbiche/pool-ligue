@@ -5,6 +5,7 @@ import { naviguer } from '../lib/routeur'
 import { EQUIPES, texteSur } from '../../netlify/functions/_equipes.js'
 import { useEffets } from './Effets'
 import { LogoEquipe } from './Pastilles'
+import { oublierResumePools } from '../lib/resumePools'
 
 export default function CreerPool() {
   const [nom, setNom] = useState('')
@@ -33,6 +34,7 @@ export default function CreerPool() {
       // Crée les matchs à venir tout de suite (sinon le cron le fait dans les 3 h).
       await appelFonction('preparer-pool', { pool_id: id }).catch(() => {})
       toast(`Pool « ${nom.trim()} » créé`)
+      oublierResumePools()
       naviguer(`/pool/${id}`, { remplacer: true })
     } catch (err) {
       setErreur(messageErreur(err))
