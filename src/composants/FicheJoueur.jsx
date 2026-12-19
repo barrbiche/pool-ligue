@@ -7,6 +7,8 @@ import { POSITIONS, age, enSecondes, libelleSaison, libelleSaisonCourt, minutes,
 import { couleurSurFonce, equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
 import { PastilleEquipe, Photo } from './Pastilles'
 import { CourbeCourse } from './Graphiques'
+import { texteBlessure, trouverBlessure } from '../lib/joueursInfos'
+import { useBlessures } from '../lib/useJoueursInfos'
 
 const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SVK: 'Slovaquie', CHE: 'Suisse', DEU: 'Allemagne', DNK: 'Danemark', LVA: 'Lettonie', NOR: 'Norvège', AUT: 'Autriche', FRA: 'France', SVN: 'Slovénie', BLR: 'Bélarus', KAZ: 'Kazakhstan', UKR: 'Ukraine', GBR: 'Royaume-Uni', AUS: 'Australie', NLD: 'Pays-Bas', POL: 'Pologne' }
 
@@ -32,6 +34,7 @@ export function PageJoueur({ id }) {
 // La fiche elle-même. « compact » : version courte dans la feuille de choix.
 export default function FicheJoueur({ id, compact = false }) {
   const [etat, setEtat] = useState({ id: null, fiche: null, erreur: '' })
+  const blessures = useBlessures()
   const [dansMesPools, setDansMesPools] = useState(null)
 
   useEffect(() => {
@@ -78,6 +81,13 @@ export default function FicheJoueur({ id, compact = false }) {
           </span>
         </div>
       </header>
+
+      {trouverBlessure(blessures, `${f.prenom} ${f.nom}`, f.equipe) && (
+        <p className="bandeau-blesse" role="status">
+          <b>Blessé</b> {texteBlessure(trouverBlessure(blessures, `${f.prenom} ${f.nom}`, f.equipe))}
+          <span className="discret"> (source non officielle)</span>
+        </p>
+      )}
 
       <ul className="fiche-bio">
         {ans !== null && <li>{ans} ans</li>}

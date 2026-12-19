@@ -8,6 +8,8 @@ import OngletStats from './OngletStats'
 import OngletLnh from './OngletLnh'
 import OngletPool from './OngletPool'
 import PanneauPool from './PanneauPool'
+import PageMembre from './PageMembre'
+import OngletBracket from './OngletBracket'
 import { LogoFiligrane } from './Pastilles'
 import { oublierResumePools } from '../lib/resumePools'
 
@@ -15,6 +17,7 @@ const ONGLETS = [
   { id: 'matchs', libelle: 'Matchs' },
   { id: 'classement', libelle: 'Classement' },
   { id: 'stats', libelle: 'Stats' },
+  { id: 'bracket', libelle: 'Bracket' },
   { id: 'historique', libelle: 'Historique' },
   { id: 'lnh', libelle: 'LNH' },
   { id: 'pool', libelle: 'Pool' },
@@ -30,6 +33,8 @@ export default function Pool({ poolId, session, profil }) {
     return ONGLETS.some((o) => o.id === demande) ? demande : 'matchs'
   })
   const [sens, setSens] = useState('droite')
+  // La page d'un membre, ouverte par-dessus l'onglet (gardée dans l'adresse)
+  const [membreVu, setMembreVu] = useState(() => new URLSearchParams(window.location.search).get('membre'))
   const moi = session.user.id
 
   const charger = useCallback(async () => {
@@ -121,7 +126,14 @@ export default function Pool({ poolId, session, profil }) {
     const apres = ONGLETS.findIndex((o) => o.id === id)
     setSens(apres >= avant ? 'droite' : 'gauche')
     setOnglet(id)
+    setMembreVu(null)
     window.history.replaceState(null, '', `/pool/${poolId}${id === 'matchs' ? '' : `?onglet=${id}`}`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function voirMembre(uid) {
+    setMembreVu(uid)
+    window.history.replaceState(null, '', `/pool/${poolId}?onglet=${onglet}${uid ? `&membre=${uid}` : ''}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -169,7 +181,7 @@ export default function Pool({ poolId, session, profil }) {
         </div>
         <span className="entete-pool-type">{donnees?.pool.type === 'series' ? 'Séries' : 'Saison'}</span>
         <nav className="onglets-pool" aria-label="Sections du pool">
-          {ONGLETS.map((o) => (
+          {ONGLETS.filter((o) => o.id !== 'bracket' || donnees?.pool.type === 'series').map((o) => (
             <button
               key={o.id}
               type="button"
@@ -197,21 +209,27 @@ export default function Pool({ poolId, session, profil }) {
         {!donnees ? (
           <div className="squelette grand" aria-busy="true" />
         ) : (
-          <div key={onglet} className={`onglet-contenu entree-${sens}`}>
-            {onglet === 'matchs' && (
+          <div key={membreVu ? `membre-${membreVu}` : onglet} className={`onglet-contenu entree-${sens}`}>
+            {membreVu && (
+              <PageMembre donnees={donnees} classement={classement} membre={membreVu} moi={moi} onRetour={() => voirMembre(null)} />
+            )}
+            {!membreVu && onglet === 'matchs' && (
               <OngletMatchs donnees={donnees} moi={moi} recharger={charger} allerA={changerOnglet} />
             )}
-            {onglet === 'classement' && <OngletClassement donnees={donnees} classement={classement} moi={moi} />}
-            {onglet === 'stats' && <OngletStats donnees={donnees} moi={moi} />}
-            {onglet === 'historique' && <OngletHistorique donnees={donnees} moi={moi} />}
-            {onglet === 'lnh' && <OngletLnh pool={donnees.pool} />}
-            {onglet === 'pool' && (
+            {!membreVu && onglet === 'classement' && (
+              <OngletClassement donnees={donnees} classement={classement} moi={moi} voirMembre={voirMembre} />
+            )}
+            {!membreVu && onglet === 'stats' && <OngletStats donnees={donnees} moi={moi} voirMembre={voirMembre} />}
+            {!membreVu && onglet === 'bracket' && <OngletBracket donnees={donnees} moi={moi} />}
+            {!membreVu && onglet === 'historique' && <OngletHistorique donnees={donnees} moi={moi} />}
+            {!membreVu && onglet === 'lnh' && <OngletLnh pool={donnees.pool} />}
+            {!membreVu && onglet === 'pool' && (
               <OngletPool donnees={donnees} moi={moi} createur={createur} profil={profil} recharger={charger} />
             )}
           </div>
         )}
       </main>
-      {donnees && <PanneauPool donnees={donnees} classement={classement} moi={moi} allerA={changerOnglet} />}
+      {donnees && <PanneauPool donnees={donnees} classement={classement} moi={moi} allerA={changerOnglet} voirMembre={voirMembre} />}
       </div>
     </div>
   )

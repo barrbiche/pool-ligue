@@ -155,6 +155,50 @@ do $$ begin
   assert (select score_dom from pl_pronostics) = 4, 'Alice voit son pointage modifié';
 end $$;
 
+-- Trash talk : écrire, réagir, supprimer
+create temp table msg as select pl_ecrire_message((select val::bigint from t where cle='match'), '  Go Habs go!  ') as id;
+grant select on msg to authenticated;
+select pg_temp.doit_echouer(
+  $$select pl_ecrire_message((select val::bigint from t where cle='match'), 'encore')$$, 'Doucement');
+select pg_temp.doit_echouer(
+  $$select pl_ecrire_message((select val::bigint from t where cle='match'), '   ')$$, 'vide');
+do $$ begin
+  assert (select texte from pl_messages) = 'Go Habs go!', 'message nettoyé';
+  assert pl_reagir((select id from msg), '🔥') = true, 'réaction ajoutée';
+  assert pl_reagir((select id from msg), '🔥') = false, 'réaction enlevée';
+  assert pl_reagir((select id from msg), '😂') = true, 'autre réaction';
+end $$;
+select pg_temp.doit_echouer($$select pl_reagir((select id from msg), '💩')$$, 'inconnue');
+select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin
+  assert (select count(*) from pl_messages) = 1, 'Bob voit le message';
+  assert (select count(*) from pl_reactions) = 1, 'Bob voit la réaction';
+end $$;
+select pg_temp.doit_echouer($$select pl_supprimer_message((select id from msg))$$, 'auteur');
+select pg_temp.comme('cccccccc-0000-0000-0000-000000000003');
+do $$ begin
+  assert (select count(*) from pl_messages) = 0, 'Carl ne voit rien';
+end $$;
+select pg_temp.doit_echouer(
+  $$select pl_ecrire_message((select val::bigint from t where cle='match'), 'salut')$$, 'pas partie');
+select pg_temp.doit_echouer($$select pl_reagir((select id from msg), '🔥')$$, 'pas partie');
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+
+-- Bracket : la fonction Netlify écrit (rôle service), chacun voit le sien
+-- avant la série, tout le monde après.
+reset role;
+insert into pl_bracket (pool_id, user_id, saison, lettre, ronde, gagnant, matchs, debut) values
+  ((select val::uuid from t where cle='pool'), 'aaaaaaaa-0000-0000-0000-000000000001', '20262027', 'A', 1, 'MTL', 6, now() + interval '1 day'),
+  ((select val::uuid from t where cle='pool'), 'bbbbbbbb-0000-0000-0000-000000000002', '20262027', 'A', 1, 'TOR', 7, now() + interval '1 day'),
+  ((select val::uuid from t where cle='pool'), 'bbbbbbbb-0000-0000-0000-000000000002', '20262027', 'B', 1, 'BOS', 4, now() - interval '1 day');
+set role authenticated;
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ begin
+  assert (select count(*) from pl_bracket) = 2, 'Alice : le sien + la série commencée de Bob';
+  assert (select count(*) from pl_bracket_faits((select val::uuid from t where cle='pool'))) = 2, 'qui a prédit la série A';
+  assert (select count(*) from pl_bracket where lettre = 'A') = 1, 'pas le choix de Bob pour A';
+end $$;
+
 -- Correction après le match : le match revient « à calculer »
 reset role;
 update pl_matchs set statut = 'termine', date_match = now() - interval '3 hours';
@@ -203,5 +247,7 @@ do $$ begin
   assert (select count(*) from pl_matchs) = 0, 'matchs supprimés en cascade';
   assert (select count(*) from pl_choix) = 0, 'choix supprimés en cascade';
   assert (select count(*) from pl_pronostics) = 0, 'pointages devinés supprimés en cascade';
+  assert (select count(*) from pl_messages) = 0, 'messages supprimés en cascade';
+  assert (select count(*) from pl_bracket) = 0, 'bracket supprimé en cascade';
 end $$;
 select 'SCÉNARIO RÉUSSI' as resultat;

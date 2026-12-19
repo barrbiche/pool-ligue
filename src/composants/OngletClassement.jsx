@@ -1,6 +1,8 @@
 import { Compteur, useFlip } from './Effets'
 import { PastilleMembre } from './Pastilles'
 import { CourbeCourse } from './Graphiques'
+import LaUne from './LaUne'
+import { BoutonPartagerClassement } from './Partage'
 
 // Totaux de chaque membre actuel, avec les ex aequo au même rang.
 export function calculerClassement({ membres, resultats, matchs }) {
@@ -29,7 +31,7 @@ export function calculerClassement({ membres, resultats, matchs }) {
   return liste
 }
 
-export default function OngletClassement({ classement, moi, donnees }) {
+export default function OngletClassement({ classement, moi, donnees, voirMembre }) {
   const ref = useFlip(classement.map((c) => c.user_id))
   const nbFinis = donnees.matchs.filter((m) => m.statut === 'termine').length
   const meneur = classement[0]
@@ -45,6 +47,8 @@ export default function OngletClassement({ classement, moi, donnees }) {
 
   return (
     <div className="classement">
+      <LaUne donnees={donnees} />
+
       <div className="meneur">
         <span className="meneur-led">
           <span className="led-fond" aria-hidden="true">{String(meneur.points).replace(/./g, '8')}</span>
@@ -63,13 +67,13 @@ export default function OngletClassement({ classement, moi, donnees }) {
           <li key={c.user_id} ref={ref(c.user_id)} className={`${c.rang === 1 ? 'premier' : ''}${c.user_id === moi ? ' moi' : ''}`}>
             <span className="classement-rang">{c.rang}</span>
             <PastilleMembre couleur={c.couleur} pseudo={c.pseudo} taille={32} />
-            <span className="classement-nom">
+            <button type="button" className="classement-nom lien-membre" onClick={() => voirMembre?.(c.user_id)}>
               <span>{c.pseudo}</span>
               <span className="discret">
                 {c.buts} B, {c.passes} A{c.chapeaux ? `, ${c.chapeaux} tour${c.chapeaux > 1 ? 's' : ''} du chapeau` : ''}
                 {c.exacts ? `, 🎯 ${c.exacts}` : ''}
               </span>
-            </span>
+            </button>
             {c.dernier > 0 && <span className="classement-delta">+{c.dernier}</span>}
             <span className="classement-points">
               <Compteur valeur={c.points} />
@@ -78,6 +82,10 @@ export default function OngletClassement({ classement, moi, donnees }) {
           </li>
         ))}
       </ol>
+      <p className="note centre">Touche un nom pour voir la page du membre.</p>
+      <div className="actions-partage">
+        <BoutonPartagerClassement pool={donnees.pool} classement={classement} moi={moi} />
+      </div>
     </div>
   )
 }

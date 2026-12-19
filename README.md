@@ -9,6 +9,14 @@ se calculent tout seuls après le match.
 - Pointage : 2 pts par but, 1 pt par passe, +3 pour un tour du chapeau
 - Pointage deviné : chacun devine le pointage final du match (prolongation et
   tirs de barrage compris), +2 pts si exact. Caché aux autres jusqu'au match.
+- Blessures (source non officielle ESPN) et forme des joueurs (5 derniers
+  matchs) dans le sélecteur, la fiche joueur et l'onglet LNH du pool.
+- Trash talk : messages et réactions sous chaque match (l'auteur ou le
+  créateur du pool peut supprimer un message).
+- La une du pool (manchettes automatiques), page de chaque membre, images à
+  partager (mon match, classement).
+- Bracket des séries (pools de séries) : gagnant et nombre de matchs de chaque
+  série, classement à part.
 - Onglet **Stats** de chaque pool : trophées (buts, passes, pointages devinés,
   séries...), joueurs fétiches, joueurs les plus choisis, feuille de stats.
 - Rotation : celui qui choisit en premier passe dernier au match suivant
@@ -40,6 +48,7 @@ familial n'est touché. Le script peut être relancé sans danger.
 
 Base créée avant le pointage deviné : roule aussi `supabase/ajout-pointage-devine.sql`
 (une fois, relançable). Sans lui, le site marche, mais sans pointage deviné.
+Même chose pour `supabase/ajout-vestiaire-bracket.sql` (trash talk et bracket).
 
 Dans Supabase > Authentication > URL Configuration, ajoute l'adresse du nouveau
 site dans **Redirect URLs** (ex. `https://pool-ligue.netlify.app/**`), sinon les

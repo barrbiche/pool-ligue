@@ -6,7 +6,7 @@ import { PastilleMembre, Photo } from './Pastilles'
 const COULEUR_EX_AEQUO = '#4a5a75'
 const decimal = new Intl.NumberFormat('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-export default function OngletStats({ donnees, moi }) {
+export default function OngletStats({ donnees, moi, voirMembre }) {
   const s = useMemo(() => statsPool(donnees), [donnees])
 
   if (!s.nbFinis) {
@@ -62,10 +62,10 @@ export default function OngletStats({ donnees, moi }) {
           <ul className="fetiches">
             {fetiches.map((m) => (
               <li key={m.user_id} className={m.user_id === moi ? 'moi' : ''}>
-                <span className="fetiche-membre">
+                <button type="button" className="fetiche-membre lien-membre" onClick={() => voirMembre?.(m.user_id)}>
                   <PastilleMembre couleur={m.couleur} pseudo={m.pseudo} taille={24} />
                   <span>{m.user_id === moi ? 'Toi' : m.pseudo}</span>
-                </span>
+                </button>
                 <span className="fetiche-joueur">
                   <Photo nhlId={m.favori.nhl_id} taille={44} />
                   <span className="fetiche-nom">
@@ -158,10 +158,10 @@ export default function OngletStats({ donnees, moi }) {
               {feuille.map((m) => (
                 <tr key={m.user_id} className={m.user_id === moi ? 'moi' : ''}>
                   <th scope="row">
-                    <span className="feuille-membre">
+                    <button type="button" className="feuille-membre lien-membre" onClick={() => voirMembre?.(m.user_id)}>
                       <PastilleMembre couleur={m.couleur} pseudo={m.pseudo} taille={22} />
                       {m.pseudo}
-                    </span>
+                    </button>
                   </th>
                   <td>{m.matchs}</td>
                   <td>{m.buts}</td>

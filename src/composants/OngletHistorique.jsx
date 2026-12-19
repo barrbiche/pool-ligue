@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { jourCourt } from '../lib/temps'
 import { naviguer } from '../lib/routeur'
 import { PastilleEquipe, PastilleMembre } from './Pastilles'
+import Vestiaire from './Vestiaire'
+import { BoutonPartagerMatch } from './Partage'
 
 export default function OngletHistorique({ donnees, moi }) {
   const { matchs, resultats, parId, pronostics = [] } = donnees
@@ -53,6 +55,7 @@ export default function OngletHistorique({ donnees, moi }) {
                 </span>
               </button>
               {estOuvert && (
+                <>
                 <ul className="details-historique">
                   {lignes.map((l) => {
                     const membre = parId[l.user_id]
@@ -89,6 +92,11 @@ export default function OngletHistorique({ donnees, moi }) {
                   })}
                   {lignes.length === 0 && <li className="note">Personne n’avait de choix pour ce match.</li>}
                 </ul>
+                <div className="historique-extra">
+                  {mien && <BoutonPartagerMatch pool={donnees.pool} match={m} ligne={mien} lignes={lignes} parId={parId} moi={moi} />}
+                  <Vestiaire compact match={m} moi={moi} parId={parId} createurId={donnees.pool.createur_id} />
+                </div>
+                </>
               )}
             </li>
           )

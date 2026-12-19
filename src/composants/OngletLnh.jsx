@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { lireFonction } from '../lib/api'
 import { PastilleEquipe } from './Pastilles'
+import ListeBlesses from './Blesses'
 
 export default function OngletLnh({ pool }) {
   const [vue, setVue] = useState('classement')
@@ -10,13 +11,21 @@ export default function OngletLnh({ pool }) {
         {[
           ['classement', 'Classement'],
           ['meneurs', pool.type === 'series' ? 'Meneurs des séries' : 'Meneurs'],
+          ['blesses', 'Blessés'],
         ].map(([id, libelle]) => (
           <button key={id} type="button" role="tab" aria-selected={vue === id} className={vue === id ? 'actif' : ''} onClick={() => setVue(id)}>
             {libelle}
           </button>
         ))}
       </div>
-      {vue === 'classement' ? <Classement suivies={pool.equipes} /> : <Meneurs suivies={pool.equipes} type={pool.type} />}
+      {vue === 'classement' && <Classement suivies={pool.equipes} />}
+      {vue === 'meneurs' && <Meneurs suivies={pool.equipes} type={pool.type} />}
+      {vue === 'blesses' && (
+        <section className="bloc">
+          <h2>Blessés des équipes du pool</h2>
+          <ListeBlesses equipes={pool.equipes} />
+        </section>
+      )}
     </div>
   )
 }

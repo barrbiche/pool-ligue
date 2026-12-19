@@ -8,6 +8,7 @@ import { PastilleEquipe, PastilleMembre, Photo } from './Pastilles'
 import { Tableau } from './Tableau'
 import SelecteurJoueur from './SelecteurJoueur'
 import PointageDevine from './PointageDevine'
+import Vestiaire from './Vestiaire'
 import { useMatchEnDirect } from '../lib/useDirect'
 import { pointsProvisoires } from '../lib/direct'
 import { nomCourt } from '../lib/format'
@@ -139,6 +140,8 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
           recharger={recharger}
         />
       )}
+
+      <Vestiaire key={`v-${match.id}`} match={match} moi={moi} parId={parId} createurId={pool.createur_id} />
 
       {aVenir.length > 1 && (
         <section className="bloc">

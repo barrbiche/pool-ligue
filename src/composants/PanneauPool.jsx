@@ -5,16 +5,28 @@ import { decompte, heure, jourCourt, useMaintenant } from '../lib/temps'
 import { rangFr } from '../lib/format'
 import { equipe, couleurSurFonce } from '../../netlify/functions/_equipes.js'
 import { LogoEquipe, LogoFiligrane, PastilleMembre, Photo } from './Pastilles'
+import ListeBlesses from './Blesses'
+import LaUne from './LaUne'
 
 // Le panneau à droite de la page d'un pool (grand écran) : le prochain
 // match, le classement en bref, les trophées et les équipes suivies.
-export default function PanneauPool({ donnees, classement, moi, allerA }) {
+export default function PanneauPool({ donnees, classement, moi, allerA, voirMembre }) {
   return (
     <aside className="panneau-infos panneau-pool" aria-label="Le pool en un coup d’œil">
+      <LaUne donnees={donnees} compacte />
       <ProchainMatch donnees={donnees} moi={moi} allerA={allerA} />
-      <ClassementMini donnees={donnees} classement={classement} moi={moi} allerA={allerA} />
+      <ClassementMini donnees={donnees} classement={classement} moi={moi} allerA={allerA} voirMembre={voirMembre} />
       <TropheesMini donnees={donnees} allerA={allerA} />
       <EquipesDuPool equipes={donnees.pool.equipes} eliminees={donnees.pool.equipes_eliminees || []} />
+      <section className="carte-info">
+        <div className="carte-info-entete">
+          <h2>Blessés</h2>
+          <button type="button" className="lien-section" onClick={() => allerA('lnh')}>
+            Tous
+          </button>
+        </div>
+        <ListeBlesses equipes={donnees.pool.equipes} limite={5} compacte />
+      </section>
     </aside>
   )
 }
@@ -94,7 +106,7 @@ function ProchainMatch({ donnees, moi, allerA }) {
   )
 }
 
-function ClassementMini({ donnees, classement, moi, allerA }) {
+function ClassementMini({ donnees, classement, moi, allerA, voirMembre }) {
   // La photo du dernier joueur de chacun
   const derniers = useMemo(() => {
     const d = {}
@@ -121,10 +133,10 @@ function ClassementMini({ donnees, classement, moi, allerA }) {
             <li key={c.user_id} className={c.user_id === moi ? 'moi' : ''}>
               <span className="classement-mini-rang">{c.rang}</span>
               <PastilleMembre couleur={c.couleur} pseudo={c.pseudo} taille={24} />
-              <span className="classement-mini-nom">
+              <button type="button" className="classement-mini-nom lien-membre" onClick={() => voirMembre?.(c.user_id)}>
                 <span>{c.pseudo}</span>
                 <span className="classement-mini-barre" style={{ '--part': meneur ? c.points / meneur : 0, '--couleur': c.couleur }} />
-              </span>
+              </button>
               {r ? <Photo nhlId={r.joueur_nhl_id} taille={28} /> : <span />}
               <b className="classement-mini-points">{c.points}</b>
             </li>
