@@ -2,6 +2,9 @@
 // terminés. Aucun appel réseau : tout vient des données déjà chargées.
 // Seuls les membres actuels comptent (les anciens membres sont ignorés).
 
+// Les points faits par le joueur choisi (sans pointage deviné ni joker).
+export const pointsDuJoueur = (r) => r.buts * 2 + r.passes + (r.tour_chapeau ? 3 : 0)
+
 const pluriel = (n, mot, motPluriel = `${mot}s`) => `${n}\u00a0${n > 1 ? motPluriel : mot}`
 
 // Le ou les meilleurs pour une valeur (ex aequo inclus), à partir d'un minimum.
@@ -47,17 +50,21 @@ export function statsPool({ membres, matchs, resultats, pronostics = [] }) {
       buts: 0,
       passes: 0,
       chapeaux: 0,
+      jokers: 0,
       points: 0,
       exacts: 0,
       zeros: 0,
       serie: 0,
       serieExacte: 0,
+      serieZeros: 0,
+      meilleurJoker: 0,
       victoires: victoires[membre.user_id] || 0,
       meilleurMatch: null,
       favori: null,
     }
     let serie = 0
     let serieExacte = 0
+    let zeros = 0
     const joueurs = {}
     for (const m of finis) {
       const r = parMatch[m.id]?.[membre.user_id]
@@ -67,13 +74,17 @@ export function statsPool({ membres, matchs, resultats, pronostics = [] }) {
         continue
       }
       const bonus = r.bonus || 0
-      const pointsJoueur = r.points - bonus
+      const pointsJoueur = pointsDuJoueur(r)
       s.matchs += 1
       s.buts += r.buts
       s.passes += r.passes
       s.chapeaux += r.tour_chapeau ? 1 : 0
+      s.jokers += r.joker ? 1 : 0
       s.points += r.points
       if (pointsJoueur === 0) s.zeros += 1
+      zeros = pointsJoueur === 0 ? zeros + 1 : 0
+      s.serieZeros = Math.max(s.serieZeros, zeros)
+      if (r.joker) s.meilleurJoker = Math.max(s.meilleurJoker, r.points)
       serie = pointsJoueur > 0 ? serie + 1 : 0
       s.serie = Math.max(s.serie, serie)
       if (bonus > 0) s.exacts += 1
@@ -91,6 +102,7 @@ export function statsPool({ membres, matchs, resultats, pronostics = [] }) {
     s.reussite = s.faits ? s.exacts / s.faits : null
     s.moyenne = s.matchs ? s.points / s.matchs : 0
     s.favori = Object.values(joueurs).sort((a, b) => b.fois - a.fois || b.points - a.points)[0] || null
+    s.joueursDifferents = Object.keys(joueurs).length
     return s
   })
 
@@ -100,7 +112,7 @@ export function statsPool({ membres, matchs, resultats, pronostics = [] }) {
     for (const r of Object.values(lignes)) {
       const j = (parJoueur[r.joueur_nhl_id] ||= { nhl_id: r.joueur_nhl_id, nom: r.joueur_nom, fois: 0, points: 0, buts: 0, passes: 0 })
       j.fois += 1
-      j.points += r.points - (r.bonus || 0)
+      j.points += pointsDuJoueur(r)
       j.buts += r.buts
       j.passes += r.passes
     }

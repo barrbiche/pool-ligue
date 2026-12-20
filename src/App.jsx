@@ -4,6 +4,7 @@ import { lireRoute, naviguer, useChemin } from './lib/routeur'
 import { NOM_SITE } from './lib/marque'
 import { FournisseurEffets } from './composants/Effets'
 import Accueil from './composants/Accueil'
+import PagePublique from './composants/PagePublique'
 import { NouveauMotDePasse } from './composants/Connexion'
 import MesPools from './composants/MesPools'
 import CreerPool from './composants/CreerPool'
@@ -90,7 +91,10 @@ export default function App() {
   }, [userId, profil, route.page])
 
   let contenu
-  if (session === undefined || (session && profil === undefined)) {
+  if (route.page === 'public') {
+    // La page publique d'un pool : visible sans compte
+    contenu = <PagePublique lien={route.lien} connecte={!!session} />
+  } else if (session === undefined || (session && profil === undefined)) {
     contenu = <Chargement />
   } else if (recuperation) {
     contenu = <NouveauMotDePasse onFini={() => setRecuperation(false)} />

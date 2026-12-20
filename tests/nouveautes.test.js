@@ -58,7 +58,7 @@ const membres = [
   { user_id: 'b', pseudo: 'Bob', couleur: '#222' },
   { user_id: 'c', pseudo: 'Carl', couleur: '#333' },
 ]
-const r = (match_id, user_id, points, extra = {}) => ({ match_id, user_id, points, buts: 0, passes: points, joueur_nom: `J${user_id}`, bonus: 0, ...extra })
+const r = (match_id, user_id, points, extra = {}) => ({ match_id, user_id, points, buts: 0, passes: points - (extra.bonus || 0), joueur_nom: `J${user_id}`, bonus: 0, ...extra })
 
 test('la une : changement de meneur, tour du chapeau, pointage exact, blanchissages', () => {
   const matchs = [1, 2, 3].map((id) => ({ id, statut: 'termine', equipe_vis: 'TOR', equipe_dom: 'MTL', score_vis: 2, score_dom: 4 }))
@@ -142,4 +142,47 @@ test('bracket : pas encore de séries → fermé; prédiction enregistrée seule
   assert.equal(ecrits[0].ronde, 1)
   const tard = await enregistrerPrediction({ supabase, user: { id: 'a' }, corps, lire, maintenant: new Date('2027-04-19T00:00:00Z') })
   assert.equal(tard.statut, 400)
+})
+
+test('résumé de la semaine : points, rang, remontée et meilleur choix', async () => {
+  const { resumeSemaine } = await import('../netlify/functions/resume-semaine.js')
+  const maintenant = new Date('2026-12-21T14:07:00Z')
+  const jour = (j) => new Date(maintenant.getTime() - j * 864e5).toISOString()
+  const pools = [{ id: 'P', nom: 'Le chalet' }, { id: 'Q', nom: 'Bureau' }]
+  const membres = [
+    { pool_id: 'P', user_id: 'a' }, { pool_id: 'P', user_id: 'b' }, { pool_id: 'P', user_id: 'c' },
+    { pool_id: 'Q', user_id: 'a' },
+  ]
+  const matchs = [
+    { id: 1, pool_id: 'P', statut: 'termine', date_match: jour(12) },
+    { id: 2, pool_id: 'P', statut: 'termine', date_match: jour(3) },
+    { id: 3, pool_id: 'P', statut: 'termine', date_match: jour(1) },
+    { id: 9, pool_id: 'Q', statut: 'termine', date_match: jour(20) }, // rien cette semaine dans Q
+  ]
+  const r = (match_id, user_id, points, joueur_nom = 'X') => ({ match_id, pool_id: 'P', user_id, points, joueur_nom })
+  const resultats = [r(1, 'a', 1), r(1, 'b', 5), r(1, 'c', 3), r(2, 'a', 4, 'Suzuki'), r(2, 'b', 0), r(3, 'a', 3, 'Hutson'), r(3, 'c', 0)]
+  const m = resumeSemaine({ pools, membres, matchs, resultats, maintenant })
+  assert.equal(m.get('a').titre, 'Ta semaine dans Le chalet')
+  assert.equal(m.get('a').corps, '+7 pts, 1er (monte de 2). Meilleur choix : Suzuki (4 pts)')
+  assert.equal(m.get('a').url, '/pool/P?onglet=classement')
+  assert.equal(m.get('b').corps, '+0 pt, 2e (descend de 1)')
+})
+
+test('page publique : aucun identifiant de compte, pseudos et points seulement', async () => {
+  const { anonymiser } = await import('../netlify/functions/pool-public.js')
+  const sortie = anonymiser({
+    pool: { id: 'secret', nom: 'Chalet', type: 'saison', saison: '20262027', equipes: ['MTL'], statut: 'actif', code: 'ABC123', createur_id: 'uuid-a', lien_public: 'x' },
+    membres: [{ user_id: 'uuid-b', couleur: '#222', rang: 1 }, { user_id: 'uuid-a', couleur: '#111', rang: 0 }],
+    profils: [{ user_id: 'uuid-a', pseudo: 'Alice' }, { user_id: 'uuid-b', pseudo: 'Bob' }],
+    matchs: [{ id: 1, pool_id: 'secret', statut: 'termine', date_match: 'd', equipe_dom: 'MTL', equipe_vis: 'TOR', score_dom: 3, score_vis: 1, ordre_choix: ['uuid-a'] }],
+    resultats: [
+      { match_id: 1, pool_id: 'secret', user_id: 'uuid-a', points: 3, buts: 1, passes: 1, tour_chapeau: false, joueur_nhl_id: 8, joueur_nom: 'Suzuki' },
+      { match_id: 1, pool_id: 'secret', user_id: 'uuid-x', points: 9 }, // ancien membre
+    ],
+  })
+  const texte = JSON.stringify(sortie)
+  assert.doesNotMatch(texte, /uuid-|secret|ABC123/)
+  assert.deepEqual(sortie.membres.map((m) => [m.user_id, m.pseudo]), [['m1', 'Alice'], ['m2', 'Bob']])
+  assert.equal(sortie.resultats.length, 1)
+  assert.equal(sortie.resultats[0].user_id, 'm1')
 })

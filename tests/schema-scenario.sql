@@ -184,6 +184,30 @@ select pg_temp.doit_echouer(
 select pg_temp.doit_echouer($$select pl_reagir((select id from msg), '🔥')$$, 'pas partie');
 select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
 
+-- Joker : 2 par pool, jouer/reprendre, fermé une fois le match commencé
+do $$ begin
+  assert pl_jouer_joker((select val::bigint from t where cle='match'), true) = 1, 'il reste 1 joker';
+  assert pl_jouer_joker((select val::bigint from t where cle='match'), true) = 1, 'rejouer ne compte pas double';
+  assert (select count(*) from pl_jokers) = 1, 'joker visible';
+  assert pl_jouer_joker((select val::bigint from t where cle='match'), false) = 2, 'joker repris';
+  assert pl_jouer_joker((select val::bigint from t where cle='match'), true) = 1, 'joker rejoué';
+end $$;
+select pg_temp.comme('cccccccc-0000-0000-0000-000000000003');
+select pg_temp.doit_echouer($$select pl_jouer_joker((select val::bigint from t where cle='match'), true)$$, 'pas partie');
+select pg_temp.doit_echouer($$select pl_lien_public((select val::uuid from t where cle='pool'), true)$$, 'créateur');
+select pg_temp.doit_echouer($$select pl_terminer_pool((select val::uuid from t where cle='pool'), true)$$, 'créateur');
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+-- Page publique : un lien de 10 caractères, stable, retiré sur demande
+do $$
+declare l text;
+begin
+  l := pl_lien_public((select val::uuid from t where cle='pool'), true);
+  assert length(l) = 10, 'lien de 10 caractères';
+  assert pl_lien_public((select val::uuid from t where cle='pool'), true) = l, 'même lien la 2e fois';
+  assert pl_lien_public((select val::uuid from t where cle='pool'), false) is null, 'lien retiré';
+  assert (select lien_public from pl_pools where id = (select val::uuid from t where cle='pool')) is null, 'plus de lien';
+end $$;
+
 -- Bracket : la fonction Netlify écrit (rôle service), chacun voit le sien
 -- avant la série, tout le monde après.
 reset role;
@@ -212,6 +236,7 @@ end $$;
 -- Les choix des autres restent fermés une fois le match commencé
 select pg_temp.doit_echouer(
   $$select pl_faire_choix((select val::bigint from t where cle='match'), 20, 'Joueur', 'MTL')$$, 'commencé');
+select pg_temp.doit_echouer($$select pl_jouer_joker((select val::bigint from t where cle='match'), false)$$, 'commencé');
 -- Match commencé : le pointage deviné est fermé et tout le monde voit ceux des autres
 select pg_temp.doit_echouer(
   $$select pl_faire_pronostic((select val::bigint from t where cle='match'), 2, 2)$$, 'commencé');
@@ -241,6 +266,12 @@ end $$;
 select pg_temp.comme('bbbbbbbb-0000-0000-0000-000000000002');
 select pl_quitter_pool((select val::uuid from t where cle='pool'));
 select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+-- Temple : le créateur termine son pool, puis le rouvre
+select pl_terminer_pool((select val::uuid from t where cle='pool'), true);
+do $$ begin
+  assert (select statut from pl_pools where id = (select val::uuid from t where cle='pool')) = 'termine', 'pool terminé';
+end $$;
+select pl_terminer_pool((select val::uuid from t where cle='pool'), false);
 select pl_supprimer_pool((select val::uuid from t where cle='pool'));
 reset role;
 do $$ begin
@@ -249,5 +280,6 @@ do $$ begin
   assert (select count(*) from pl_pronostics) = 0, 'pointages devinés supprimés en cascade';
   assert (select count(*) from pl_messages) = 0, 'messages supprimés en cascade';
   assert (select count(*) from pl_bracket) = 0, 'bracket supprimé en cascade';
+  assert (select count(*) from pl_jokers) = 0, 'jokers supprimés en cascade';
 end $$;
 select 'SCÉNARIO RÉUSSI' as resultat;

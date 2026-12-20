@@ -162,7 +162,108 @@ function Gestion({ donnees, recharger }) {
       {pool.type === 'series' && <RemplacerEquipe pool={pool} recharger={recharger} />}
       <JoueursBloques donnees={donnees} recharger={recharger} />
       <CorrigerChoix donnees={donnees} recharger={recharger} />
+      <PagePubliqueOutil pool={pool} recharger={recharger} />
+      <TerminerPool pool={pool} recharger={recharger} />
     </section>
+  )
+}
+
+// Le lien public : n'importe qui avec le lien voit le classement (sans compte).
+function PagePubliqueOutil({ pool, recharger }) {
+  const { toast } = useEffets()
+  const [envoi, setEnvoi] = useState(false)
+  const url = pool.lien_public ? `${window.location.origin}/p/${pool.lien_public}` : ''
+
+  async function basculer(actif) {
+    setEnvoi(true)
+    const { error } = await supabase.rpc('pl_lien_public', { p_pool: pool.id, p_actif: actif })
+    setEnvoi(false)
+    if (error) return toast(messageErreur(error), 'erreur')
+    toast(actif ? 'Page publique activée' : 'Page publique retirée : l’ancien lien ne marche plus.')
+    recharger()
+  }
+
+  async function copier() {
+    try {
+      await navigator.clipboard.writeText(url)
+      toast('Lien copié')
+    } catch {
+      toast('Copie impossible : sélectionne le lien à la main.', 'erreur')
+    }
+  }
+
+  return (
+    <div className="outil">
+      <h3>Page publique</h3>
+      <p className="note">
+        Un lien à montrer à d’autres gangs : le classement, la une et les derniers matchs, sans compte. Les pseudos et les
+        points sont visibles par toute personne qui a le lien. Ce n’est pas le code d’invitation : personne ne peut rejoindre
+        avec.
+      </p>
+      {url ? (
+        <>
+          <div className="lien-public">
+            <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Lien de la page publique" />
+            <button type="button" className="bouton-secondaire" onClick={copier}>
+              Copier
+            </button>
+          </div>
+          <div className="rangee-boutons">
+            <a className="bouton-fantome" href={url} target="_blank" rel="noreferrer">
+              Voir la page
+            </a>
+            <button type="button" className="bouton-fantome danger" disabled={envoi} onClick={() => basculer(false)}>
+              Retirer la page publique
+            </button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="bouton-secondaire" disabled={envoi} onClick={() => basculer(true)}>
+          Activer la page publique
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Terminer le pool : le champion entre au Temple de la renommée.
+function TerminerPool({ pool, recharger }) {
+  const { toast, lumiere } = useEffets()
+  const [confirmer, setConfirmer] = useState(false)
+  const termine = pool.statut !== 'actif'
+
+  async function basculer() {
+    const { error } = await supabase.rpc('pl_terminer_pool', { p_pool: pool.id, p_termine: !termine })
+    setConfirmer(false)
+    if (error) return toast(messageErreur(error), 'erreur')
+    if (!termine) lumiere()
+    toast(termine ? 'Pool rouvert' : 'Pool terminé : le champion entre au Temple de la renommée!')
+    recharger()
+  }
+
+  return (
+    <div className="outil">
+      <h3>{termine ? 'Pool terminé' : 'Fin du pool'}</h3>
+      <p className="note">
+        {termine
+          ? 'Le champion a sa bannière au Temple de la renommée. Tu peux rouvrir le pool si c’était une erreur.'
+          : 'À la fin de la saison ou des séries : le meneur devient champion et entre au Temple de la renommée. Plus de choix ni de jokers après.'}
+      </p>
+      {confirmer ? (
+        <div className="rangee-boutons">
+          <button type="button" className={termine ? 'bouton-secondaire' : 'bouton-principal'} onClick={basculer}>
+            {termine ? 'Oui, rouvrir' : 'Oui, terminer le pool'}
+          </button>
+          <button type="button" className="bouton-fantome" onClick={() => setConfirmer(false)}>
+            Annuler
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="bouton-secondaire" onClick={() => setConfirmer(true)}>
+          {termine ? 'Rouvrir le pool' : 'Terminer le pool'}
+        </button>
+      )}
+    </div>
   )
 }
 

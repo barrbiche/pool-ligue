@@ -86,3 +86,18 @@ test('pool sans match fini : aucun trophée', () => {
   assert.equal(s.nbFinis, 0)
   assert.deepEqual(s.trophees, [])
 })
+
+test('badges : gagnés et progression', async () => {
+  const { badgesMembre } = await import('../src/lib/badges.js')
+  const s = statsPool({ membres, matchs, resultats, pronostics })
+  const alice = badgesMembre(s.parMembre[0], { rang: 2 })
+  const b = (cle) => alice.find((x) => x.cle === cle)
+  assert.equal(b('premier-but').gagne, true)
+  assert.equal(b('oeil').gagne, true)
+  assert.deepEqual([b('voyant').gagne, b('voyant').progres], [false, 2])
+  assert.equal(b('roi').gagne, false)
+  const bob = badgesMembre(s.parMembre[1], { rang: 1 })
+  assert.equal(bob.find((x) => x.cle === 'chapeau').gagne, true)
+  assert.equal(bob.find((x) => x.cle === 'gros-soir').gagne, true) // 9 pts en un match
+  assert.equal(bob.find((x) => x.cle === 'roi').gagne, true)
+})

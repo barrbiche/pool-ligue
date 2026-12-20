@@ -8,6 +8,7 @@ import { useScoresDuJour } from '../lib/scoresDuJour'
 import { equipe, couleurSurFonce } from '../../netlify/functions/_equipes.js'
 import { LogoFiligrane, PastilleEquipe, PastilleMembre } from './Pastilles'
 import StatutPool from './StatutPool'
+import Temple from './Temple'
 import BoutonNotifications from './BoutonNotifications'
 
 const MAX_PASTILLES = 8
@@ -110,6 +111,7 @@ export default function MesPools({ profil, moi }) {
             </li>
           </ul>
         )}
+        {pools !== null && <Temple pools={pools} />}
       </main>
     </div>
   )

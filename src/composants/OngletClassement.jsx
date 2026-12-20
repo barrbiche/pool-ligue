@@ -2,6 +2,7 @@ import { Compteur, useFlip } from './Effets'
 import { PastilleMembre } from './Pastilles'
 import { CourbeCourse } from './Graphiques'
 import LaUne from './LaUne'
+import { BanniereChampion } from './Temple'
 import { BoutonPartagerClassement } from './Partage'
 
 // Totaux de chaque membre actuel, avec les ex aequo au même rang.
@@ -47,6 +48,16 @@ export default function OngletClassement({ classement, moi, donnees, voirMembre 
 
   return (
     <div className="classement">
+      {donnees.pool.statut !== 'actif' && classement[0]?.points > 0 && (
+        <div className="champion-pool">
+          <BanniereChampion
+            pool={donnees.pool}
+            champions={classement.filter((c) => c.rang === 1)}
+            points={classement[0].points}
+            grande
+          />
+        </div>
+      )}
       <LaUne donnees={donnees} />
 
       <div className="meneur">

@@ -103,6 +103,9 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
   const parUser = Object.fromEntries((ePronos ? [] : pronos || []).map((p) => [p.user_id, p]))
   const scoreDom = boxscore.homeTeam?.score
   const scoreVis = boxscore.awayTeam?.score
+  // Jokers : les points du match comptent double (table absente = aucun joker)
+  const { data: jokers, error: eJokers } = await supabase.from('pl_jokers').select('user_id').eq('match_id', match.id)
+  const avecJoker = new Set((eJokers ? [] : jokers || []).map((j) => j.user_id))
 
   const lignes = (choix || []).map((c) => {
     const s = stats.get(Number(c.joueur_nhl_id)) || { buts: 0, passes: 0 }
@@ -117,17 +120,19 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
       buts: s.buts,
       passes: s.passes,
       tour_chapeau: pointage.tour_chapeau,
-      points: pointage.points + bonus,
+      points: (pointage.points + bonus) * (avecJoker.has(c.user_id) ? 2 : 1),
       bonus,
+      joker: avecJoker.has(c.user_id),
     }
   })
   if (lignes.length) {
-    let { error: e } = await supabase.from('pl_resultats').upsert(lignes, { onConflict: 'match_id,user_id' })
-    // Colonne « bonus » absente (SQL pas roulé) : on enregistre sans elle.
-    if (e && /bonus/i.test(e.message || '')) {
-      ;({ error: e } = await supabase
-        .from('pl_resultats')
-        .upsert(lignes.map(({ bonus, ...l }) => l), { onConflict: 'match_id,user_id' }))
+    // Colonnes « bonus » ou « joker » absentes (SQL pas roulé) : on les enlève et on réessaie.
+    let aEnvoyer = lignes
+    let { error: e } = await supabase.from('pl_resultats').upsert(aEnvoyer, { onConflict: 'match_id,user_id' })
+    let col
+    while (e && (col = ['joker', 'bonus'].find((c) => c in aEnvoyer[0] && new RegExp(c, 'i').test(e.message || '')))) {
+      aEnvoyer = aEnvoyer.map(({ [col]: _, ...l }) => l)
+      ;({ error: e } = await supabase.from('pl_resultats').upsert(aEnvoyer, { onConflict: 'match_id,user_id' }))
     }
     if (e) throw e
   }
@@ -155,12 +160,13 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
   if (!reserve?.length || !premiereFois || !notifier) return
 
   for (const l of lignes) {
-    const pointsJoueur = l.points - l.bonus
+    const pointsJoueur = calculerPointage(l.buts, l.passes).points
     let corps =
       pointsJoueur > 0
         ? `${l.joueur_nom} : ${l.buts} but${l.buts > 1 ? 's' : ''}, ${l.passes} passe${l.passes > 1 ? 's' : ''}. +${pointsJoueur} pts${l.tour_chapeau ? ' avec le tour du chapeau!' : '.'}`
         : `${l.joueur_nom} a été blanchi. 0 pt ce soir.`
     if (l.bonus > 0) corps += ` 🎯 +${l.bonus} pour ton pointage deviné!`
+    if (l.joker) corps += l.points > 0 ? ` 🃏 Joker : ${l.points} pts au total!` : ' 🃏 Joker brûlé.'
     await notifier(l.user_id, {
       titre: `Fin du match ${libelleMatch(match)}`,
       corps,

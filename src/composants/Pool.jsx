@@ -52,7 +52,7 @@ export default function Pool({ poolId, session, profil }) {
       }
       const matchs = matchsR.data || []
       const ouverts = matchs.filter((m) => m.statut === 'a_venir').map((m) => m.id)
-      const [profilsR, choixR, resultats, pronostics, faitsR] = await Promise.all([
+      const [profilsR, choixR, resultats, pronostics, faitsR, jokersR] = await Promise.all([
         supabase.from('pl_profils').select('user_id, pseudo').in('user_id', (membresR.data || []).map((m) => m.user_id)),
         ouverts.length
           ? supabase.from('pl_choix').select('*').in('match_id', ouverts)
@@ -71,6 +71,7 @@ export default function Pool({ poolId, session, profil }) {
             .range(de, a)
         ).catch(() => null),
         supabase.rpc('pl_pronostics_faits', { p_pool: poolId }),
+        supabase.from('pl_jokers').select('match_id, user_id').eq('pool_id', poolId),
       ])
       if (choixR.error) throw choixR.error
       const pseudos = Object.fromEntries((profilsR.data || []).map((p) => [p.user_id, p.pseudo]))
@@ -87,6 +88,8 @@ export default function Pool({ poolId, session, profil }) {
         pronosticsActifs: pronostics !== null,
         // Qui a déjà deviné le pointage des matchs pas encore commencés
         pronosticsFaits: faitsR.error ? [] : faitsR.data || [],
+        // null = table des jokers absente (SQL de l'ajout pas roulé)
+        jokers: jokersR.error ? null : jokersR.data || [],
       })
       setErreur('')
     } catch (err) {

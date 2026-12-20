@@ -173,6 +173,32 @@ test('pointage deviné : +2 seulement pour le pointage exact, dans chaque pool',
   assert.doesNotMatch(msg('u2'), /🎯/)
 })
 
+test('joker : les points du match comptent double, bonus compris', async () => {
+  const tables = {
+    pl_matchs: [{ id: 1, pool_id: 'A', nhl_game_id: 99, date_match: iso(-3), equipe_dom: 'MTL', equipe_vis: 'TOR', statut: 'a_venir', points_calcules_at: null }],
+    pl_choix: [
+      { match_id: 1, user_id: 'u1', joueur_nhl_id: 10, joueur_nom: 'Suzuki' },
+      { match_id: 1, user_id: 'u2', joueur_nhl_id: 20, joueur_nom: 'Matthews' },
+    ],
+    pl_pronostics: [{ match_id: 1, user_id: 'u1', score_dom: 3, score_vis: 1 }],
+    pl_jokers: [{ match_id: 1, user_id: 'u1' }, { match_id: 1, user_id: 'u2' }],
+    pl_resultats: [],
+  }
+  const lire = async () => ({
+    gameState: 'OFF',
+    homeTeam: { score: 3 },
+    awayTeam: { score: 1 },
+    playerByGameStats: { homeTeam: { forwards: [{ playerId: 10, goals: 1, assists: 1 }], defense: [] }, awayTeam: { forwards: [{ playerId: 20, goals: 0, assists: 0 }], defense: [] } },
+  })
+  const notifs = []
+  await calculerPoints({ supabase: fauxSupabase(tables), lire, notifier: async (u, m) => notifs.push([u, m.corps]), maintenant: MAINTENANT })
+  const r = (u) => tables.pl_resultats.find((x) => x.user_id === u)
+  assert.deepEqual([r('u1').points, r('u1').bonus, r('u1').joker], [(3 + 2) * 2, 2, true])
+  assert.equal(r('u2').points, 0)
+  assert.match(notifs.find(([u]) => u === 'u1')[1], /🃏 Joker : 10 pts au total!/)
+  assert.match(notifs.find(([u]) => u === 'u2')[1], /Joker brûlé/)
+})
+
 test('pointage deviné : sans le SQL de l’ajout, les points des joueurs passent quand même', async () => {
   const tables = {
     pl_matchs: [{ id: 1, pool_id: 'A', nhl_game_id: 99, date_match: iso(-3), equipe_dom: 'MTL', equipe_vis: 'TOR', statut: 'a_venir', points_calcules_at: null }],

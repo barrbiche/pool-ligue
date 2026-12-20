@@ -9,6 +9,7 @@ import { Tableau } from './Tableau'
 import SelecteurJoueur from './SelecteurJoueur'
 import PointageDevine from './PointageDevine'
 import Vestiaire from './Vestiaire'
+import CarteJoker from './CarteJoker'
 import { useMatchEnDirect } from '../lib/useDirect'
 import { pointsProvisoires } from '../lib/direct'
 import { nomCourt } from '../lib/format'
@@ -95,6 +96,11 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
                 <PastilleMembre couleur={m?.couleur || '#8a99ab'} pseudo={m?.pseudo} taille={28} />
                 <span className="ordre-nom">
                   {m?.pseudo || 'Ancien membre'}
+                  {donnees.jokers?.some((j) => j.match_id === match.id && j.user_id === userId) && (
+                    <span className="badge-joker" title="Joker : points doublés">
+                      x2
+                    </span>
+                  )}
                   {!c && !commence && (
                     <span className="ordre-limite">avant {heure(heureLimite(match.date_match, i, ordre.length))}</span>
                   )}
@@ -126,6 +132,8 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
           </p>
         ) : null}
       </section>
+
+      {donnees.jokers && <CarteJoker key={`j-${match.id}`} match={match} moi={moi} donnees={donnees} commence={commence} recharger={recharger} />}
 
       {donnees.pronosticsActifs && (
         <PointageDevine

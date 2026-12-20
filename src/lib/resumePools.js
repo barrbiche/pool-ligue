@@ -10,7 +10,7 @@ let cache = null
 async function lire(moi) {
   const { data: pools, error } = await supabase
     .from('pl_pools')
-    .select('id, nom, type, equipes, statut, created_at')
+    .select('id, nom, type, saison, equipes, statut, created_at')
     .order('created_at', { ascending: false })
   if (error) throw error
   if (!pools?.length) return []
@@ -58,7 +58,8 @@ async function lire(moi) {
     const meneur = Math.max(0, ...Object.values(totaux))
     const prochain = prochains[p.id] || null
     const choixMatch = (choix || []).filter((c) => prochain && c.match_id === prochain.id)
-    return { ...p, membres: lesMembres, nb: lesMembres.length, rang, mesPoints, retard: meneur - mesPoints, prochain, choixMatch }
+    const champions = meneur > 0 ? lesMembres.filter((m) => totaux[m.user_id] === meneur) : []
+    return { ...p, membres: lesMembres, nb: lesMembres.length, rang, mesPoints, retard: meneur - mesPoints, prochain, choixMatch, champions, pointsChampion: meneur }
   })
 }
 

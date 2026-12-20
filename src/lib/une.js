@@ -2,6 +2,8 @@
 // automatiquement à partir des résultats (changement de meneur, tour du
 // chapeau, pointage exact, remontée, blanchissages de suite...).
 
+import { pointsDuJoueur } from './statsPool.js'
+
 const rangFr = (n) => (n === 1 ? '1er' : `${n}e`)
 
 function totaux(membres, resultats, idsMatchs) {
@@ -54,7 +56,7 @@ export function manchettes({ membres, matchs, resultats, pronostics = [] }) {
     sortie.push({
       icone: '🎩',
       titre: `Tour du chapeau pour ${nom[r.user_id]}!`,
-      texte: `${r.joueur_nom} : ${r.buts} buts, ${r.points - (r.bonus || 0)} pts.`,
+      texte: `${r.joueur_nom} : ${r.buts} buts, ${pointsDuJoueur(r)} pts.`,
     })
     dejaDit.add(r.user_id)
   }
@@ -65,6 +67,14 @@ export function manchettes({ membres, matchs, resultats, pronostics = [] }) {
   if (top >= 3 && meilleurs.length === 1 && !dejaDit.has(meilleurs[0].user_id)) {
     const r = meilleurs[0]
     sortie.push({ icone: '💥', titre: `${nom[r.user_id]} frappe fort`, texte: `${r.points} pts avec ${r.joueur_nom}.` })
+  }
+
+  // 3 b. Le joker du soir (le plus payant)
+  const jokers = lignes.filter((r) => r.joker).sort((a, b) => b.points - a.points)
+  if (jokers.length && jokers[0].points >= 6) {
+    sortie.push({ icone: '🃏', titre: `Le joker de ${nom[jokers[0].user_id]} rapporte gros`, texte: `${jokers[0].points} pts avec ${jokers[0].joueur_nom}, points doublés.` })
+  } else if (jokers.length && jokers[0].points === 0) {
+    sortie.push({ icone: '🃏', titre: `Joker brûlé pour ${nom[jokers[0].user_id]}`, texte: `${jokers[0].joueur_nom} a été blanchi.` })
   }
 
   // 4. Pointage deviné exact
@@ -98,7 +108,7 @@ export function manchettes({ membres, matchs, resultats, pronostics = [] }) {
     let n = 0
     for (let i = finis.length - 1; i >= 0; i--) {
       const r = resultats.find((x) => x.match_id === finis[i].id && x.user_id === m.user_id)
-      if (!r || r.points - (r.bonus || 0) > 0) break
+      if (!r || pointsDuJoueur(r) > 0) break
       n++
     }
     if (n >= 2 && (!pire || n > pire.n)) pire = { u: m.user_id, n }

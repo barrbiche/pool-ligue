@@ -30,6 +30,8 @@ export function lireRoute(cheminComplet) {
   if (pool) return { page: 'pool', id: pool[1] }
   const code = chemin.match(/^\/rejoindre\/([A-Za-z0-9]{6})\/?$/)
   if (code) return { page: 'rejoindre', code: code[1].toUpperCase() }
+  const publique = chemin.match(/^\/p\/([a-f0-9]{10})\/?$/)
+  if (publique) return { page: 'public', lien: publique[1] }
   if (chemin === '/creer') return { page: 'creer' }
   if (chemin === '/pools') return { page: 'pools' }
   if (chemin === '/scores') return { page: 'scores' }

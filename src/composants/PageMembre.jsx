@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { naviguer } from '../lib/routeur'
-import { statsPool } from '../lib/statsPool'
+import { pointsDuJoueur, statsPool } from '../lib/statsPool'
+import { badgesMembre } from '../lib/badges'
 import { jourCourt } from '../lib/temps'
 import { rangFr } from '../lib/format'
 import { CourbeCourse } from './Graphiques'
@@ -29,7 +30,7 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
     for (const r of choix) {
       const j = (p[r.joueur_nhl_id] ||= { nhl_id: r.joueur_nhl_id, nom: r.joueur_nom, fois: 0, points: 0 })
       j.fois += 1
-      j.points += r.points - (r.bonus || 0)
+      j.points += pointsDuJoueur(r)
     }
     return Object.values(p).sort((a, b) => b.fois - a.fois || b.points - a.points).slice(0, 5)
   }, [choix])
@@ -46,6 +47,8 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
   }
 
   const trophees = stats.trophees.filter((t) => t.gagnants.some((g) => g.user_id === uid))
+  // Les badges gagnés d'abord
+  const badges = badgesMembre(s, { rang: place?.rang }).sort((a, b) => b.gagne - a.gagne)
   const meneur = classement[0]
   const courbe = (() => {
     if (finis.length < 2) return null
@@ -90,6 +93,7 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
           ['Pointages exacts', s.faits ? `${s.exacts}/${s.faits}` : '–'],
           ['Matchs gagnés', s.victoires],
           ['Meilleure série', s.serie],
+          ['Jokers joués', `${s.jokers}/2`],
         ].map(([libelle, valeur]) => (
           <li key={libelle}>
             <b>{valeur}</b>
@@ -97,6 +101,34 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
           </li>
         ))}
       </ul>
+
+      <section className="bloc">
+        <div className="bloc-entete">
+          <h2>Badges</h2>
+          <span className="discret">
+            {badges.filter((b) => b.gagne).length} sur {badges.length}
+          </span>
+        </div>
+        <ul className="badges">
+          {badges.map((b) => (
+            <li key={b.cle} className={b.gagne ? 'gagne' : 'verrouille'} title={b.texte}>
+              <span className="badge-medaille" aria-hidden="true">
+                {b.icone}
+              </span>
+              <b>{b.titre}</b>
+              <span className="badge-texte">{b.texte}</span>
+              {!b.gagne && b.cible > 1 && (
+                <span className="badge-progres" style={{ '--part': b.progres / b.cible }} aria-label={`${b.progres} sur ${b.cible}`}>
+                  <span />
+                  <small>
+                    {b.progres}/{b.cible}
+                  </small>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {trophees.length > 0 && (
         <section className="bloc">
@@ -168,6 +200,7 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
                   <span className="discret">
                     {r.buts} B, {r.passes} A{r.tour_chapeau ? ', tour du chapeau' : ''}
                     {r.bonus > 0 ? `, 🎯 +${r.bonus}` : ''}
+                    {r.joker ? ', 🃏 x2' : ''}
                   </span>
                 </span>
                 <b className={`choix-membre-points${r.points === 0 ? ' zero' : ''}`}>{r.points}</b>

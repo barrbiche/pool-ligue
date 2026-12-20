@@ -17,6 +17,13 @@ se calculent tout seuls après le match.
   partager (mon match, classement).
 - Bracket des séries (pools de séries) : gagnant et nombre de matchs de chaque
   série, classement à part.
+- Joker x2 : 2 par membre et par pool, les points d'un match comptent double.
+- Badges à collectionner sur la page de chaque membre.
+- Temple de la renommée : le créateur termine le pool, le champion a sa
+  bannière dans Mes pools.
+- Résumé de la semaine : notification le lundi matin (`resume-semaine`).
+- Page publique : lien `/p/xxxxxxxxxx` activé par le créateur (pseudos et
+  points seulement, jamais le code d'invitation).
 - Onglet **Stats** de chaque pool : trophées (buts, passes, pointages devinés,
   séries...), joueurs fétiches, joueurs les plus choisis, feuille de stats.
 - Rotation : celui qui choisit en premier passe dernier au match suivant
@@ -48,7 +55,8 @@ familial n'est touché. Le script peut être relancé sans danger.
 
 Base créée avant le pointage deviné : roule aussi `supabase/ajout-pointage-devine.sql`
 (une fois, relançable). Sans lui, le site marche, mais sans pointage deviné.
-Même chose pour `supabase/ajout-vestiaire-bracket.sql` (trash talk et bracket).
+Même chose pour `supabase/ajout-vestiaire-bracket.sql` (trash talk et bracket)
+et `supabase/ajout-joker-temple-public.sql` (joker, temple, page publique).
 
 Dans Supabase > Authentication > URL Configuration, ajoute l'adresse du nouveau
 site dans **Redirect URLs** (ex. `https://pool-ligue.netlify.app/**`), sinon les
