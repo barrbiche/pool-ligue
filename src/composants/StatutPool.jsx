@@ -3,6 +3,15 @@ import { estEnDirect, pointsProvisoires } from '../lib/direct'
 import { rangFr } from '../lib/format'
 import { LogoEquipe, Photo } from './Pastilles'
 
+// Vrai si c'est à moi de choisir mon joueur pour le prochain match du pool.
+export function estAMonTour(pool, moi) {
+  const m = pool?.prochain
+  if (!m || new Date(m.date_match) <= new Date()) return false
+  const ont = new Set((pool.choixMatch || []).map((c) => c.user_id))
+  if (ont.has(moi)) return false
+  return (m.ordre_choix || []).find((u) => !ont.has(u)) === moi
+}
+
 // Le prochain match d'un pool et où j'en suis : mon joueur (avec ses points
 // en direct), « à toi de choisir », ou mon rang dans l'ordre de choix.
 export default function StatutPool({ pool, moi, matchsDuJour }) {

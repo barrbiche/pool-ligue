@@ -3082,6 +3082,23 @@ button.carte-match:active {
 }
 
 /* Tes pools */
+.a-ton-tour {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.6rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--rouge) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--rouge) 45%, transparent);
+  font-weight: 700;
+}
+
+.resume-pool.a-mon-tour {
+  border-color: color-mix(in srgb, var(--rouge) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rouge) 35%, transparent);
+}
+
 .liste-resume-pools {
   list-style: none;
   margin: 0;

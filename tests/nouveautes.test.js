@@ -256,3 +256,43 @@ test('province : semaine du lundi au dimanche, saison de septembre à août', as
   assert.equal(saisonDe('2027-04-20'), '20262027')
   assert.equal(saisonDe('2027-09-30'), '20272028')
 })
+
+import { blessesImportants, joueursEnFeu, paquetsEquipes } from '../src/lib/joueursInfos.js'
+
+test('équipes de ce soir en paquets de 4, triés et sans doublons', () => {
+  assert.deepEqual(paquetsEquipes(['TOR', 'MTL', 'BOS', 'MTL', 'NYR', 'EDM']), [['BOS', 'EDM', 'MTL', 'NYR'], ['TOR']])
+  assert.deepEqual(paquetsEquipes([]), [])
+})
+
+test('joueurs en feu : seulement les équipes de ce soir, les plus de points d’abord', () => {
+  const joueurs = [
+    { id: 1, nom: 'A', equipe: 'MTL', pts: 30 },
+    { id: 2, nom: 'B', equipe: 'TOR', pts: 40 },
+    { id: 3, nom: 'C', equipe: 'EDM', pts: 50 },
+    { id: 4, nom: 'D', equipe: 'MTL', pts: 10 },
+  ]
+  const forme = {
+    1: { pts: 6, mj: 5, serie: 3 },
+    2: { pts: 6, mj: 5, serie: 5 },
+    3: { pts: 9, mj: 5, serie: 5 },
+    4: { pts: 4, mj: 2, serie: 2 },
+  }
+  const r = joueursEnFeu(forme, joueurs, ['MTL', 'TOR'])
+  assert.deepEqual(r.map((j) => j.id), [2, 1])
+  assert.equal(joueursEnFeu(null, joueurs, ['MTL']), null)
+})
+
+test('blessés importants : équipes de ce soir, les meilleurs pointeurs d’abord', () => {
+  const joueurs = [
+    { id: 1, nom: 'Kirby Dach', equipe: 'MTL', pts: 12 },
+    { id: 2, nom: 'Morgan Rielly', equipe: 'TOR', pts: 20 },
+  ]
+  const blessures = [
+    { nom: 'Kirby Dach', equipe: 'MTL', statut: 'Absent' },
+    { nom: 'Inconnu Joueur', equipe: 'MTL', statut: 'Incertain' },
+    { nom: 'Morgan Rielly', equipe: 'TOR', statut: 'Absent' },
+    { nom: 'Connor McDavid', equipe: 'EDM', statut: 'Absent' },
+  ]
+  const r = blessesImportants(blessures, joueurs, ['MTL', 'TOR'])
+  assert.deepEqual(r.map((b) => b.nom), ['Morgan Rielly', 'Kirby Dach', 'Inconnu Joueur'])
+})

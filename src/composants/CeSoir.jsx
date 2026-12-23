@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useDonnees } from '../lib/useDonnees'
 import { naviguer } from '../lib/routeur'
 import { jour } from '../lib/temps'
 import { estEnDirect } from '../lib/direct'
 import { POSITIONS_COURT, rangFr } from '../lib/format'
 import { useResumePools } from '../lib/resumePools'
-import StatutPool from './StatutPool'
+import StatutPool, { estAMonTour } from './StatutPool'
+import { lireFonction } from '../lib/api'
+import { blessesImportants, joueursEnFeu, paquetsEquipes, texteBlessure, texteForme } from '../lib/joueursInfos'
 import { DerniersButs } from './PanneauInfos'
 import { equipe } from '../../netlify/functions/_equipes.js'
 import CarteMatch from './CarteMatch'
 import MatchVedette, { choisirVedette } from './MatchVedette'
 import { useMesEquipes } from '../lib/mesEquipes'
-import CarteJoueur from './CarteJoueur'
 import { useScoresDuJour } from '../lib/scoresDuJour'
 import { LogoEquipe, Photo } from './Pastilles'
 
@@ -19,6 +20,11 @@ export default function CeSoir({ profil, session }) {
   const scores = useScoresDuJour()
   const matchs = scores.donnees?.matchs || []
   const enDirect = matchs.filter(estEnDirect).length
+  const cleEquipes = matchs
+    .flatMap((m) => [m.vis?.abbrev, m.dom?.abbrev])
+    .filter(Boolean)
+    .join(',')
+  const equipesCeSoir = useMemo(() => (cleEquipes ? cleEquipes.split(',') : []), [cleEquipes])
 
   return (
     <div className="page page-large ce-soir">
@@ -82,12 +88,12 @@ export default function CeSoir({ profil, session }) {
         </section>
 
         <div className="grille-soir">
-          <div className="colonne-soir">
-            <MesPoolsResume moi={session.user.id} matchsDuJour={matchs} />
-            <DerniersButs />
-          </div>
-          <ResumeClassement />
+          <MesPoolsResume moi={session.user.id} matchsDuJour={matchs} />
+          <DerniersButs />
+          <JoueursEnFeu equipes={equipesCeSoir} />
           <Meneurs />
+          <BlessesCeSoir equipes={equipesCeSoir} />
+          <ResumeClassement />
         </div>
       </main>
     </div>
@@ -105,7 +111,13 @@ function Vedette({ matchs }) {
 // ---------------------------------------------------------------------------
 function MesPoolsResume({ moi, matchsDuJour }) {
   const { pools: tous } = useResumePools(moi)
-  const pools = tous && tous.filter((p) => p.statut === 'actif')
+  const pools =
+    tous &&
+    tous
+      .filter((p) => p.statut === 'actif')
+      .map((p) => ({ ...p, aMonTour: estAMonTour(p, moi) }))
+      .sort((a, b) => Number(b.aMonTour) - Number(a.aMonTour))
+  const aChoisir = (pools || []).filter((p) => p.aMonTour).length
 
   return (
     <section className="section-soir panneau">
@@ -132,10 +144,17 @@ function MesPoolsResume({ moi, matchsDuJour }) {
           </button>
         </div>
       ) : (
+        <>
+        {aChoisir > 0 && (
+          <p className="a-ton-tour">
+            <span className="point-direct" aria-hidden="true" />
+            À toi de choisir ton joueur dans {aChoisir === 1 ? 'un pool' : `${aChoisir} pools`}
+          </p>
+        )}
         <ul className="liste-resume-pools">
           {pools.map((p) => (
             <li key={p.id}>
-              <button type="button" className="resume-pool" onClick={() => naviguer(`/pool/${p.id}`)}>
+              <button type="button" className={`resume-pool${p.aMonTour ? ' a-mon-tour' : ''}`} onClick={() => naviguer(`/pool/${p.id}`)}>
                 <span className="resume-pool-haut">
                   <span className="resume-pool-nom">{p.nom}</span>
                   <span className="resume-pool-rang">
@@ -147,6 +166,124 @@ function MesPoolsResume({ moi, matchsDuJour }) {
                 </span>
                 <StatutPool pool={p} moi={moi} matchsDuJour={matchsDuJour} />
               </button>
+            </li>
+          ))}
+        </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Joueurs en feu : les plus de points dans les 5 derniers matchs, parmi les
+// équipes qui jouent ce soir.
+// ---------------------------------------------------------------------------
+function useFormeCeSoir(equipes) {
+  const cle = paquetsEquipes(equipes)
+    .map((p) => p.join(','))
+    .join('|')
+  const [forme, setForme] = useState(null)
+  useEffect(() => {
+    if (!cle) return
+    let vivant = true
+    Promise.all(cle.split('|').map((paquet) => lireFonction(`forme?equipes=${paquet}`, 60 * 60e3).catch(() => ({ joueurs: {} }))))
+      .then((reps) => vivant && setForme(Object.assign({}, ...reps.map((r) => r.joueurs || {}))))
+    return () => {
+      vivant = false
+    }
+  }, [cle])
+  return forme
+}
+
+function JoueursEnFeu({ equipes }) {
+  const forme = useFormeCeSoir(equipes)
+  const { donnees } = useDonnees('joueurs-lnh?type=saison', 0, 30 * 60e3)
+  const liste = useMemo(() => joueursEnFeu(forme, donnees?.joueurs, equipes), [forme, donnees, equipes])
+  if (!equipes.length) return null
+  return (
+    <section className="section-soir panneau">
+      <div className="section-entete">
+        <h2>Joueurs en feu</h2>
+        <span className="discret">5 derniers matchs</span>
+      </div>
+      {!liste ? (
+        <div className="squelette" />
+      ) : liste.length === 0 ? (
+        <p className="note">Personne en feu parmi les équipes de ce soir.</p>
+      ) : (
+        <ol className="liste-meneurs visible">
+          {liste.map((j, i) => (
+            <li key={j.id}>
+              <a
+                href={`/joueur/${j.id}`}
+                className="meneur-ligne"
+                onClick={(e) => {
+                  e.preventDefault()
+                  naviguer(`/joueur/${j.id}`)
+                }}
+              >
+                <span className="meneur-rang">{i + 1}</span>
+                <Photo abbrev={j.equipe} nom={j.nom} taille={36} />
+                <span className="meneur-nom">
+                  <span>
+                    {j.nom}
+                    {j.forme.serie >= 3 && ' 🔥'}
+                  </span>
+                  <span className="discret">
+                    {j.equipe}, {texteForme(j.forme)}
+                  </span>
+                </span>
+                <span className="meneur-valeur">{j.forme.pts}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Blessés des équipes de ce soir, les meilleurs pointeurs d'abord.
+// ---------------------------------------------------------------------------
+function BlessesCeSoir({ equipes }) {
+  const [blessures, setBlessures] = useState(null)
+  const [erreur, setErreur] = useState(false)
+  const { donnees } = useDonnees('joueurs-lnh?type=saison', 0, 30 * 60e3)
+  useEffect(() => {
+    let vivant = true
+    lireFonction('blessures-lnh', 30 * 60e3)
+      .then((d) => vivant && setBlessures(d.blessures || []))
+      .catch(() => vivant && setErreur(true))
+    return () => {
+      vivant = false
+    }
+  }, [])
+  const liste = useMemo(() => blessesImportants(blessures, donnees?.joueurs, equipes, 6), [blessures, donnees, equipes])
+  if (!equipes.length || erreur) return null
+  return (
+    <section className="section-soir panneau">
+      <div className="section-entete">
+        <h2>Blessés ce soir</h2>
+        <span className="discret">Source non officielle</span>
+      </div>
+      {!liste ? (
+        <div className="squelette" />
+      ) : liste.length === 0 ? (
+        <p className="note">Aucun blessé signalé dans les équipes de ce soir.</p>
+      ) : (
+        <ul className="liste-blesses">
+          {liste.map((b) => (
+            <li key={`${b.equipe}-${b.nom}`}>
+              <LogoEquipe abbrev={b.equipe} taille={28} />
+              <span className="blesse-nom">
+                <b>
+                  {b.nom}
+                  {b.joueur ? <span className="discret"> ({b.joueur.pts} pts)</span> : null}
+                </b>
+                <span className="discret">{texteBlessure(b)}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -179,7 +316,7 @@ function Meneurs() {
   }, [donnees])
 
   return (
-    <section className="section-soir panneau meneurs">
+    <section className="section-soir panneau">
       <div className="section-entete">
         <h2>Meneurs de la LNH</h2>
         <a
@@ -205,40 +342,30 @@ function Meneurs() {
       ) : !listes ? (
         <div className="squelette" />
       ) : (
-        <div className="grille-meneurs">
-          {CATEGORIES.map((c) => (
-            <div key={c.id} className={`colonne-meneurs${categorie === c.id ? ' visible' : ''}`}>
-              <CarteJoueur joueur={listes[c.id][0]} categorie={c.libelle} valeur={listes[c.id][0]?.valeur} />
-            <ol className="liste-meneurs" start={2} aria-label={c.libelle}>
-              {listes[c.id].slice(1).map((j, k) => {
-                const i = k + 1
-                return (
-                <li key={j.id}>
-                  <a
-                    href={`/joueur/${j.id}`}
-                    className="meneur-ligne"
-                    onClick={(e) => {
-                      e.preventDefault()
-                      naviguer(`/joueur/${j.id}`)
-                    }}
-                  >
-                    <span className="meneur-rang">{i + 1}</span>
-                    <Photo nhlId={j.id} photo={j.photo} abbrev={j.equipe} taille={36} />
-                    <span className="meneur-nom">
-                      <span>{j.nom}</span>
-                      <span className="discret">
-                        {j.equipe}, {POSITIONS_COURT[j.position] || j.position}
-                      </span>
-                    </span>
-                    <span className="meneur-valeur">{j.valeur}</span>
-                  </a>
-                </li>
-                )
-              })}
-            </ol>
-            </div>
+        <ol className="liste-meneurs visible">
+          {listes[categorie].map((j, i) => (
+            <li key={j.id}>
+              <a
+                href={`/joueur/${j.id}`}
+                className="meneur-ligne"
+                onClick={(e) => {
+                  e.preventDefault()
+                  naviguer(`/joueur/${j.id}`)
+                }}
+              >
+                <span className="meneur-rang">{i + 1}</span>
+                <Photo abbrev={j.equipe} nom={j.nom} taille={36} />
+                <span className="meneur-nom">
+                  <span>{j.nom}</span>
+                  <span className="discret">
+                    {j.equipe}, {POSITIONS_COURT[j.position] || j.position}
+                  </span>
+                </span>
+                <span className="meneur-valeur">{j.valeur}</span>
+              </a>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
     </section>
   )
