@@ -94,6 +94,30 @@ export default function Coquille({ page, moi, children }) {
         <FiletSecurite>
           <BandeauScores />
         </FiletSecurite>
+        {/* Sur ordi : plus de barre à gauche, le nom du site et le bouton Menu en
+            haut de chaque page (l'accueil a déjà son bouton à côté de Salut). */}
+        {!(moi && page === 'accueil') && (
+          <header className="barre-ordi">
+            <a
+              href="/"
+              className="marque"
+              onClick={(e) => {
+                e.preventDefault()
+                naviguer('/')
+              }}
+            >
+              {NOM_SITE}
+            </a>
+            <div className="barre-ordi-actions">
+              <MenuComplet moi={moi} />
+              {!moi && (
+                <button type="button" className="bouton-entete" onClick={() => naviguer('/')}>
+                  Se connecter
+                </button>
+              )}
+            </div>
+          </header>
+        )}
         <div className={`zone-page${panneau ? ' avec-panneau' : ''}${PANNEAU_EN_BAS.includes(page) ? ' panneau-en-bas' : ''}`}>
           <div key={page} className="entree-page">
             <FiletSecurite key={page}>{children}</FiletSecurite>

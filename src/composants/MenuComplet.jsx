@@ -87,31 +87,18 @@ function Lien({ chemin, titre, detail, aller }) {
 }
 
 function ContenuMenu({ moi, aller }) {
-  const { pools } = useResumePools(moi)
-  const actifs = (pools || []).filter((p) => p.statut === 'actif')
   return (
     <nav className="menu-complet" aria-label="Toutes les pages">
       <section>
         <h3>{GROUPES[0].titre}</h3>
-        {GROUPES[0].liens.map(([chemin, titre, detail]) => (
-          <Lien key={chemin} chemin={chemin} titre={titre} detail={detail} aller={aller} />
-        ))}
+        {GROUPES[0].liens
+          .filter(([chemin]) => moi || chemin !== '/')
+          .map(([chemin, titre, detail]) => (
+            <Lien key={chemin} chemin={chemin} titre={titre} detail={detail} aller={aller} />
+          ))}
       </section>
 
-      <section>
-        <h3>Tes pools</h3>
-        {actifs.map((p) => (
-          <Lien
-            key={p.id}
-            chemin={`/pool/${p.id}?onglet=classement`}
-            titre={p.nom}
-            detail={`${rangFr(p.rang)} sur ${p.nb}, ${p.mesPoints} pts : voir le classement`}
-            aller={aller}
-          />
-        ))}
-        <Lien chemin="/pools" titre="Gérer mes pools" detail="Tous tes pools, rejoindre avec un code" aller={aller} />
-        <Lien chemin="/creer" titre="Créer un pool" detail="Choisis tes équipes et invite ta gang" aller={aller} />
-      </section>
+      {moi && <SectionPools moi={moi} aller={aller} />}
 
       <section>
         <h3>{GROUPES[1].titre}</h3>
@@ -122,12 +109,42 @@ function ContenuMenu({ moi, aller }) {
 
       <section>
         <h3>Ton compte</h3>
-        <BoutonNotifications compact />
-        <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
-        <button type="button" className="menu-lien menu-deconnexion" onClick={() => supabase.auth.signOut()}>
-          <span className="menu-lien-titre">Déconnexion</span>
-        </button>
+        {moi ? (
+          <>
+            <BoutonNotifications compact />
+            <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
+            <button type="button" className="menu-lien menu-deconnexion" onClick={() => supabase.auth.signOut()}>
+              <span className="menu-lien-titre">Déconnexion</span>
+            </button>
+          </>
+        ) : (
+          <>
+            <Lien chemin="/" titre="Se connecter ou s’enregistrer" detail="Pour créer ton pool ou jouer à celui de la province" aller={aller} />
+            <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
+          </>
+        )}
       </section>
     </nav>
+  )
+}
+
+function SectionPools({ moi, aller }) {
+  const { pools } = useResumePools(moi)
+  const actifs = (pools || []).filter((p) => p.statut === 'actif')
+  return (
+    <section>
+      <h3>Tes pools</h3>
+      {actifs.map((p) => (
+        <Lien
+          key={p.id}
+          chemin={`/pool/${p.id}?onglet=classement`}
+          titre={p.nom}
+          detail={`${rangFr(p.rang)} sur ${p.nb}, ${p.mesPoints} pts : voir le classement`}
+          aller={aller}
+        />
+      ))}
+      <Lien chemin="/pools" titre="Gérer mes pools" detail="Tous tes pools, rejoindre avec un code" aller={aller} />
+      <Lien chemin="/creer" titre="Créer un pool" detail="Choisis tes équipes et invite ta gang" aller={aller} />
+    </section>
   )
 }

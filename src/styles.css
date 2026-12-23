@@ -7694,6 +7694,40 @@ button.banniere {
   }
 }
 
+/* Sur ordi : pas de barre à gauche. Le nom du site et le bouton Menu sont en
+   haut de chaque page. */
+.barre-ordi {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .coquille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nav-principale {
+    display: none;
+  }
+  .barre-ordi {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.9rem 1.25rem 0 1rem;
+    position: relative;
+    z-index: 2;
+  }
+  .barre-ordi .marque {
+    text-decoration: none;
+  }
+  .barre-ordi-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .barre-ordi .bouton-menu {
+    margin: 0;
+  }
+}
+
 .menu-complet {
   display: grid;
   gap: 1.1rem;
