@@ -66,7 +66,10 @@ export default function Accueil({ invitation }) {
           <h1 className="heros-titre">
             Ton pool de hockey, tous les soirs.
           </h1>
-          <p className="heros-texte">Avant chaque match, tu choisis un joueur. Ses buts et ses passes te donnent des points.</p>
+          <p className="heros-texte">
+            Un pool actif, pas un pool que tu laisses dormir : chaque soir de match, tu choisis ton joueur, tu devines le
+            pointage, pis tu regardes tes points monter.
+          </p>
           <div className="heros-actions">
             <button type="button" className="bouton-principal" onClick={() => setConnexion('inscription')}>
               Créer mon pool
@@ -101,16 +104,20 @@ export default function Accueil({ invitation }) {
 
       <section className="accueil-bref" aria-label="En bref">
         <div>
-          <h2>Un joueur par match</h2>
-          <p>Chacun choisit le sien avant le match, à tour de rôle. Tu peux aussi deviner le pointage final.</p>
+          <h2>Choisis ton joueur</h2>
+          <p>Avant chaque match, chacun prend le sien, à tour de rôle.</p>
         </div>
         <div>
-          <h2>Invite ta gang</h2>
-          <p>Un lien à envoyer, rien à installer : ça marche sur le cell.</p>
+          <h2>Devine le pointage</h2>
+          <p>Trouve le pointage final du match pour des points en plus.</p>
         </div>
         <div>
-          <h2>Ça bouge tous les soirs</h2>
-          <p>Tu suis ton joueur en direct, pis le classement change après chaque match.</p>
+          <h2>Un choix chaque soir</h2>
+          <p>Il y a un match presque tous les soirs : ton pool reste vivant toute la saison.</p>
+        </div>
+        <div>
+          <h2>Regarde tes points monter</h2>
+          <p>En direct pendant le match, pis le classement change chaque soir.</p>
         </div>
       </section>
 
