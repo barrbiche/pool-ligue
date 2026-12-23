@@ -6,6 +6,8 @@ import BandeauScores from './BandeauScores'
 import CelebrationBut from './CelebrationBut'
 import FiletSecurite from './FiletSecurite'
 import PanneauInfos from './PanneauInfos'
+import { BandeauConsentement, Pub } from './Pub'
+import { PAGES_AVEC_PUB } from '../lib/pubs'
 import { Bandes, DecorArena, Foule } from './Decor'
 
 // Menu principal : en bas de l'écran sur cellulaire, sur le côté sur ordi.
@@ -88,6 +90,11 @@ export default function Coquille({ page, moi, children }) {
         <div className={`zone-page${panneau ? ' avec-panneau' : ''}${PANNEAU_EN_BAS.includes(page) ? ' panneau-en-bas' : ''}`}>
           <div key={page} className="entree-page">
             <FiletSecurite key={page}>{children}</FiletSecurite>
+            {PAGES_AVEC_PUB.includes(page) && (
+              <FiletSecurite>
+                <Pub key={window.location.pathname} emplacement="bandeau" />
+              </FiletSecurite>
+            )}
           </div>
           {panneau && (
             <FiletSecurite>
@@ -99,6 +106,9 @@ export default function Coquille({ page, moi, children }) {
       </div>
       <FiletSecurite>
         <CelebrationBut />
+      </FiletSecurite>
+      <FiletSecurite>
+        <BandeauConsentement />
       </FiletSecurite>
     </div>
   )

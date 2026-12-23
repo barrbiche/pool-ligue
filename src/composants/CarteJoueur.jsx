@@ -31,7 +31,7 @@ export default function CarteJoueur({ joueur, categorie, valeur }) {
         </span>
       </span>
       <span className="carte-hockey-photo">
-        <Photo nhlId={joueur.id} photo={joueur.photo} abbrev={joueur.equipe} taille={150} libre />
+        <Photo nhlId={joueur.id} abbrev={joueur.equipe} nom={joueur.nom} taille={150} libre />
       </span>
       <span className="carte-hockey-bas">
         <LogoEquipe abbrev={joueur.equipe} taille={28} />

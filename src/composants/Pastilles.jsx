@@ -1,35 +1,39 @@
-import { useState } from 'react'
-import { equipe, texteSur } from '../../netlify/functions/_equipes.js'
+import { couleurSurFonce, equipe, texteSur } from '../../netlify/functions/_equipes.js'
 
-// Logo officiel de l'équipe sur un médaillon couleur glace (les logos de la
-// LNH sont faits pour un fond pâle). Si l'image ne charge pas : l'abréviation.
+// Aucun logo ni photo officiels de la LNH sur le site (ce sont des marques
+// et des images qui appartiennent à la ligue) : chaque équipe est une
+// rondelle à ses couleurs avec son abréviation, et chaque joueur une
+// silhouette au chandail de son équipe.
+
+// Rondelle aux couleurs de l'équipe avec son abréviation. Le texte est un SVG
+// pour suivre la taille de la rondelle, même quand le CSS la change.
 export function LogoEquipe({ abbrev, taille = 28 }) {
-  const [echec, setEchec] = useState(false)
-  const e = equipe(abbrev)
   if (!abbrev) return null
+  const e = equipe(abbrev)
+  const lettres = String(e.abbrev || abbrev).slice(0, 3)
   return (
     <span className="medaillon" style={{ width: taille, height: taille, '--club': e.couleur }} aria-hidden="true">
-      {echec ? (
-        <span className="medaillon-texte" style={{ fontSize: Math.max(8, Math.round(taille * 0.34)), color: e.couleur }}>
-          {abbrev}
-        </span>
-      ) : (
-        <img
-          src={`https://assets.nhle.com/logos/nhl/svg/${abbrev}_light.svg`}
-          alt=""
-          width={Math.round(taille * 0.78)}
-          height={Math.round(taille * 0.78)}
-          loading="lazy"
-          onError={() => setEchec(true)}
-        />
-      )}
+      <svg viewBox="0 0 40 40" width="100%" height="100%">
+        <text
+          x="20"
+          y="25.5"
+          textAnchor="middle"
+          fontFamily="Big Shoulders Display, Arial Narrow, sans-serif"
+          fontWeight="900"
+          fontSize="15.5"
+          letterSpacing="-0.3"
+          fill={texteSur(e.couleur)}
+        >
+          {lettres}
+        </text>
+      </svg>
     </span>
   )
 }
 
 const TAILLES_LOGO = { petite: 22, normale: 28, grande: 64 }
 
-// Logo + abréviation de l'équipe.
+// Rondelle + abréviation de l'équipe.
 export function PastilleEquipe({ abbrev, taille = 'normale', eteinte = false, sansTexte = false }) {
   const e = equipe(abbrev)
   return (
@@ -40,46 +44,69 @@ export function PastilleEquipe({ abbrev, taille = 'normale', eteinte = false, sa
   )
 }
 
-// Grand logo pâle en arrière-plan d'une carte (version pour fond foncé).
-// Pas de logo : l'abréviation en grosses lettres.
+// Grande abréviation pâle, teintée aux couleurs du club, en arrière-plan
+// d'une carte.
 export function LogoFiligrane({ abbrev, className = '' }) {
-  const [echec, setEchec] = useState(false)
   if (!abbrev) return null
-  if (echec) {
-    return (
-      <span className={`filigrane filigrane-texte ${className}`} aria-hidden="true">
-        {abbrev}
-      </span>
-    )
-  }
+  const e = equipe(abbrev)
   return (
-    <img
-      className={`filigrane ${className}`}
-      src={`https://assets.nhle.com/logos/nhl/svg/${abbrev}_dark.svg`}
-      alt=""
+    <span
+      className={`filigrane filigrane-texte ${className}`}
+      style={{ '--club-clair': couleurSurFonce(e.couleur) }}
       aria-hidden="true"
-      loading="lazy"
-      onError={() => setEchec(true)}
-    />
+    >
+      {e.abbrev || abbrev}
+    </span>
   )
 }
 
-// Photo officielle du joueur dans un cercle aux couleurs de son équipe.
-// Pas de photo (recrue, panne) : son chandail avec son numéro.
-export function Photo({ nhlId, photo, abbrev, numero, taille = 40, libre = false }) {
-  const [echec, setEchec] = useState(false)
+// Silhouette du joueur au chandail de son équipe, avec son numéro quand on
+// le connaît. « libre » : sans le cercle (grandes cartes de hockey).
+// Sans numéro, `nom` donne les initiales sur le chandail. Les appelants
+// passent encore nhlId et photo : ignorés.
+export function Photo({ abbrev, numero, nom, taille = 40, libre = false }) {
   const e = equipe(abbrev)
-  if (echec || !nhlId) return <Chandail numero={numero} abbrev={abbrev} taille={taille} />
+  const chandail = couleurSurFonce(e.couleur)
+  const texte = texteSur(chandail)
+  const initiales = (nom || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((m) => m[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+  const num = numero ?? initiales
   return (
-    <span className={libre ? 'photo-libre' : 'photo'} style={{ width: taille, height: taille, '--club': e.couleur }} aria-hidden="true">
-      <img
-        src={photo || `https://assets.nhle.com/mugs/nhl/latest/${nhlId}.png`}
-        alt=""
-        width={taille}
-        height={taille}
-        loading="lazy"
-        onError={() => setEchec(true)}
-      />
+    <span
+      className={libre ? 'photo-libre silhouette' : 'photo silhouette'}
+      style={{ width: taille, height: taille, '--club': e.couleur }}
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 40 40" width="100%" height="100%">
+        <circle cx="20" cy="13.2" r="6.6" fill="#c9d4e2" />
+        <path d="M20 7.2 a6.6 6.6 0 0 1 6.5 5.6 L13.5 12.8 A6.6 6.6 0 0 1 20 7.2 Z" fill="#8a99ad" opacity="0.55" />
+        <path
+          d="M4.5 41 C5 30.5 11 23.2 20 23.2 C29 23.2 35 30.5 35.5 41 Z"
+          fill={chandail}
+          stroke="#ffffff"
+          strokeOpacity="0.35"
+          strokeWidth="0.9"
+        />
+        <path d="M15.2 23.9 Q20 28 24.8 23.9" fill="none" stroke={texte} strokeOpacity="0.45" strokeWidth="1.3" />
+        {num !== '' && (
+          <text
+            x="20"
+            y="37.4"
+            textAnchor="middle"
+            fontFamily="Big Shoulders Display, Arial Narrow, sans-serif"
+            fontWeight="800"
+            fontSize={String(num).length > 1 ? 8.6 : 9.4}
+            fill={texte}
+          >
+            {num}
+          </text>
+        )}
+      </svg>
     </span>
   )
 }

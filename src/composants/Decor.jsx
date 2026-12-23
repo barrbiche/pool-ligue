@@ -172,7 +172,7 @@ export function Bandes() {
       </div>
       <div className="bandes-plinthe" aria-hidden="true" />
       <p className="bandes-note">
-        {NOM_SITE} n’est pas affilié à la LNH. Statistiques, logos et photos : LNH.
+        {NOM_SITE} est un site de partisans indépendant, non affilié à la LNH ni à ses équipes. Statistiques : données publiques de la LNH.
       </p>
     </footer>
   )

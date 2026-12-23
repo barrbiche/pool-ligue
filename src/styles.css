@@ -1103,43 +1103,40 @@ select:focus {
   opacity: 0.4;
 }
 
-/* Médaillon couleur glace qui porte le logo officiel */
+/* Rondelle aux couleurs de l'équipe (aucun logo officiel) */
 .medaillon {
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ffffff, var(--glace-claire) 70%);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--club) 70%, transparent), 0 4px 14px rgba(0, 0, 0, 0.35);
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.32), transparent 46%),
+    radial-gradient(circle at 50% 50%, var(--club) 58%, color-mix(in srgb, var(--club) 62%, #03060b));
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.28),
+    0 0 0 1.5px color-mix(in srgb, var(--club) 55%, #03060b),
+    0 4px 14px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
   overflow: hidden;
 }
 
-.medaillon img {
-  object-fit: contain;
+.medaillon svg {
   display: block;
 }
 
-.medaillon-texte {
-  font-family: var(--f-titre);
-  font-weight: 900;
-}
-
-/* Photo officielle du joueur */
+/* Silhouette du joueur au chandail de son équipe (aucune photo officielle) */
 .photo {
   display: inline-block;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--club) 65%, #0b1220), #0b1220);
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--club) 38%, #2b3a55), #0b1220 78%);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--club) 80%, transparent);
 }
 
-.photo img {
+.photo svg {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top;
-  display: block;
 }
 
 .pastille-membre {
@@ -3976,12 +3973,11 @@ button.carte-match,
   flex-shrink: 0;
 }
 
-.photo-libre img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom;
+.photo-libre svg {
   display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
 }
 
@@ -5260,7 +5256,9 @@ button.carte-match,
   font-family: var(--f-titre);
   font-weight: 900;
   line-height: 0.8;
-  color: rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+  color: var(--club-clair, #ffffff);
+  opacity: 0.1;
 }
 
 .carte-match {
@@ -5677,6 +5675,12 @@ button.carte-pool:hover {
   width: 130px;
   height: 130px;
   opacity: 0.1;
+}
+
+.prochain-filigranes .filigrane-texte {
+  font-size: 4.6rem;
+  height: auto;
+  width: auto;
 }
 
 .prochain-filigranes > :first-child {
@@ -7259,6 +7263,12 @@ button.banniere {
   gap: 0.35rem;
 }
 
+.texte-long p + p,
+.texte-long ul + p,
+.texte-long .choix-temoins {
+  margin-top: 0.8rem;
+}
+
 /* ==========================================================================
    Pool de la province
    ========================================================================== */
@@ -7394,4 +7404,122 @@ button.banniere {
 
 .province-classement .etiquette {
   margin-left: 0.4rem;
+}
+
+/* ==========================================================================
+   Publicités et consentement aux témoins (Loi 25)
+   ========================================================================== */
+
+.pub {
+  max-width: 970px;
+  margin: 1.6rem auto 0.4rem;
+  padding: 0 1rem;
+}
+
+.pub-etiquette {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--encre-2);
+  margin-bottom: 0.25rem;
+}
+
+.pub ins.adsbygoogle {
+  min-height: 100px;
+  border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.pub-panneau {
+  margin: 0;
+  padding: 0;
+}
+
+.pub-panneau ins.adsbygoogle {
+  min-height: 250px;
+}
+
+/* Google n'a pas trouvé de pub : on ne garde pas un trou vide */
+.pub:has(ins[data-ad-status='unfilled']) {
+  display: none;
+}
+
+.bandeau-consentement {
+  position: fixed;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: calc(var(--barre-onglets) + env(safe-area-inset-bottom) + 0.6rem);
+  z-index: 40;
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  background: var(--surface-2);
+  border: 1px solid var(--givre);
+  border-radius: 12px;
+  box-shadow: var(--ombre);
+  animation: monte-consentement 0.25s ease-out;
+}
+
+.bandeau-consentement p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.bandeau-consentement a,
+.choix-temoins a {
+  color: var(--bleu);
+}
+
+.bandeau-consentement-choix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.bouton-choix {
+  min-height: 46px;
+  border-radius: var(--rayon);
+  border: 2px solid var(--encre);
+  background: transparent;
+  color: var(--encre);
+  font-family: var(--f-titre);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.bouton-choix:hover:not(:disabled) {
+  background: var(--glace-2);
+}
+
+.choix-temoins {
+  display: grid;
+  gap: 0.7rem;
+  max-width: 420px;
+}
+
+.choix-temoins p {
+  margin: 0;
+}
+
+@keyframes monte-consentement {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+@media (min-width: 900px) {
+  .bandeau-consentement {
+    left: auto;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    width: 400px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeau-consentement {
+    animation: none;
+  }
 }

@@ -7,6 +7,7 @@ import { estEnDirect, estFini } from '../lib/direct'
 import { nomCourt, rangFr } from '../lib/format'
 import { equipe } from '../../netlify/functions/_equipes.js'
 import { LogoEquipe, Photo } from './Pastilles'
+import { Pub } from './Pub'
 import StatutPool from './StatutPool'
 
 // Le panneau d'infos : à droite sur grand écran, sous la page ailleurs.
@@ -17,6 +18,7 @@ export default function PanneauInfos({ moi, page }) {
       {moi && page !== 'pools' && <TesPoolsMini moi={moi} />}
       <DerniersButs />
       <MeneursMini />
+      <Pub key={page} emplacement="panneau" media="(min-width: 1280px)" />
     </aside>
   )
 }
