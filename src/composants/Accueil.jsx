@@ -102,7 +102,7 @@ export default function Accueil({ invitation }) {
       <section className="accueil-bref" aria-label="En bref">
         <div>
           <h2>Un joueur par match</h2>
-          <p>Chacun choisit le sien avant le match, à tour de rôle.</p>
+          <p>Chacun choisit le sien avant le match, à tour de rôle. Tu peux aussi deviner le pointage final.</p>
         </div>
         <div>
           <h2>Invite ta gang</h2>
