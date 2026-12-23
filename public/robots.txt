@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /p/
+Disallow: /pool/
+Disallow: /rejoindre/
+Sitemap: https://tangerine-sunburst-ed6696.netlify.app/sitemap.xml

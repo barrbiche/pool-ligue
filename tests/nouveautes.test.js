@@ -186,3 +186,73 @@ test('page publique : aucun identifiant de compte, pseudos et points seulement',
   assert.equal(sortie.resultats.length, 1)
   assert.equal(sortie.resultats[0].user_id, 'm1')
 })
+
+test('orchestre : ne fait rien quand aucun match n’est proche', async () => {
+  const { planifier } = await import('../netlify/functions/orchestre.js')
+  const t = new Date('2026-12-22T17:20:00Z') // 12 h 20 à Montréal
+  const dans = (h) => new Date(t.getTime() + h * 3600e3).toISOString()
+  assert.deepEqual(planifier({ prochainMatch: dans(30), plusVieuxEnCours: null, provinceEnAttente: false, maintenant: t }), { synchro: false, choix: false, points: false })
+  assert.equal(planifier({ prochainMatch: dans(5), maintenant: t }).choix, true)
+  assert.equal(planifier({ plusVieuxEnCours: dans(-2), maintenant: t }).points, true)
+  assert.equal(planifier({ provinceEnAttente: true, maintenant: t }).points, true)
+  assert.equal(planifier({ maintenant: new Date('2026-12-22T18:05:00Z') }).synchro, true)
+  assert.equal(planifier({ maintenant: new Date('2026-12-22T18:20:00Z') }).synchro, false)
+})
+
+test('province : choix vérifié auprès de la LNH, verrouillé après le début', async () => {
+  const { enregistrerChoixProvince, calculerProvince } = await import('../netlify/functions/_province.js')
+  const lire = async (url) => {
+    if (url.includes('/landing')) return { startTimeUTC: '2026-12-23T00:00:00Z', gameState: 'FUT', gameDate: '2026-12-22', season: 20262027, awayTeam: { abbrev: 'TOR' }, homeTeam: { abbrev: 'MTL' } }
+    if (url.includes('/roster/MTL')) return { forwards: [{ id: 8480018, firstName: { default: 'Nick' }, lastName: { default: 'Suzuki' } }], defensemen: [] }
+    if (url.includes('/roster/TOR')) return { forwards: [], defensemen: [] }
+    return null
+  }
+  const ecrits = []
+  let existant = null
+  const supabase = {
+    from: () => {
+      const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: existant }), upsert: async (l) => (ecrits.push(l), { error: null }) }
+      return q
+    },
+  }
+  const avant = new Date('2026-12-22T20:00:00Z')
+  assert.equal((await enregistrerChoixProvince({ supabase, user: null, corps: {}, lire, maintenant: avant })).statut, 401)
+  const ok = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 8480018 }, lire, maintenant: avant })
+  assert.equal(ok.statut, 200)
+  assert.deepEqual([ecrits[0].jour, ecrits[0].joueur_nom, ecrits[0].equipe, ecrits[0].saison], ['2026-12-22', 'Nick Suzuki', 'MTL', '20262027'])
+  const pasLa = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 999 }, lire, maintenant: avant })
+  assert.match(pasLa.erreur, /ne joue pas/)
+  existant = { debut: '2026-12-22T19:00:00Z' } // l'ancien choix a commencé
+  const verrou = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 8480018 }, lire, maintenant: avant })
+  assert.match(verrou.erreur, /verrouillé/)
+  const tard = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 8480018 }, lire, maintenant: new Date('2026-12-23T00:30:00Z') })
+  assert.match(tard.erreur, /commencé/)
+
+  // Notation : stats du boxscore + buts en AN, envoyées en une seule requête par match
+  const appelsRpc = []
+  const sb = {
+    from: () => {
+      const q = { select: () => q, is: () => q, lte: () => q, limit: async () => ({ data: [{ nhl_game_id: 7, debut: '2026-12-23T00:00:00Z' }, { nhl_game_id: 7, debut: '2026-12-23T00:00:00Z' }] }) }
+      return q
+    },
+    rpc: async (nom, args) => (appelsRpc.push([nom, args]), { error: null }),
+  }
+  const lire2 = async (url) =>
+    url.includes('/score/')
+      ? { games: [{ id: 7, goals: [{ playerId: 10, strength: 'pp' }] }] }
+      : { gameState: 'OFF', playerByGameStats: { homeTeam: { forwards: [{ playerId: 10, goals: 1, assists: 1 }] } } }
+  const b = await calculerProvince({ supabase: sb, lire: lire2, maintenant: new Date('2026-12-23T04:00:00Z') })
+  assert.deepEqual(b.notes, [7])
+  assert.equal(appelsRpc.length, 1)
+  assert.deepEqual(appelsRpc[0][1], { p_game: 7, p_stats: { 10: { b: 1, a: 1, an: 1, dn: 0 } } })
+})
+
+test('province : semaine du lundi au dimanche, saison de septembre à août', async () => {
+  const { semaine, saisonDe } = await import('../src/lib/province.js')
+  assert.deepEqual(semaine('2026-12-22'), { debut: '2026-12-21', fin: '2026-12-27' }) // mardi
+  assert.deepEqual(semaine('2026-12-27'), { debut: '2026-12-21', fin: '2026-12-27' }) // dimanche
+  assert.deepEqual(semaine('2026-12-22', -1), { debut: '2026-12-14', fin: '2026-12-20' })
+  assert.equal(saisonDe('2026-12-22'), '20262027')
+  assert.equal(saisonDe('2027-04-20'), '20262027')
+  assert.equal(saisonDe('2027-09-30'), '20272028')
+})

@@ -208,6 +208,38 @@ begin
   assert (select lien_public from pl_pools where id = (select val::uuid from t where cle='pool')) is null, 'plus de lien';
 end $$;
 
+-- Pool de la province : le serveur écrit et note, tout le monde voit le classement
+reset role;
+insert into pl_province_choix (user_id, saison, jour, nhl_game_id, debut, joueur_nhl_id, joueur_nom, equipe) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '20262027', '2026-12-20', 501, now() - interval '4 hours', 8480018, 'Nick Suzuki', 'MTL'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '20262027', '2026-12-20', 501, now() - interval '4 hours', 8481540, 'Cole Caufield', 'MTL'),
+  ('cccccccc-0000-0000-0000-000000000003', '20262027', '2026-12-20', 502, now() - interval '4 hours', 8478402, 'Connor McDavid', 'EDM'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '20262027', '2026-12-21', 503, now() + interval '5 hours', 8481540, 'Cole Caufield', 'MTL');
+do $$ begin
+  assert pl_province_noter(501, '{"8480018": {"b": 3, "a": 1, "an": 1}, "8481540": {"a": 2}}'::jsonb) = 2, '2 choix notés';
+  assert pl_province_noter(501, '{"8480018": {"b": 9}}'::jsonb) = 0, 'pas noté deux fois';
+  assert pl_province_noter(502, '{}'::jsonb) = 1, 'match annulé : 0 pt';
+  assert (select points from pl_province_choix where joueur_nhl_id = 8480018) = 10, '3 buts, 1 passe, tour du chapeau';
+  assert (select buts_an from pl_province_choix where joueur_nhl_id = 8480018) = 1, 'but en AN';
+end $$;
+set role authenticated;
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ begin
+  assert (select count(*) from pl_province_classement('20262027')) = 3, 'classement de 3';
+  assert (select pseudo from pl_province_classement('20262027') where rang = 1) = 'Alice', 'Alice 1re';
+  assert (select moi from pl_province_classement('20262027') where rang = 1), 'ma ligne marquée';
+  assert (select participants from pl_province_classement('20262027') limit 1) = 3, '3 participants';
+  assert (select count(*) from pl_province_classement('20262027', '2026-12-21', '2026-12-27')) = 1, 'semaine suivante';
+  assert (select count(*) from pl_province_choix) = 3, 'le choix futur de Bob reste caché';
+  assert (select nb from pl_province_populaires('2026-12-20') limit 1) = 1, 'populaires';
+end $$;
+select pg_temp.doit_echouer($$select pl_province_noter(501, '{}'::jsonb)$$, 'permission');
+set role anon;
+do $$ begin
+  assert (select count(*) from pl_province_classement('20262027')) = 3, 'classement visible sans compte';
+end $$;
+set role authenticated;
+
 -- Bracket : la fonction Netlify écrit (rôle service), chacun voit le sien
 -- avant la série, tout le monde après.
 reset role;

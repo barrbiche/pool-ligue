@@ -4,34 +4,19 @@
 // plusieurs pools : on ne va chercher son boxscore qu'une seule fois.
 import {
   bonusPronostic,
+  butsSpeciaux,
   calculerPointage,
-  envoyerPush,
-  fetchJson,
-  json,
+  dateMontreal,
   libelleMatch,
   matchTermine,
   statsDuBoxscore,
-  supabaseAdmin,
   urls,
 } from './_commun.js'
 
-export const config = { schedule: '*/15 * * * *' }
+// Appelé par le cron « orchestre » (plus de planification à part).
 
 const MATCHS_LNH_PAR_PASSAGE = 12
 
-export async function handler() {
-  try {
-    const supabase = supabaseAdmin()
-    const resultat = await calculerPoints({
-      supabase,
-      lire: fetchJson,
-      notifier: (userId, message) => envoyerPush(supabase, userId, message),
-    })
-    return json(200, resultat)
-  } catch (err) {
-    return json(500, { error: err.message })
-  }
-}
 
 export async function calculerPoints({ supabase, lire, notifier, poolId = null, maintenant = new Date() }) {
   // Seulement les matchs déjà commencés : un match futur ne peut pas être fini.
@@ -54,6 +39,7 @@ export async function calculerPoints({ supabase, lire, notifier, poolId = null, 
   }
 
   const bilan = { matchsTermines: [], annules: [], erreurs: [] }
+  const scoresParDate = new Map() // une page des scores par date, pour les buts en AN/DN
   for (const [gameId, matchsDuPool] of [...parGame.entries()].slice(0, MATCHS_LNH_PAR_PASSAGE)) {
     try {
       const boxscore = await lire(urls.boxscore(gameId))
@@ -76,8 +62,11 @@ export async function calculerPoints({ supabase, lire, notifier, poolId = null, 
       if (!matchTermine(boxscore.gameState)) continue
 
       const stats = statsDuBoxscore(boxscore)
+      const date = dateMontreal(matchsDuPool[0].date_match)
+      if (!scoresParDate.has(date)) scoresParDate.set(date, await lire(urls.scoreDuJour(date)).catch(() => null))
+      const speciaux = butsSpeciaux(scoresParDate.get(date), gameId)
       for (const m of matchsDuPool) {
-        await terminerMatch(supabase, m, boxscore, stats, notifier)
+        await terminerMatch(supabase, m, boxscore, stats, notifier, speciaux)
         bilan.matchsTermines.push(m.id)
       }
     } catch (err) {
@@ -87,7 +76,7 @@ export async function calculerPoints({ supabase, lire, notifier, poolId = null, 
   return bilan
 }
 
-async function terminerMatch(supabase, match, boxscore, stats, notifier) {
+async function terminerMatch(supabase, match, boxscore, stats, notifier, speciaux = new Map()) {
   const { data: choix, error } = await supabase
     .from('pl_choix')
     .select('user_id, joueur_nhl_id, joueur_nom')
@@ -123,6 +112,8 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
       points: (pointage.points + bonus) * (avecJoker.has(c.user_id) ? 2 : 1),
       bonus,
       joker: avecJoker.has(c.user_id),
+      buts_an: speciaux.get(Number(c.joueur_nhl_id))?.an || 0,
+      buts_dn: speciaux.get(Number(c.joueur_nhl_id))?.dn || 0,
     }
   })
   if (lignes.length) {
@@ -130,7 +121,7 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier) {
     let aEnvoyer = lignes
     let { error: e } = await supabase.from('pl_resultats').upsert(aEnvoyer, { onConflict: 'match_id,user_id' })
     let col
-    while (e && (col = ['joker', 'bonus'].find((c) => c in aEnvoyer[0] && new RegExp(c, 'i').test(e.message || '')))) {
+    while (e && (col = ['buts_an', 'buts_dn', 'joker', 'bonus'].find((c) => c in aEnvoyer[0] && new RegExp(c, 'i').test(e.message || '')))) {
       aEnvoyer = aEnvoyer.map(({ [col]: _, ...l }) => l)
       ;({ error: e } = await supabase.from('pl_resultats').upsert(aEnvoyer, { onConflict: 'match_id,user_id' }))
     }

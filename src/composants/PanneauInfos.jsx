@@ -14,7 +14,7 @@ import StatutPool from './StatutPool'
 export default function PanneauInfos({ moi, page }) {
   return (
     <aside className="panneau-infos" aria-label="En un coup d’œil">
-      {page !== 'pools' && <TesPoolsMini moi={moi} />}
+      {moi && page !== 'pools' && <TesPoolsMini moi={moi} />}
       <DerniersButs />
       <MeneursMini />
     </aside>

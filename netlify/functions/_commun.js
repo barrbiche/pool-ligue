@@ -40,6 +40,8 @@ export async function fetchJson(url, delaiMs = 6000, essais = 2) {
 export const urls = {
   calendrier: (equipe, saison) => `${API}/club-schedule-season/${equipe}/${saison}`,
   boxscore: (gameId) => `${API}/gamecenter/${gameId}/boxscore`,
+  scoreDuJour: (date) => `${API}/score/${date}`,
+  landing: (gameId) => `${API}/gamecenter/${gameId}/landing`,
   alignement: (equipe) => `${API}/roster/${equipe}/current`,
   statsEquipe: (equipe) => `${API}/club-stats/${equipe}/now`,
   classement: () => `${API}/standings/now`,
@@ -363,7 +365,7 @@ export function json(statusCode, corps, entetes = {}) {
 export const SANS_CACHE = { 'Cache-Control': 'no-store' }
 export const CACHE_15_MIN = {
   'Cache-Control': 'public, max-age=60',
-  'Netlify-CDN-Cache-Control': 'public, s-maxage=900, stale-while-revalidate=3600',
+  'Netlify-CDN-Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600', // 30 min
 }
 
 export async function utilisateurConnecte(supabase, event) {
@@ -384,3 +386,23 @@ export function lireCorps(event) {
 }
 
 export const libelleMatch = (m) => `${m.equipe_vis} @ ${m.equipe_dom}`
+
+// Date d'un match à l'heure de Montréal (AAAA-MM-JJ), comme l'API de la LNH.
+export function dateMontreal(iso) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(iso))
+}
+
+// Buts en avantage (pp) et en désavantage numérique (sh) de chaque joueur
+// pour un match, à partir de la page des scores du jour : Map(id → { an, dn }).
+export function butsSpeciaux(scoreJour, gameId) {
+  const speciaux = new Map()
+  const match = (scoreJour?.games || []).find((g) => Number(g.id) === Number(gameId))
+  for (const b of match?.goals || []) {
+    if (b.strength !== 'pp' && b.strength !== 'sh') continue
+    const s = speciaux.get(Number(b.playerId)) || { an: 0, dn: 0 }
+    if (b.strength === 'pp') s.an += 1
+    else s.dn += 1
+    speciaux.set(Number(b.playerId), s)
+  }
+  return speciaux
+}

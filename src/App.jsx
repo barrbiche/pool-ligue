@@ -5,6 +5,8 @@ import { NOM_SITE } from './lib/marque'
 import { FournisseurEffets } from './composants/Effets'
 import Accueil from './composants/Accueil'
 import PagePublique from './composants/PagePublique'
+import PageProvince from './composants/PageProvince'
+import Confidentialite from './composants/Confidentialite'
 import { NouveauMotDePasse } from './composants/Connexion'
 import MesPools from './composants/MesPools'
 import CreerPool from './composants/CreerPool'
@@ -25,6 +27,18 @@ function lireInvitation() {
   } catch {
     return null
   }
+}
+
+// Les pages que tout le monde peut voir, connecté ou non.
+const PAGES_OUVERTES = ['scores', 'joueurs', 'classement', 'joueur', 'province', 'confidentialite']
+
+function pageOuverte(route, moi) {
+  if (route.page === 'joueurs') return <Joueurs />
+  if (route.page === 'scores') return <Scores />
+  if (route.page === 'classement') return <Classement />
+  if (route.page === 'joueur') return <PageJoueur key={route.id} id={route.id} />
+  if (route.page === 'province') return <PageProvince moi={moi} />
+  return <Confidentialite />
 }
 
 export default function App() {
@@ -98,26 +112,27 @@ export default function App() {
     contenu = <Chargement />
   } else if (recuperation) {
     contenu = <NouveauMotDePasse onFini={() => setRecuperation(false)} />
+  } else if (!session && PAGES_OUVERTES.includes(route.page)) {
+    // Scores, joueurs, classement, province : ouverts à tous, sans compte
+    contenu = (
+      <Coquille page={route.page} moi={null}>
+        {pageOuverte(route, null)}
+      </Coquille>
+    )
   } else if (!session) {
     contenu = <Accueil invitation={route.page === 'rejoindre' ? route.code : null} />
   } else if (!profil) {
     contenu = <ChoisirPseudo userId={userId} onFini={setProfil} />
   } else {
     let page
-    if (route.page === 'pool') {
+    if (PAGES_OUVERTES.includes(route.page)) {
+      page = pageOuverte(route, userId)
+    } else if (route.page === 'pool') {
       page = <Pool key={route.id} poolId={route.id} session={session} profil={profil} />
     } else if (route.page === 'creer') {
       page = <CreerPool />
-    } else if (route.page === 'joueurs') {
-      page = <Joueurs />
     } else if (route.page === 'pools') {
       page = <MesPools profil={profil} moi={userId} />
-    } else if (route.page === 'scores') {
-      page = <Scores />
-    } else if (route.page === 'classement') {
-      page = <Classement />
-    } else if (route.page === 'joueur') {
-      page = <PageJoueur key={route.id} id={route.id} />
     } else if (route.page === 'rejoindre') {
       page = (
         <Rejoindre

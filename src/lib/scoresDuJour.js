@@ -33,7 +33,7 @@ function planifier() {
   clearTimeout(minuterie)
   if (utilisateurs === 0) return
   const direct = etat.donnees?.matchs.some(estEnDirect)
-  minuterie = setTimeout(lire, direct ? 30e3 : 5 * 60e3)
+  minuterie = setTimeout(lire, direct ? 60e3 : 10 * 60e3)
 }
 
 const abonner = (f) => {

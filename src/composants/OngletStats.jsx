@@ -142,6 +142,12 @@ export default function OngletStats({ donnees, moi, voirMembre }) {
                 <th scope="col" title="Passes">
                   A
                 </th>
+                <th scope="col" title="Buts en avantage numérique">
+                  AN
+                </th>
+                <th scope="col" title="Buts en désavantage numérique">
+                  DN
+                </th>
                 <th scope="col" title="Tours du chapeau">
                   TC
                 </th>
@@ -166,6 +172,8 @@ export default function OngletStats({ donnees, moi, voirMembre }) {
                   <td>{m.matchs}</td>
                   <td>{m.buts}</td>
                   <td>{m.passes}</td>
+                  <td>{m.butsAn}</td>
+                  <td>{m.butsDn}</td>
                   <td>{m.chapeaux}</td>
                   <td>{m.faits ? `${m.exacts}/${m.faits}` : '–'}</td>
                   <td>{decimal.format(m.moyenne)}</td>

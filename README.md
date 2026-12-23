@@ -24,6 +24,13 @@ se calculent tout seuls après le match.
 - Résumé de la semaine : notification le lundi matin (`resume-semaine`).
 - Page publique : lien `/p/xxxxxxxxxx` activé par le créateur (pseudos et
   points seulement, jamais le code d'invitation).
+- **Pool de la province** (`/province`) : grand pool public, un joueur par soir
+  parmi tous les matchs, classement de la semaine et de la saison.
+- Buts en avantage (AN) et en désavantage numérique (DN) : stats, trophées, badges.
+- Pages ouvertes sans compte : Scores, Joueurs, Classement, fiches, Province,
+  Confidentialité. Connexion avec Google (à activer dans Supabase).
+- Un seul cron (`orchestre`, aux 15 min) qui s'arrête tout de suite quand aucun
+  match n'est proche. Caches : stats 30 min, direct 1 min.
 - Onglet **Stats** de chaque pool : trophées (buts, passes, pointages devinés,
   séries...), joueurs fétiches, joueurs les plus choisis, feuille de stats.
 - Rotation : celui qui choisit en premier passe dernier au match suivant
@@ -56,7 +63,8 @@ familial n'est touché. Le script peut être relancé sans danger.
 Base créée avant le pointage deviné : roule aussi `supabase/ajout-pointage-devine.sql`
 (une fois, relançable). Sans lui, le site marche, mais sans pointage deviné.
 Même chose pour `supabase/ajout-vestiaire-bracket.sql` (trash talk et bracket)
-et `supabase/ajout-joker-temple-public.sql` (joker, temple, page publique).
+et `supabase/ajout-joker-temple-public.sql` (joker, temple, page publique),
+puis `supabase/ajout-province-an.sql` (pool de la province, buts AN/DN).
 
 Dans Supabase > Authentication > URL Configuration, ajoute l'adresse du nouveau
 site dans **Redirect URLs** (ex. `https://pool-ligue.netlify.app/**`), sinon les

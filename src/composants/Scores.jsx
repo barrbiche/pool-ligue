@@ -38,13 +38,13 @@ export default function Scores() {
     let actif = true
     let minuterie = null
     const lire = () =>
-      lireFonction(chemin, 15e3)
+      lireFonction(chemin, 50e3)
         .then((d) => {
           if (!actif) return
           setEtat({ cle: chemin, donnees: d, erreur: '' })
           // En direct : on relit toutes les 30 secondes
           clearTimeout(minuterie)
-          if (d.matchs.some(estEnDirect)) minuterie = setTimeout(lire, 30e3)
+          if (d.matchs.some(estEnDirect)) minuterie = setTimeout(lire, 60e3)
         })
         .catch((e) => actif && setEtat({ cle: chemin, donnees: null, erreur: e.message }))
     lire()

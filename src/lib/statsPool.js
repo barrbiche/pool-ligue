@@ -51,6 +51,8 @@ export function statsPool({ membres, matchs, resultats, pronostics = [] }) {
       passes: 0,
       chapeaux: 0,
       jokers: 0,
+      butsAn: 0,
+      butsDn: 0,
       points: 0,
       exacts: 0,
       zeros: 0,
@@ -80,6 +82,8 @@ export function statsPool({ membres, matchs, resultats, pronostics = [] }) {
       s.passes += r.passes
       s.chapeaux += r.tour_chapeau ? 1 : 0
       s.jokers += r.joker ? 1 : 0
+      s.butsAn += r.buts_an || 0
+      s.butsDn += r.buts_dn || 0
       s.points += r.points
       if (pointsJoueur === 0) s.zeros += 1
       zeros = pointsJoueur === 0 ? zeros + 1 : 0
@@ -146,6 +150,12 @@ function calculerTrophees(parMembre) {
     return seul(r) ? `${pct}\u00a0% de réussite (${r.gagnants[0].exacts} sur ${r.gagnants[0].faits})` : `${pct}\u00a0% de réussite`
   })
 
+  ajouter('avantage', '⚡', 'Spécialiste de l’avantage', meilleurs(parMembre, (m) => m.butsAn), (r) =>
+    pluriel(r.max, 'but en avantage', 'buts en avantage')
+  )
+  ajouter('desavantage', '🛡️', 'Tueur de punitions', meilleurs(parMembre, (m) => m.butsDn), (r) =>
+    pluriel(r.max, 'but en désavantage', 'buts en désavantage')
+  )
   ajouter('chapeau', '🎩', 'Roi du chapeau', meilleurs(parMembre, (m) => m.chapeaux), (r) =>
     pluriel(r.max, 'tour du chapeau', 'tours du chapeau')
   )

@@ -15,16 +15,8 @@ import {
 } from './_commun.js'
 import { ABBREVS } from './_equipes.js'
 
-export const config = { schedule: '7 */3 * * *' } // aux 3 heures
+// Appelé par le cron « orchestre » (plus de planification à part).
 
-export async function handler() {
-  try {
-    const resultat = await synchroniserMatchs({ supabase: supabaseAdmin(), lire: fetchJson })
-    return json(200, resultat)
-  } catch (err) {
-    return json(500, { error: err.message })
-  }
-}
 
 export async function synchroniserMatchs({ supabase, lire, poolId = null, complet = true, maintenant = new Date() }) {
   let requete = supabase

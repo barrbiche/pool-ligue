@@ -3,15 +3,8 @@
 // libre), sinon le meilleur pointeur encore libre. Le suivant garde son délai.
 import { fetchJson, heureLimite, json, parLots, pasMinutes, supabaseAdmin, urls } from './_commun.js'
 
-export const config = { schedule: '*/15 * * * *' }
+// Appelé par le cron « orchestre » (plus de planification à part).
 
-export async function handler() {
-  try {
-    return json(200, await assignerChoix({ supabase: supabaseAdmin(), lire: fetchJson }))
-  } catch (err) {
-    return json(500, { error: err.message })
-  }
-}
 
 // Patineurs de l'alignement actuel d'une équipe, du meilleur pointeur au pire.
 export function candidatsEquipe(abbrev, alignement, statsSaison) {

@@ -90,6 +90,8 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
           ['Passes', s.passes],
           ['Moyenne', decimal.format(s.moyenne)],
           ['Tours du chapeau', s.chapeaux],
+          ['Buts en avantage', s.butsAn],
+          ['Buts en désavantage', s.butsDn],
           ['Pointages exacts', s.faits ? `${s.exacts}/${s.faits}` : '–'],
           ['Matchs gagnés', s.victoires],
           ['Meilleure série', s.serie],

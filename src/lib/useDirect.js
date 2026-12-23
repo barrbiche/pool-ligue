@@ -16,12 +16,12 @@ export function useMatchEnDirect(match, actif) {
     let vivant = true
     let minuterie = null
     const lire = () =>
-      lireFonction(`scores?date=${dateToronto(date)}`, 15e3)
+      lireFonction(`scores?date=${dateToronto(date)}`, 50e3)
         .then((d) => {
           if (!vivant) return
           const g = d.matchs.find((x) => Number(x.id) === Number(gameId)) || null
           setJeu(g)
-          if (g && estEnDirect(g)) minuterie = setTimeout(lire, 30e3)
+          if (g && estEnDirect(g)) minuterie = setTimeout(lire, 60e3)
         })
         .catch(() => {})
     lire()

@@ -101,3 +101,12 @@ test('badges : gagnés et progression', async () => {
   assert.equal(bob.find((x) => x.cle === 'gros-soir').gagne, true) // 9 pts en un match
   assert.equal(bob.find((x) => x.cle === 'roi').gagne, true)
 })
+
+test('buts en avantage et en désavantage numérique : totaux et trophées', () => {
+  const avecSpeciaux = resultats.map((r) => (r.match_id === 2 && r.user_id === 'b' ? { ...r, buts_an: 2, buts_dn: 1 } : r))
+  const s = statsPool({ membres, matchs, resultats: avecSpeciaux, pronostics })
+  assert.deepEqual([s.parMembre[1].butsAn, s.parMembre[1].butsDn], [2, 1])
+  const t = Object.fromEntries(s.trophees.map((x) => [x.cle, x]))
+  assert.equal(t.avantage.gagnants[0].pseudo, 'Bob')
+  assert.equal(t.desavantage.detail, '1\u00a0but en désavantage')
+})

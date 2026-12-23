@@ -25,6 +25,16 @@ const TITRES = {
 }
 
 export default function Connexion({ modeInitial = 'connexion', invitation, onRetour }) {
+  // Connexion avec Google : Supabase ramène ici après (le code d'invitation
+  // reste en mémoire dans le navigateur, l'app le reprend au retour).
+  async function connexionGoogle() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/` },
+    })
+    if (error) setErreur(error.message)
+  }
+
   const [mode, setMode] = useState(modeInitial)
   const [pseudo, setPseudo] = useState('')
   const [courriel, setCourriel] = useState('')
@@ -80,6 +90,16 @@ export default function Connexion({ modeInitial = 'connexion', invitation, onRet
         <h1>{TITRES[mode]}</h1>
         {invitation && mode !== 'oubli' && (
           <p className="note">Après, tu vas pouvoir rejoindre le pool qui t’a invité.</p>
+        )}
+        {mode !== 'oubli' && (
+          <>
+            <button type="button" className="bouton-google" onClick={connexionGoogle}>
+              Continuer avec Google
+            </button>
+            <p className="separateur-ou">
+              <span>ou avec ton courriel</span>
+            </p>
+          </>
         )}
 
         {mode === 'inscription' && (

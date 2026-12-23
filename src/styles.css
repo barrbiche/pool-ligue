@@ -7168,3 +7168,230 @@ button.banniere {
   margin: 0 0 0.6rem;
   color: var(--encre-2);
 }
+
+/* ==========================================================================
+   Connexion Google, liens publics, confidentialité
+   ========================================================================== */
+
+.bouton-google {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: var(--rayon);
+  border: 1px solid #dadce0;
+  background: #fff;
+  color: #1f1f1f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bouton-google:hover {
+  background: #f2f4f7;
+}
+
+.separateur-ou {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.2rem 0;
+  font-size: 0.8rem;
+  color: var(--encre-2);
+}
+
+.separateur-ou::before,
+.separateur-ou::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--bordure);
+}
+
+.accueil-liens {
+  display: none;
+  gap: 1.1rem;
+  margin-left: auto;
+  margin-right: 1rem;
+}
+
+.accueil-liens a {
+  color: var(--encre-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.accueil-liens a:hover {
+  color: var(--encre);
+}
+
+@media (min-width: 720px) {
+  .accueil-liens {
+    display: flex;
+  }
+}
+
+.lien-discret {
+  font-size: 0.78rem;
+  color: var(--encre-2);
+}
+
+.nav-liens a span {
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .nav-liens a {
+    font-size: 0.68rem;
+  }
+}
+
+.texte-long {
+  max-width: 42rem;
+  line-height: 1.6;
+}
+
+.texte-long h2 {
+  margin-top: 1.6rem;
+}
+
+.texte-long ul {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* ==========================================================================
+   Pool de la province
+   ========================================================================== */
+
+.province-heros {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.province-heros .titre-page {
+  margin: 0;
+  font-size: clamp(2.4rem, 9vw, 3.6rem);
+  background: linear-gradient(180deg, #fff, #b9d3ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.province-regle {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--encre-2);
+}
+
+.province-regle b {
+  color: var(--encre);
+}
+
+.province-gagnant {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 14px;
+  background: linear-gradient(100deg, rgba(232, 182, 44, 0.22), transparent 70%), var(--surface);
+  border: 1px solid color-mix(in srgb, var(--or) 45%, var(--bordure));
+}
+
+.province-gagnant > span:last-child {
+  display: grid;
+  line-height: 1.2;
+}
+
+.province-gagnant b {
+  font-family: var(--f-titre);
+  font-size: 1.35rem;
+}
+
+.province-gagnant-icone {
+  font-size: 1.8rem;
+}
+
+.province-invite {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.province-invite p {
+  margin: 0;
+  color: var(--encre-2);
+}
+
+.mon-joueur-province {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.mon-joueur-province > div {
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.mon-joueur-nom {
+  font-family: var(--f-titre);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.mon-joueur-points {
+  color: var(--encre-2);
+  white-space: nowrap;
+}
+
+.mon-joueur-points b {
+  font-family: var(--f-led);
+  font-size: 2.2rem;
+  color: var(--led);
+  text-shadow: 0 0 10px rgba(255, 77, 94, 0.5);
+}
+
+.province-matchs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.6rem;
+  scrollbar-width: thin;
+}
+
+.province-matchs button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--bordure);
+  background: var(--surface);
+  color: var(--encre);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.province-matchs button.actif {
+  border-color: var(--bleu);
+  background: color-mix(in srgb, var(--bleu) 16%, var(--surface));
+}
+
+.province-joueurs {
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+.province-classement li {
+  grid-template-columns: 2rem 1fr auto;
+}
+
+.province-classement .etiquette {
+  margin-left: 0.4rem;
+}

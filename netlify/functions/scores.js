@@ -64,7 +64,7 @@ export async function handler(event) {
     const resultat = normaliserScores(data)
     const enCours = resultat.matchs.some((m) => ['LIVE', 'CRIT', 'PRE'].includes(m.etat))
     const toutFini = resultat.matchs.length > 0 && resultat.matchs.every((m) => ['FINAL', 'OFF'].includes(m.etat))
-    const secondes = enCours ? 20 : toutFini ? 3600 : 300
+    const secondes = enCours ? 60 : toutFini ? 3600 : 600 // direct : 1 appel par minute au plus
     return json(200, resultat, {
       'Cache-Control': `public, max-age=${Math.min(secondes, 60)}`,
       'Netlify-CDN-Cache-Control': `public, s-maxage=${secondes}`,

@@ -111,7 +111,7 @@ export default function Pool({ poolId, session, profil }) {
         chargerRef.current()
       )
       .subscribe()
-    const minuterie = setInterval(() => document.visibilityState === 'visible' && chargerRef.current(), 90e3)
+    const minuterie = setInterval(() => document.visibilityState === 'visible' && chargerRef.current(), 180e3)
     const auRetour = () => document.visibilityState === 'visible' && chargerRef.current()
     document.addEventListener('visibilitychange', auRetour)
     return () => {

@@ -100,7 +100,9 @@ test('calcul des points : un boxscore pour deux pools, notifications une seule f
   }
   const supabase = fauxSupabase(tables)
   let appels = 0
-  const lire = async () => {
+  const lire = async (url) => {
+    // La page des scores du jour sert aux buts en AN/DN : Suzuki en a 1 de chaque
+    if (url.includes('/score/')) return { games: [{ id: 99, goals: [{ playerId: 10, strength: 'pp' }, { playerId: 10, strength: 'sh' }, { playerId: 10, strength: 'ev' }] }] }
     appels++
     return {
       gameState: 'OFF',
@@ -114,8 +116,10 @@ test('calcul des points : un boxscore pour deux pools, notifications une seule f
   }
   const notifs = []
   const bilan = await calculerPoints({ supabase, lire, notifier: async (u, m) => notifs.push([u, m]), maintenant: MAINTENANT })
-  assert.equal(appels, 1)
+  assert.equal(appels, 1) // un seul boxscore pour les deux pools
   assert.deepEqual(bilan.matchsTermines.sort(), [1, 2])
+  const suzuki = tables.pl_resultats.find((r) => r.joueur_nhl_id === 10)
+  assert.deepEqual([suzuki.buts_an, suzuki.buts_dn], [1, 1])
   const r1 = tables.pl_resultats.find((r) => r.user_id === 'u1')
   assert.equal(r1.points, 2 * 3 + 1 + 3)
   assert.equal(r1.tour_chapeau, true)

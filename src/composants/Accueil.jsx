@@ -32,6 +32,24 @@ export default function Accueil({ invitation }) {
     <div className="accueil">
       <header className="accueil-entete">
         <span className="marque">{NOM_SITE}</span>
+        <nav className="accueil-liens" aria-label="Pages ouvertes à tous">
+          {[
+            ['/province', 'Pool de la province'],
+            ['/scores', 'Scores'],
+            ['/joueurs', 'Stats'],
+          ].map(([chemin, libelle]) => (
+            <a
+              key={chemin}
+              href={chemin}
+              onClick={(e) => {
+                e.preventDefault()
+                naviguer(chemin)
+              }}
+            >
+              {libelle}
+            </a>
+          ))}
+        </nav>
         <button type="button" className="bouton-fantome" onClick={() => setConnexion('connexion')}>
           Se connecter
         </button>
@@ -146,6 +164,17 @@ export default function Accueil({ invitation }) {
           Créer mon pool
         </button>
         <p>{NOM_SITE} est un projet indépendant, sans lien avec la Ligue nationale de hockey. Logos et photos : LNH.</p>
+        <p>
+          <a
+            href="/confidentialite"
+            onClick={(e) => {
+              e.preventDefault()
+              naviguer('/confidentialite')
+            }}
+          >
+            Politique de confidentialité
+          </a>
+        </p>
       </footer>
     </div>
   )

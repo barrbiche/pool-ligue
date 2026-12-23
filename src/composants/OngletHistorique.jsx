@@ -79,6 +79,8 @@ export default function OngletHistorique({ donnees, moi }) {
                         <span className="details-stats">
                           <span className="discret">
                             {l.buts} B, {l.passes} A{l.tour_chapeau ? ', tour du chapeau' : ''}
+                          {l.buts_an > 0 && `, ${l.buts_an} en AN`}
+                          {l.buts_dn > 0 && `, ${l.buts_dn} en DN`}
                           {l.joker && <span className="badge-joker">x2</span>}
                           </span>
                           {p && (

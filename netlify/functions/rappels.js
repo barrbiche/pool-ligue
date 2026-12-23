@@ -10,7 +10,7 @@ import {
   supabaseAdmin,
 } from './_commun.js'
 
-export const config = { schedule: '*/15 * * * *' }
+// Appelé par le cron « orchestre » (plus de planification à part).
 
 const FORMAT_HEURE = new Intl.DateTimeFormat('fr-CA', {
   hour: 'numeric',
@@ -18,14 +18,6 @@ const FORMAT_HEURE = new Intl.DateTimeFormat('fr-CA', {
   timeZone: 'America/Toronto',
 })
 
-export async function handler() {
-  try {
-    const supabase = supabaseAdmin()
-    return json(200, await envoyerRappels({ supabase, notifier: (u, m) => envoyerPush(supabase, u, m) }))
-  } catch (err) {
-    return json(500, { error: err.message })
-  }
-}
 
 export function messageTour(match, position) {
   const limite = heureLimite(match.date_match, position, match.ordre_choix.length)

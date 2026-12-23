@@ -13,6 +13,7 @@ const COLONNES = [
   { id: 'pts', court: 'PTS', titre: 'Points', cell: true },
   { id: 'pm', court: '+/-', titre: 'Plus-moins', cell: false, format: plusMoins },
   { id: 'ppb', court: 'BAN', titre: 'Buts en avantage numérique', cell: false },
+  { id: 'bdn', court: 'BDN', titre: 'Buts en désavantage numérique', cell: false },
   { id: 'tirs', court: 'T', titre: 'Tirs', cell: false },
   { id: 'pct_tir', court: '%T', titre: 'Pourcentage de tirs', cell: false, format: pourcentage },
   { id: 'tg', court: 'TG', titre: 'Temps de glace moyen', cell: false, format: minutes },

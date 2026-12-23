@@ -22,7 +22,7 @@ export function fusionnerStatsEquipes(parEquipe) {
         photo: s.headshot || null,
         equipe: abbrev,
         mjEquipe: 0,
-        mj: 0, b: 0, a: 0, pts: 0, pm: 0, pun: 0, ppb: 0, bg: 0, tirs: 0, tgTotal: 0,
+        mj: 0, b: 0, a: 0, pts: 0, pm: 0, pun: 0, ppb: 0, bdn: 0, bg: 0, tirs: 0, tgTotal: 0,
       }
       j.mj += mj
       j.b += s.goals || 0
@@ -31,6 +31,7 @@ export function fusionnerStatsEquipes(parEquipe) {
       j.pm += s.plusMinus || 0
       j.pun += s.penaltyMinutes || 0
       j.ppb += s.powerPlayGoals || 0
+      j.bdn += s.shorthandedGoals || 0
       j.bg += s.gameWinningGoals || 0
       j.tirs += s.shots || 0
       j.tgTotal += (s.avgTimeOnIcePerGame || 0) * mj
