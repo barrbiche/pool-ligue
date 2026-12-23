@@ -732,6 +732,15 @@ select:focus {
   max-width: 46ch;
 }
 
+.accueil-province {
+  margin-top: 1.4rem;
+}
+
+.accueil-province a {
+  color: var(--bleu);
+  font-weight: 600;
+}
+
 .pointage-led {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -794,7 +803,7 @@ select:focus {
     grid-template-columns: 1fr 1fr;
   }
   .etapes {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
   .heros-actions {
     grid-template-columns: auto auto;
