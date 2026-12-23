@@ -23,11 +23,11 @@ const SECTIONS = [
 
 // Pages qui ont le panneau d'infos (à droite sur grand écran). Sur cellulaire,
 // il s'affiche sous la page seulement là où il ne l'allonge pas trop.
-const AVEC_PANNEAU = ['pools', 'scores', 'joueurs', 'classement', 'joueur', 'province']
+const AVEC_PANNEAU = ['scores', 'joueurs', 'classement', 'joueur', 'province']
 // Sans compte : seulement les pages ouvertes, plus un lien pour se connecter
 const SECTIONS_VISITEUR = ['province', 'scores', 'joueurs', 'classement']
 const CONNEXION = { id: 'connexion', libelle: 'Connexion', chemin: '/', pages: [], icone: 'M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5' }
-const PANNEAU_EN_BAS = ['pools', 'scores', 'classement']
+const PANNEAU_EN_BAS = ['scores', 'classement']
 // Sur cellulaire (connecté), le menu du bas garde 4 pages + Menu, qui ouvre
 // le menu complet; ces pages-là y sont.
 const SEULEMENT_ORDI = ['joueurs', 'classement']

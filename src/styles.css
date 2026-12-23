@@ -5455,11 +5455,7 @@ button.carte-match,
    ========================================================================== */
 
 .mes-pools-entete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
+  display: grid;
   margin-bottom: 1rem;
 }
 
@@ -5519,7 +5515,7 @@ button.carte-match,
 }
 
 .carte-pool-squelette {
-  height: 250px;
+  height: 180px;
 }
 
 .carte-pool {
@@ -5530,7 +5526,6 @@ button.carte-match,
   align-content: start;
   gap: 0.85rem;
   width: 100%;
-  min-height: 250px;
   text-align: left;
   color: inherit;
   font: inherit;
@@ -5602,27 +5597,16 @@ button.carte-pool:hover {
 
 .carte-pool-rang {
   display: flex;
-  align-items: center;
-  gap: 0.7rem;
+  align-items: baseline;
+  gap: 0.5rem;
 }
 
-.carte-pool-rang .led {
-  font-size: 2.3rem;
-}
-
-.carte-pool-rang .led-texte {
-  color: var(--or);
-  text-shadow: 0 0 12px rgba(255, 196, 61, 0.45);
-}
-
-.carte-pool-rang-texte {
-  display: grid;
-  line-height: 1.25;
-}
-
-.carte-pool-rang-texte b {
+.carte-pool-rang b {
   font-family: var(--f-titre);
-  font-size: 1.3rem;
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--or);
 }
 
 .carte-pool-milieu {
@@ -5670,26 +5654,47 @@ button.carte-pool:hover {
   font-size: 0.9rem;
 }
 
-/* La tuile « nouveau pool », avec sa rondelle */
+/* Créer ou rejoindre un pool */
 .nouveau-pool {
-  justify-items: start;
-  border-style: dashed;
-  border-color: var(--bordure);
-  background:
-    radial-gradient(80% 70% at 100% 0%, rgba(106, 166, 255, 0.12), transparent 65%),
-    linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 70%, transparent), color-mix(in srgb, var(--surface) 70%, transparent));
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+  padding: 1.1rem;
+  border-radius: 16px;
+  border: 1px dashed var(--bordure);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
 .nouveau-pool h2 {
   margin: 0;
 }
 
-.nouveau-pool p {
-  margin: 0;
+.nouveau-pool-actions {
+  display: grid;
+  gap: 0.6rem;
 }
 
 .nouveau-pool .saisie-code {
   width: 100%;
+}
+
+@media (min-width: 760px) {
+  .nouveau-pool-actions {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.pools-termines {
+  margin-top: 1.6rem;
+}
+
+.pools-termines h2 {
+  margin: 0 0 0.6rem;
+}
+
+.mes-pools-entete + .a-ton-tour {
+  margin-bottom: 0.9rem;
 }
 
 .rondelle {
