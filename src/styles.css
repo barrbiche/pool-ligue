@@ -7680,6 +7680,13 @@ button.banniere {
   border-color: var(--encre-2);
 }
 
+/* Sur cellulaire, le menu reste en bas de l'écran : pas de bouton en haut */
+@media (max-width: 899px) {
+  .ce-soir-salut .bouton-menu {
+    display: none;
+  }
+}
+
 .menu-complet {
   display: grid;
   gap: 1.1rem;

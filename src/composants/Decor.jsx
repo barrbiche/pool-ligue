@@ -148,10 +148,10 @@ export function Foule() {
 // ---------------------------------------------------------------------------
 const PANNEAUX = [
   { gros: NOM_SITE, petit: 'Le pool de ta gang' },
-  { gros: '2 pts', petit: 'par but' },
-  { gros: '1 pt', petit: 'par passe' },
-  { gros: '+3', petit: 'tour du chapeau' },
-  { gros: '+2', petit: 'pointage deviné' },
+  { gros: '1 joueur', petit: 'par match' },
+  { gros: 'Devine', petit: 'le pointage final' },
+  { gros: 'Chaque soir', petit: 'un nouveau choix' },
+  { gros: 'En direct', petit: 'tes points montent' },
   { gros: '20', petit: 'chums par pool' },
 ]
 
