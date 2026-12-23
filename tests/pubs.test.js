@@ -7,11 +7,13 @@ function stockageFactice() {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }
 }
 
-test('les pubs restent éteintes sans vrai code ca-pub', () => {
-  assert.equal(pubsActives(''), false)
-  assert.equal(pubsActives('ca-pub-'), false)
-  assert.equal(pubsActives('pub-1234567890123456'), false)
-  assert.equal(pubsActives('ca-pub-1234567890123456'), true)
+test('les pubs restent éteintes sans vrai code ca-pub ou sans bloc', () => {
+  const blocs = { bandeau: '111', panneau: '' }
+  assert.equal(pubsActives('', blocs), false)
+  assert.equal(pubsActives('ca-pub-', blocs), false)
+  assert.equal(pubsActives('pub-1234567890123456', blocs), false)
+  assert.equal(pubsActives('ca-pub-1234567890123456', blocs), true)
+  assert.equal(pubsActives('ca-pub-1234567890123456', { bandeau: '', panneau: '' }), false)
 })
 
 test('un emplacement sans bloc prend le bloc bandeau', () => {

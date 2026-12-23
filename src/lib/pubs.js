@@ -1,10 +1,10 @@
 // Publicités Google AdSense et consentement aux témoins (Loi 25 du Québec).
 //
-// Tant que ADSENSE_CLIENT est vide : aucune pub, aucun bandeau, aucun script
-// de Google. Pour allumer les pubs, mettre ici le code de l'éditeur
+// Tant que ADSENSE_CLIENT ou les blocs sont vides : aucune pub, aucun
+// bandeau, aucun script de Google. Pour allumer les pubs, mettre ici le code de l'éditeur
 // (« ca-pub-… », AdSense > Compte > Informations sur le compte), le même
 // code dans index.html (balise google-adsense-account) et public/ads.txt.
-export const ADSENSE_CLIENT = ''
+export const ADSENSE_CLIENT = 'ca-pub-8930239787504104'
 
 // Identifiants des blocs d'annonces (AdSense > Annonces > Par bloc
 // d'annonces). Un seul bloc « display » responsive peut servir partout.
@@ -20,8 +20,10 @@ export const PAGES_AVEC_PUB = ['scores', 'joueurs', 'classement', 'joueur', 'pro
 const CLE = 'pl-consentement-pubs'
 const EVENEMENT = 'pl-consentement'
 
-export function pubsActives(client = ADSENSE_CLIENT) {
-  return /^ca-pub-\d{10,20}$/.test(client || '')
+// Allumées seulement avec un vrai code d'éditeur ET au moins un bloc
+// d'annonces : sinon on ne demanderait pas le consentement pour rien.
+export function pubsActives(client = ADSENSE_CLIENT, blocs = BLOCS) {
+  return /^ca-pub-\d{10,20}$/.test(client || '') && Boolean(blocs.bandeau || blocs.panneau)
 }
 
 export function blocPour(emplacement, blocs = BLOCS) {
