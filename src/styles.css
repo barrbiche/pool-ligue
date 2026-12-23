@@ -7410,37 +7410,38 @@ button.banniere {
    Publicités et consentement aux témoins (Loi 25)
    ========================================================================== */
 
+/* Le bloc reste invisible (hauteur 0, sans étiquette) tant que Google n'a
+   pas rempli la pub : pas de trou vide avant l'approbation ou sans pub. */
 .pub {
   max-width: 970px;
-  margin: 1.6rem auto 0.4rem;
+  margin: 0 auto;
   padding: 0 1rem;
 }
 
+.pub:has(ins[data-ad-status='filled']) {
+  margin: 1.6rem auto 0.4rem;
+}
+
 .pub-etiquette {
-  display: block;
+  display: none;
   font-size: 0.72rem;
   color: var(--encre-2);
   margin-bottom: 0.25rem;
 }
 
-.pub ins.adsbygoogle {
-  min-height: 100px;
-  border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
+.pub:has(ins[data-ad-status='filled']) .pub-etiquette {
+  display: block;
 }
 
-.pub-panneau {
+.pub ins.adsbygoogle {
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+
+.pub-panneau,
+.pub-panneau:has(ins[data-ad-status='filled']) {
   margin: 0;
   padding: 0;
-}
-
-.pub-panneau ins.adsbygoogle {
-  min-height: 250px;
-}
-
-/* Google n'a pas trouvé de pub : on ne garde pas un trou vide */
-.pub:has(ins[data-ad-status='unfilled']) {
-  display: none;
 }
 
 .bandeau-consentement {
