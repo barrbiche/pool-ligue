@@ -591,13 +591,13 @@ select:focus {
 .accueil-entete-actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem;
 }
 
 .bouton-entete {
   background: var(--bleu-bouton);
   color: #fff;
-  border: none;
+  border: 2px solid var(--bleu-bouton);
   border-radius: var(--rayon);
   padding: 0.5rem 0.85rem;
   font-weight: 600;
@@ -609,8 +609,17 @@ select:focus {
   background: color-mix(in srgb, var(--bleu-bouton) 86%, #000);
 }
 
-.accueil-entete .marque,
-.accueil-entete-actions .bouton-fantome {
+.bouton-entete-contour {
+  background: transparent;
+  border-color: var(--encre);
+  color: var(--encre);
+}
+
+.bouton-entete-contour:hover {
+  background: var(--glace-2);
+}
+
+.accueil-entete .marque {
   white-space: nowrap;
 }
 
@@ -622,13 +631,9 @@ select:focus {
   .accueil-entete .marque {
     font-size: 1.3rem;
   }
-  .accueil-entete-actions .bouton-fantome {
-    padding: 0.45rem 0.4rem;
-    font-size: 0.9rem;
-  }
   .bouton-entete {
-    padding: 0.45rem 0.65rem;
-    font-size: 0.9rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.88rem;
   }
 }
 
