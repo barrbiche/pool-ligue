@@ -105,12 +105,12 @@ export default function Accueil({ invitation }) {
           <p>Chacun choisit le sien avant le match, à tour de rôle.</p>
         </div>
         <div>
-          <h2>2 pts par but, 1 par passe</h2>
-          <p>+3 pour un tour du chapeau, +2 si tu devines le pointage final.</p>
+          <h2>Invite ta gang</h2>
+          <p>Un lien à envoyer, rien à installer : ça marche sur le cell.</p>
         </div>
         <div>
           <h2>Ça bouge tous les soirs</h2>
-          <p>Les points montent en direct et le classement change après chaque match.</p>
+          <p>Tu suis ton joueur en direct, pis le classement change après chaque match.</p>
         </div>
       </section>
 
