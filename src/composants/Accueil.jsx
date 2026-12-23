@@ -32,9 +32,14 @@ export default function Accueil({ invitation }) {
     <div className="accueil">
       <header className="accueil-entete">
         <span className="marque">{NOM_SITE}</span>
-        <button type="button" className="bouton-fantome" onClick={() => setConnexion('connexion')}>
-          Se connecter
-        </button>
+        <div className="accueil-entete-actions">
+          <button type="button" className="bouton-fantome" onClick={() => setConnexion('connexion')}>
+            Se connecter
+          </button>
+          <button type="button" className="bouton-entete" onClick={() => setConnexion('inscription')}>
+            S’enregistrer
+          </button>
+        </div>
       </header>
 
       <section className="accueil-heros">
