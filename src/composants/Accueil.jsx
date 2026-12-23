@@ -66,10 +66,7 @@ export default function Accueil({ invitation }) {
           <h1 className="heros-titre">
             Ton pool de hockey, tous les soirs.
           </h1>
-          <p className="heros-texte">
-            Pas un pool que tu remplis en octobre pis que t’oublies. Avant chaque match de tes
-            équipes, chacun choisit son joueur à tour de rôle, pis les points montent en direct.
-          </p>
+          <p className="heros-texte">Avant chaque match, tu choisis un joueur. Ses buts et ses passes te donnent des points.</p>
           <div className="heros-actions">
             <button type="button" className="bouton-principal" onClick={() => setConnexion('inscription')}>
               Créer mon pool
@@ -102,34 +99,24 @@ export default function Accueil({ invitation }) {
         <DemoTableau />
       </section>
 
-      <section className="accueil-section">
-        <h2>Un pool qui bouge tous les jours</h2>
-        <ol className="etapes">
-          <li>
-            <h3>Crée ton pool</h3>
-            <p>
-              Choisis tes équipes. Plus t’en prends, plus il y a de matchs : avec 3 ou 4 équipes, t’as un choix à faire
-              presque tous les soirs.
-            </p>
-          </li>
-          <li>
-            <h3>Invite ta gang</h3>
-            <p>Tu envoies un lien. Pas d’application à installer : ça marche dans le navigateur du cellulaire.</p>
-          </li>
-          <li>
-            <h3>Choisis ton joueur</h3>
-            <p>
-              Avant chaque match, à ton tour, pis devine le pointage final pour des points en bonus. Celui qui choisit en
-              premier passe dernier au match suivant.
-            </p>
-          </li>
-          <li>
-            <h3>Suis le match en direct</h3>
-            <p>Tes points montent à chaque but, le classement bouge, pis tu niaises ta gang dans le vestiaire du pool.</p>
-          </li>
-        </ol>
-        <p className="note accueil-province">
-          Pas encore de pool? Le{' '}
+      <section className="accueil-bref" aria-label="En bref">
+        <div>
+          <h2>Un joueur par match</h2>
+          <p>Chacun choisit le sien avant le match, à tour de rôle.</p>
+        </div>
+        <div>
+          <h2>2 pts par but, 1 par passe</h2>
+          <p>+3 pour un tour du chapeau, +2 si tu devines le pointage final.</p>
+        </div>
+        <div>
+          <h2>Ça bouge tous les soirs</h2>
+          <p>Les points montent en direct et le classement change après chaque match.</p>
+        </div>
+      </section>
+
+      <footer className="accueil-pied">
+        <p className="accueil-province">
+          Pas de pool? Essaie le{' '}
           <a
             href="/province"
             onClick={(e) => {
@@ -139,55 +126,10 @@ export default function Accueil({ invitation }) {
           >
             pool de la province
           </a>{' '}
-          : chaque soir, un joueur parmi tous les matchs de la LNH, contre tout le Québec.
+          : un joueur par soir, contre tout le Québec.
         </p>
-      </section>
-
-      <section className="accueil-section">
-        <h2>Le pointage</h2>
-        <div className="pointage-led">
-          <div>
-            <span className="led-chiffre">2</span>
-            <span>points par but</span>
-          </div>
-          <div>
-            <span className="led-chiffre">1</span>
-            <span>point par passe</span>
-          </div>
-          <div>
-            <span className="led-chiffre">+3</span>
-            <span>pour un tour du chapeau</span>
-          </div>
-          <div>
-            <span className="led-chiffre">+2</span>
-            <span>pour le pointage final deviné</span>
-          </div>
-        </div>
-        <p className="note">
-          Tu oublies de choisir? On te donne ton joueur du match d’avant, ou le meilleur pointeur encore libre.
-        </p>
-      </section>
-
-      <section className="accueil-section deux-colonnes">
-        <div>
-          <h2>Saison régulière</h2>
-          <p>Le pool suit tes équipes du début à la fin de la saison. Tu peux le partir n’importe quand.</p>
-        </div>
-        <div>
-          <h2>Séries éliminatoires</h2>
-          <p>
-            Ton équipe se fait sortir? Le créateur du pool la remplace par une équipe encore en vie, et
-            le pool continue jusqu’à la coupe.
-          </p>
-        </div>
-      </section>
-
-      <footer className="accueil-pied">
-        <button type="button" className="bouton-principal" onClick={() => setConnexion('inscription')}>
-          Créer mon pool
-        </button>
-        <p>{NOM_SITE} est un site de partisans indépendant, sans lien avec la Ligue nationale de hockey ni ses équipes.</p>
         <p>
+          {NOM_SITE} est un site de partisans indépendant, sans lien avec la LNH ni ses équipes.{' '}
           <a
             href="/confidentialite"
             onClick={(e) => {
@@ -195,7 +137,7 @@ export default function Accueil({ invitation }) {
               naviguer('/confidentialite')
             }}
           >
-            Politique de confidentialité
+            Confidentialité
           </a>
         </p>
       </footer>

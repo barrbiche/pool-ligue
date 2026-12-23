@@ -732,13 +732,47 @@ select:focus {
   max-width: 46ch;
 }
 
-.accueil-province {
-  margin-top: 1.4rem;
+.accueil-bref {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  border-top: 1px solid var(--givre);
+  display: grid;
+  gap: 1.4rem;
 }
 
-.accueil-province a {
+.accueil-bref h2 {
+  font-size: clamp(1.6rem, 6vw, 2rem);
+  line-height: 1;
+}
+
+.accueil-bref p {
+  margin-top: 0.3rem;
+  color: var(--encre-2);
+  max-width: 34ch;
+}
+
+.accueil-pied a {
   color: var(--bleu);
   font-weight: 600;
+}
+
+.accueil-pied .accueil-province {
+  color: var(--encre);
+  font-size: 1rem;
+}
+
+/* Sur cellulaire, la page reste courte : pas de tableau de démo */
+@media (max-width: 859px) {
+  .accueil .demo {
+    display: none;
+  }
+}
+
+@media (min-width: 860px) {
+  .accueil-bref {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 .pointage-led {
