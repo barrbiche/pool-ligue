@@ -7,6 +7,7 @@ import CelebrationBut from './CelebrationBut'
 import FiletSecurite from './FiletSecurite'
 import PanneauInfos from './PanneauInfos'
 import { BandeauConsentement, Pub } from './Pub'
+import MenuComplet from './MenuComplet'
 import { PAGES_AVEC_PUB } from '../lib/pubs'
 import { Bandes, DecorArena, Foule } from './Decor'
 
@@ -27,6 +28,10 @@ const AVEC_PANNEAU = ['pools', 'scores', 'joueurs', 'classement', 'joueur', 'pro
 const SECTIONS_VISITEUR = ['province', 'scores', 'joueurs', 'classement']
 const CONNEXION = { id: 'connexion', libelle: 'Connexion', chemin: '/', pages: [], icone: 'M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5' }
 const PANNEAU_EN_BAS = ['pools', 'scores', 'classement']
+// Sur cellulaire (connecté), le menu du bas garde 4 pages + Menu, qui ouvre
+// le menu complet; ces pages-là y sont.
+const SEULEMENT_ORDI = ['joueurs', 'classement']
+const PAGES_DU_MENU = ['joueurs', 'joueur', 'classement', 'blesses', 'confidentialite']
 
 export default function Coquille({ page, moi, children }) {
   const panneau = AVEC_PANNEAU.includes(page)
@@ -38,11 +43,12 @@ export default function Coquille({ page, moi, children }) {
         <div className="nav-liens">
           {(moi ? SECTIONS : [...SECTIONS.filter((s) => SECTIONS_VISITEUR.includes(s.id)), CONNEXION]).map((s) => {
             const actif = s.pages.includes(page)
+            const classes = [actif ? 'actif' : '', moi && SEULEMENT_ORDI.includes(s.id) ? 'seulement-ordi' : ''].filter(Boolean).join(' ')
             return (
               <a
                 key={s.id}
                 href={s.chemin}
-                className={actif ? 'actif' : ''}
+                className={classes}
                 aria-current={actif ? 'page' : undefined}
                 onClick={(e) => {
                   e.preventDefault()
@@ -56,6 +62,7 @@ export default function Coquille({ page, moi, children }) {
               </a>
             )
           })}
+          {moi && <MenuComplet moi={moi} variante="nav" className="seulement-cell" actif={PAGES_DU_MENU.includes(page)} />}
         </div>
         <div className="nav-bas">
           {moi ? (

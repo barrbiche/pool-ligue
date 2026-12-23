@@ -27,21 +27,42 @@ const GROUPES = [
   },
 ]
 
-export default function MenuComplet({ moi }) {
+// variante « nav » : l'onglet Menu au bout du menu du bas, sur cellulaire.
+export default function MenuComplet({ moi, variante = 'bouton', actif = false, className = '' }) {
   const [ouvert, setOuvert] = useState(false)
   const fermer = useCallback(() => setOuvert(false), [])
   const aller = (chemin) => {
     setOuvert(false)
     naviguer(chemin)
   }
+  const icone = (taille) => (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth={variante === 'nav' ? 1.8 : 2} strokeLinecap="round" />
+    </svg>
+  )
   return (
     <>
-      <button type="button" className="bouton-menu" aria-haspopup="dialog" aria-expanded={ouvert} onClick={() => setOuvert(true)}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-        Menu
-      </button>
+      {variante === 'nav' ? (
+        <a
+          href="#menu"
+          role="button"
+          className={`${className}${actif ? ' actif' : ''}`}
+          aria-haspopup="dialog"
+          aria-expanded={ouvert}
+          onClick={(e) => {
+            e.preventDefault()
+            setOuvert(true)
+          }}
+        >
+          {icone(22)}
+          <span>Menu</span>
+        </a>
+      ) : (
+        <button type="button" className="bouton-menu" aria-haspopup="dialog" aria-expanded={ouvert} onClick={() => setOuvert(true)}>
+          {icone(18)}
+          Menu
+        </button>
+      )}
       <Feuille ouverte={ouvert} onFermer={fermer} titre="Menu">
         {ouvert && <ContenuMenu moi={moi} aller={aller} />}
       </Feuille>
