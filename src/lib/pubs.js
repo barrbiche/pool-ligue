@@ -15,7 +15,7 @@ export const BLOCS = {
 
 // Pages où une pub peut s'afficher sous le contenu. Jamais : connexion,
 // choix du joueur, pages de pool, page publique, confidentialité.
-export const PAGES_AVEC_PUB = ['scores', 'joueurs', 'classement', 'joueur', 'province']
+export const PAGES_AVEC_PUB = ['scores', 'joueurs', 'classement', 'joueur', 'province', 'blesses']
 
 const CLE = 'pl-consentement-pubs'
 const EVENEMENT = 'pl-consentement'

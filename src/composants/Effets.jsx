@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 
 // ---------------------------------------------------------------------------
@@ -164,7 +165,8 @@ export function Feuille({ ouverte, onFermer, titre, children }) {
     }
   }, [ouverte, onFermer])
   if (!montee) return null
-  return (
+  // Rendue dans <body> : sinon la page (animée) la garderait sous le menu du bas.
+  return createPortal(
     <div className={`feuille-fond${fermeture ? ' sortie' : ''}`} onClick={onFermer}>
       <div
         className="feuille"
@@ -182,6 +184,7 @@ export function Feuille({ ouverte, onFermer, titre, children }) {
         </div>
         <div className="feuille-contenu">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

@@ -34,6 +34,7 @@ export function lireRoute(cheminComplet) {
   if (publique) return { page: 'public', lien: publique[1] }
   if (chemin === '/creer') return { page: 'creer' }
   if (chemin === '/province') return { page: 'province' }
+  if (chemin === '/blesses') return { page: 'blesses' }
   if (chemin === '/confidentialite') return { page: 'confidentialite' }
   if (chemin === '/pools') return { page: 'pools' }
   if (chemin === '/scores') return { page: 'scores' }

@@ -18,6 +18,7 @@ import { PageJoueur } from './composants/FicheJoueur'
 import CeSoir from './composants/CeSoir'
 import Scores from './composants/Scores'
 import Classement from './composants/Classement'
+import PageBlesses from './composants/PageBlesses'
 
 const CLE_INVITATION = 'invitation-en-attente'
 
@@ -30,7 +31,7 @@ function lireInvitation() {
 }
 
 // Les pages que tout le monde peut voir, connecté ou non.
-const PAGES_OUVERTES = ['scores', 'joueurs', 'classement', 'joueur', 'province', 'confidentialite']
+const PAGES_OUVERTES = ['scores', 'joueurs', 'classement', 'joueur', 'province', 'blesses', 'confidentialite']
 
 function pageOuverte(route, moi) {
   if (route.page === 'joueurs') return <Joueurs />
@@ -38,6 +39,7 @@ function pageOuverte(route, moi) {
   if (route.page === 'classement') return <Classement />
   if (route.page === 'joueur') return <PageJoueur key={route.id} id={route.id} />
   if (route.page === 'province') return <PageProvince moi={moi} />
+  if (route.page === 'blesses') return <PageBlesses />
   return <Confidentialite />
 }
 

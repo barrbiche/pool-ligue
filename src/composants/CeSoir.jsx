@@ -15,6 +15,7 @@ import MatchVedette, { choisirVedette } from './MatchVedette'
 import { useMesEquipes } from '../lib/mesEquipes'
 import { useScoresDuJour } from '../lib/scoresDuJour'
 import { LogoEquipe, Photo } from './Pastilles'
+import MenuComplet from './MenuComplet'
 
 export default function CeSoir({ profil, session }) {
   const scores = useScoresDuJour()
@@ -30,9 +31,12 @@ export default function CeSoir({ profil, session }) {
     <div className="page page-large ce-soir">
       <main className="contenu">
         <header className="ce-soir-entete">
-          <div>
-            <p className="discret ce-soir-date">{jour(new Date())}</p>
-            <h1 className="titre-page">Salut {profil.pseudo}</h1>
+          <div className="ce-soir-salut">
+            <div>
+              <p className="discret ce-soir-date">{jour(new Date())}</p>
+              <h1 className="titre-page">Salut {profil.pseudo}</h1>
+            </div>
+            <MenuComplet moi={session.user.id} />
           </div>
           <div className="ce-soir-compteur">
             <span className="led">

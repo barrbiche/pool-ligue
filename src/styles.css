@@ -7639,3 +7639,93 @@ button.banniere {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Menu complet (bouton « Menu » à côté de Salut)
+   ========================================================================== */
+
+.ce-soir-salut {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex: 1 1 100%;
+}
+
+@media (min-width: 900px) {
+  .ce-soir-salut {
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    gap: 1.25rem;
+  }
+}
+
+.bouton-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--givre);
+  background: var(--surface-2);
+  color: var(--encre);
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 0.3rem;
+  flex-shrink: 0;
+}
+
+.bouton-menu:hover {
+  border-color: var(--encre-2);
+}
+
+.menu-complet {
+  display: grid;
+  gap: 1.1rem;
+  padding-bottom: 1.25rem;
+}
+
+.menu-complet section {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.menu-complet h3 {
+  font-family: var(--f-texte);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--encre-2);
+  margin: 0 0 0.2rem;
+}
+
+.menu-lien {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--rayon);
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+}
+
+.menu-lien:hover {
+  background: var(--glace-2);
+  border-color: var(--givre);
+}
+
+.menu-lien-titre {
+  font-weight: 700;
+}
+
+.menu-lien .discret {
+  font-size: 0.85rem;
+}
+
+.menu-deconnexion .menu-lien-titre {
+  color: var(--rouge);
+}
