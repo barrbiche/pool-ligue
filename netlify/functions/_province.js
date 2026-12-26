@@ -1,5 +1,6 @@
 // Pool de la province : enregistrer le choix du soir et noter les matchs finis.
-import { butsSpeciaux, dateMontreal, matchTermine, statsDuBoxscore, urls } from './_commun.js'
+import { dateMontreal, matchTermine, statsDuBoxscore, urls } from './_commun.js'
+import { butsDeLApi, detailProvince, pointsProvince } from './_pointage.js'
 
 const nomComplet = (j) => `${j.firstName?.default || ''} ${j.lastName?.default || ''}`.trim()
 
@@ -92,11 +93,14 @@ export async function calculerProvince({ supabase, lire, maintenant = new Date()
       if (!box || !matchTermine(box.gameState)) continue
       const date = dateMontreal(debut)
       if (!scoresParDate.has(date)) scoresParDate.set(date, await lire(urls.scoreDuJour(date)).catch(() => null))
-      const speciaux = butsSpeciaux(scoresParDate.get(date), gameId)
+      const jeu = (scoresParDate.get(date)?.games || []).find((g) => Number(g.id) === Number(gameId))
+      const buts = butsDeLApi(jeu?.goals)
       const stats = {}
       for (const [id, s] of statsDuBoxscore(box)) {
-        const sp = speciaux.get(Number(id)) || { an: 0, dn: 0 }
-        stats[id] = { b: s.buts, a: s.passes, an: sp.an, dn: sp.dn }
+        // Buts et passes : le sommaire du match fait foi. AN, DN et but gagnant : la liste des buts.
+        const sp = detailProvince(buts, id, true)
+        const d = { buts: s.buts, passes: s.passes, an: sp.an, dn: sp.dn, pan: sp.pan, pdn: sp.pdn, bg: sp.bg }
+        stats[id] = { b: d.buts, a: d.passes, an: d.an, dn: d.dn, pa: d.pan, pd: d.pdn, bg: d.bg, p: pointsProvince(d) }
       }
       const { error: e } = await supabase.rpc('pl_province_noter', { p_game: gameId, p_stats: stats })
       if (e) throw e

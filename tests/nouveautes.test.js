@@ -239,12 +239,12 @@ test('province : choix vérifié auprès de la LNH, verrouillé après le début
   }
   const lire2 = async (url) =>
     url.includes('/score/')
-      ? { games: [{ id: 7, goals: [{ playerId: 10, strength: 'pp' }] }] }
+      ? { games: [{ id: 7, goals: [{ playerId: 10, teamAbbrev: 'MTL', strength: 'pp' }] }] }
       : { gameState: 'OFF', playerByGameStats: { homeTeam: { forwards: [{ playerId: 10, goals: 1, assists: 1 }] } } }
   const b = await calculerProvince({ supabase: sb, lire: lire2, maintenant: new Date('2026-12-23T04:00:00Z') })
   assert.deepEqual(b.notes, [7])
   assert.equal(appelsRpc.length, 1)
-  assert.deepEqual(appelsRpc[0][1], { p_game: 7, p_stats: { 10: { b: 1, a: 1, an: 1, dn: 0 } } })
+  assert.deepEqual(appelsRpc[0][1], { p_game: 7, p_stats: { 10: { b: 1, a: 1, an: 1, dn: 0, pa: 0, pd: 0, bg: 1, p: 5 } } })
 })
 
 test('province : semaine du lundi au dimanche, saison de septembre à août', async () => {
@@ -339,4 +339,30 @@ test('résumé du soir : rang avant et après le match', () => {
   assert.equal(phraseRang(r2.get('a')), 'Tu montes 1er!')
   assert.equal(phraseRang(r2.get('b')), 'Tu glisses 2e.')
   assert.equal(phraseRang({ avant: 1, apres: 1 }), 'Tu restes 1er.')
+})
+
+test('province : bonus AN, DN, but gagnant et tour du chapeau', async () => {
+  const { detailProvince, butGagnant, pointsProvince } = await import('../netlify/functions/_pointage.js')
+  const but = (equipe, joueur, force = 'ev', passes = [], type_periode = 'REG') => ({ equipe, joueur_id: joueur, force, passes: passes.map((id) => ({ id })), type_periode })
+  // MTL 3, TOR 2 : le 3e but de MTL est le gagnant.
+  const buts = [
+    but('MTL', 10, 'pp', [48]),
+    but('TOR', 34, 'ev'),
+    but('MTL', 10, 'sh', [48]),
+    but('TOR', 16, 'ev'),
+    but('MTL', 48, 'ev', [10]),
+  ]
+  assert.equal(butGagnant(buts).joueur_id, 48)
+  // Suzuki : 2 buts (2+2), 1 AN (+1), 1 DN (+2), 1 passe (+1) = 8
+  assert.equal(detailProvince(buts, 10, true).points, 8)
+  // Hutson : 1 but gagnant (2+1), 2 passes (1+1), passe AN (+0,5), passe DN (+1) = 6,5
+  assert.equal(detailProvince(buts, 48, true).points, 6.5)
+  // En direct : pas encore de but gagnant.
+  assert.equal(detailProvince(buts, 48, false).points, 5.5)
+  // Tirs de barrage : pas de but gagnant, le but en TB ne compte pas.
+  const tb = [but('MTL', 10), but('TOR', 34), but('MTL', 10, 'ev', [], 'SO')]
+  assert.equal(butGagnant(tb), null)
+  assert.equal(detailProvince(tb, 10, true).points, 2)
+  // Tour du chapeau : +3
+  assert.equal(pointsProvince({ buts: 3, passes: 0 }), 9)
 })

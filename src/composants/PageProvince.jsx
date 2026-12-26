@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase'
 import { appelFonction, lireFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { dateMontreal, saisonDe, semaine } from '../lib/province'
-import { estEnDirect, estFini, pointsProvisoires } from '../lib/direct'
+import { estEnDirect, estFini } from '../lib/direct'
+import { detailProvince, POINTAGE_PROVINCE as P } from '../../netlify/functions/_pointage.js'
 import { heure } from '../lib/temps'
 import { etatForme, texteBlessure, trouverBlessure } from '../lib/joueursInfos'
 import { useBlessures, useForme } from '../lib/useJoueursInfos'
@@ -83,9 +84,9 @@ export default function PageProvince({ moi }) {
           <p className="discret ce-soir-date">Gratuit, ouvert à tout le monde</p>
           <h1 className="titre-page">Pool de la province</h1>
           <p className="province-regle">
-            Chaque soir, choisis <b>un joueur</b> parmi tous les matchs de la LNH. 2 pts par but, 1 par passe, +3 pour un tour
-            du chapeau. Le meilleur de la semaine gagne le titre.
+            Chaque soir, choisis <b>un joueur</b> parmi tous les matchs de la LNH. Le meilleur de la semaine gagne le titre.
           </p>
+          <PointageProvince />
           <div className="compteurs">
             <div className="compteur">
               <span className="led">
@@ -107,7 +108,7 @@ export default function PageProvince({ moi }) {
             <span>
               <span className="discret">Gagnant de la semaine dernière</span>
               <b>
-                {gagnant.pseudo}, {gagnant.points} pts
+                {gagnant.pseudo}, {pts(gagnant.points)} pts
               </b>
             </span>
           </div>
@@ -189,7 +190,7 @@ export default function PageProvince({ moi }) {
                       {l.buts} B, {l.passes} A en {l.choix} soir{l.choix > 1 ? 's' : ''}
                     </span>
                   </span>
-                  <b className="classement-mini-points">{l.points}</b>
+                  <b className="classement-mini-points">{pts(l.points)}</b>
                 </li>
               ))}
             </ol>
@@ -212,9 +213,42 @@ export default function PageProvince({ moi }) {
   )
 }
 
+// 4,5 plutôt que 4.5
+const pts = (n) => Number(n || 0).toLocaleString('fr-CA', { maximumFractionDigits: 1 })
+
+const LIGNES_POINTAGE = [
+  ['But', P.but],
+  ['Passe', P.passe],
+  ['But en avantage numérique', P.but_an],
+  ['Passe en avantage numérique', P.passe_an],
+  ['But en désavantage numérique', P.but_dn],
+  ['Passe en désavantage numérique', P.passe_dn],
+  ['But gagnant', P.but_gagnant],
+  ['Tour du chapeau', P.chapeau],
+]
+
+function PointageProvince() {
+  return (
+    <details className="province-pointage">
+      <summary>Comment on compte les points</summary>
+      <ul>
+        {LIGNES_POINTAGE.map(([nom, v], i) => (
+          <li key={nom}>
+            <span>{nom}</span>
+            <b>{i < 2 ? `${pts(v)} pt${v > 1 ? 's' : ''}` : `+${pts(v)}`}</b>
+          </li>
+        ))}
+      </ul>
+      <p className="discret">
+        Les bonus s’ajoutent : un but en avantage numérique vaut 2 + 1 = 3 pts. Les tirs de barrage ne comptent pas.
+      </p>
+    </details>
+  )
+}
+
 function MonJoueur({ choix, match, verrouille, onChanger, peutChanger }) {
   const direct = match && estEnDirect(match)
-  const provisoires = direct ? pointsProvisoires(match, choix.joueur_nhl_id) : null
+  const provisoires = direct ? detailProvince(match.buts, choix.joueur_nhl_id) : null
   return (
     <div className="mon-joueur-province">
       <Photo nhlId={choix.joueur_nhl_id} abbrev={choix.equipe} taille={64} />
@@ -233,11 +267,11 @@ function MonJoueur({ choix, match, verrouille, onChanger, peutChanger }) {
       <span className="mon-joueur-points">
         {choix.points !== null && choix.points !== undefined ? (
           <>
-            <b>{choix.points}</b> pts
+            <b>{pts(choix.points)}</b> pts
           </>
         ) : provisoires ? (
           <>
-            <b>{provisoires.points}</b> pts
+            <b>{pts(provisoires.points)}</b> pts
           </>
         ) : peutChanger ? (
           <button type="button" className="bouton-secondaire" onClick={onChanger}>

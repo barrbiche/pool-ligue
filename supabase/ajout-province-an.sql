@@ -30,10 +30,17 @@ create table if not exists pl_province_choix (
   tour_chapeau boolean,
   buts_an int,
   buts_dn int,
-  points int, -- vide tant que le match n'est pas fini
+  passes_an int,
+  passes_dn int,
+  but_gagnant int,
+  points numeric(6,1), -- vide tant que le match n'est pas fini
   updated_at timestamptz not null default now(),
   primary key (user_id, jour)
 );
+alter table pl_province_choix add column if not exists passes_an int;
+alter table pl_province_choix add column if not exists passes_dn int;
+alter table pl_province_choix add column if not exists but_gagnant int;
+alter table pl_province_choix alter column points type numeric(6,1);
 create index if not exists pl_province_saison on pl_province_choix (saison, jour);
 create index if not exists pl_province_game on pl_province_choix (nhl_game_id);
 create index if not exists pl_province_attente on pl_province_choix (debut) where points is null;
@@ -47,8 +54,9 @@ create policy pl_province_lecture on pl_province_choix for select to authenticat
 
 -- Classement public (semaine, ou saison si pas de dates) : le haut du
 -- classement, plus ma ligne. Pseudos et points seulement, jamais d'identifiant.
+drop function if exists pl_province_classement(text, date, date, int);
 create or replace function pl_province_classement(p_saison text, p_debut date default null, p_fin date default null, p_limite int default 100)
-returns table (rang bigint, pseudo text, points bigint, choix bigint, buts bigint, passes bigint, moi boolean, participants bigint)
+returns table (rang bigint, pseudo text, points numeric, choix bigint, buts bigint, passes bigint, moi boolean, participants bigint)
 language sql stable security definer set search_path = public as $$
   with t as (
     select c.user_id,
@@ -81,7 +89,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Les points d'un match pour tous ceux qui l'ont choisi, en une requête.
--- p_stats : { "<id joueur>": { "b": 1, "a": 2, "an": 1, "dn": 0 } }; vide = match annulé (0 pt).
+-- p_stats : { "<id joueur>": { "b", "a", "an", "dn", "pa", "pd", "bg", "p" (points) } }; vide = match annulé (0 pt).
 create or replace function pl_province_noter(p_game bigint, p_stats jsonb)
 returns int language plpgsql security definer set search_path = public as $$
 declare v_nb int;
@@ -91,10 +99,12 @@ begin
     passes = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'a')::int, 0),
     buts_an = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'an')::int, 0),
     buts_dn = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'dn')::int, 0),
+    passes_an = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'pa')::int, 0),
+    passes_dn = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'pd')::int, 0),
+    but_gagnant = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'bg')::int, 0),
     tour_chapeau = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'b')::int, 0) >= 3,
-    points = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'b')::int, 0) * 2
-           + coalesce((p_stats -> c.joueur_nhl_id::text ->> 'a')::int, 0)
-           + case when coalesce((p_stats -> c.joueur_nhl_id::text ->> 'b')::int, 0) >= 3 then 3 else 0 end,
+    -- Les points sont calculés par le robot (bonus AN, DN, but gagnant).
+    points = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'p')::numeric, 0),
     updated_at = now()
   where c.nhl_game_id = p_game and c.points is null;
   get diagnostics v_nb = row_count;
