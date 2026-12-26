@@ -366,3 +366,40 @@ test('province : bonus AN, DN, but gagnant et tour du chapeau', async () => {
   // Tour du chapeau : +3
   assert.equal(pointsProvince({ buts: 3, passes: 0 }), 9)
 })
+
+test('province : joker x2, 2 par saison, verrouillé au début du match', async () => {
+  const { basculerJokerProvince } = await import('../netlify/functions/_province.js')
+  const faux = ({ choix, autres }) => {
+    const maj = []
+    const chaine = (r) => {
+      const q = { select: () => q, eq: () => q, neq: () => q, not: () => q, maybeSingle: async () => r, then: (ok) => ok(r) }
+      return q
+    }
+    return {
+      maj,
+      from: () => ({
+        select: (_c, opts) => (opts?.head ? chaine({ count: autres, error: null }) : chaine({ data: choix, error: null })),
+        update: (v) => (maj.push(v), chaine({ error: null })),
+      }),
+    }
+  }
+  const user = { id: 'u1' }
+  const maintenant = new Date('2026-12-26T20:00:00Z')
+  const avenir = { debut: '2026-12-27T00:00:00Z', saison: '20262027', joker: false }
+  let sb = faux({ choix: avenir, autres: 1 })
+  let r = await basculerJokerProvince({ supabase: sb, user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  assert.equal(r.statut, 200)
+  assert.equal(r.restants, 0)
+  assert.equal(sb.maj[0].joker, true)
+  sb = faux({ choix: avenir, autres: 2 })
+  r = await basculerJokerProvince({ supabase: sb, user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  assert.equal(r.statut, 400)
+  assert.equal(sb.maj.length, 0)
+  // Retirer reste possible même avec 2 jokers ailleurs.
+  r = await basculerJokerProvince({ supabase: faux({ choix: { ...avenir, joker: true }, autres: 2 }), user, corps: { jour: '2026-12-26', joker: false }, maintenant })
+  assert.equal(r.statut, 200)
+  r = await basculerJokerProvince({ supabase: faux({ choix: { ...avenir, debut: '2026-12-26T19:00:00Z' }, autres: 0 }), user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  assert.equal(r.statut, 400)
+  r = await basculerJokerProvince({ supabase: faux({ choix: null, autres: 0 }), user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  assert.equal(r.statut, 400)
+})

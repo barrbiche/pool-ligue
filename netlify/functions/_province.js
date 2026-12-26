@@ -111,3 +111,39 @@ export async function calculerProvince({ supabase, lire, maintenant = new Date()
   }
   return bilan
 }
+
+// Joker x2 : 2 par saison. Il double les points du joueur du soir. On peut
+// le mettre ou l'enlever jusqu'au début du match; un match annulé le redonne.
+export const JOKERS_PROVINCE = 2
+
+export async function basculerJokerProvince({ supabase, user, corps, maintenant = new Date() }) {
+  if (!user) return { statut: 401, erreur: 'Connecte-toi pour jouer.' }
+  const jour = String(corps?.jour || '')
+  const joker = corps?.joker === true
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) return { statut: 400, erreur: 'Requête invalide.' }
+  const { data: choix, error } = await supabase
+    .from('pl_province_choix')
+    .select('debut, saison, joker')
+    .eq('user_id', user.id)
+    .eq('jour', jour)
+    .maybeSingle()
+  if (error) {
+    if (/joker/i.test(error.message || '')) return { statut: 500, erreur: 'Le joker n’est pas encore installé dans Supabase.' }
+    throw error
+  }
+  if (!choix) return { statut: 400, erreur: 'Choisis ton joueur avant de jouer ton joker.' }
+  if (new Date(choix.debut) <= maintenant) return { statut: 400, erreur: 'Son match est commencé : le joker est verrouillé.' }
+  const { count, error: e2 } = await supabase
+    .from('pl_province_choix')
+    .select('jour', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .eq('saison', choix.saison)
+    .eq('joker', true)
+    .neq('jour', jour)
+    .not('annule', 'is', true)
+  if (e2) throw e2
+  if (joker && (count || 0) >= JOKERS_PROVINCE) return { statut: 400, erreur: `Tu as déjà joué tes ${JOKERS_PROVINCE} jokers cette saison.` }
+  const { error: e3 } = await supabase.from('pl_province_choix').update({ joker, updated_at: maintenant.toISOString() }).eq('user_id', user.id).eq('jour', jour)
+  if (e3) throw e3
+  return { statut: 200, ok: true, joker, restants: JOKERS_PROVINCE - (count || 0) - (joker ? 1 : 0) }
+}

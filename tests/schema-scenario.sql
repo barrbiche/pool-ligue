@@ -215,12 +215,16 @@ insert into pl_province_choix (user_id, saison, jour, nhl_game_id, debut, joueur
   ('bbbbbbbb-0000-0000-0000-000000000002', '20262027', '2026-12-20', 501, now() - interval '4 hours', 8481540, 'Cole Caufield', 'MTL'),
   ('cccccccc-0000-0000-0000-000000000003', '20262027', '2026-12-20', 502, now() - interval '4 hours', 8478402, 'Connor McDavid', 'EDM'),
   ('bbbbbbbb-0000-0000-0000-000000000002', '20262027', '2026-12-21', 503, now() + interval '5 hours', 8481540, 'Cole Caufield', 'MTL');
+update pl_province_choix set joker = true where joueur_nhl_id = 8481540 and jour = '2026-12-20';
 do $$ begin
   assert pl_province_noter(501, '{"8480018": {"b": 3, "a": 1, "an": 1, "p": 11}, "8481540": {"a": 2, "pa": 1, "p": 2.5}}'::jsonb) = 2, '2 choix notés';
   assert pl_province_noter(501, '{"8480018": {"b": 9}}'::jsonb) = 0, 'pas noté deux fois';
   assert pl_province_noter(502, '{}'::jsonb) = 1, 'match annulé : 0 pt';
   assert (select points from pl_province_choix where joueur_nhl_id = 8480018) = 11, '3 buts dont 1 AN, 1 passe, tour du chapeau';
   assert (select buts_an from pl_province_choix where joueur_nhl_id = 8480018) = 1, 'but en AN';
+  assert (select points from pl_province_choix where joueur_nhl_id = 8481540 and jour = '2026-12-20') = 5, 'joker : 2,5 x 2';
+  assert (select annule from pl_province_choix where nhl_game_id = 502), 'match annulé noté';
+  assert not (select annule from pl_province_choix where nhl_game_id = 501 limit 1), 'match joué pas annulé';
 end $$;
 set role authenticated;
 select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');

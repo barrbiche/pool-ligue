@@ -28,6 +28,8 @@ export default function PageProvince({ moi }) {
   const [installe, setInstalle] = useState(true)
   const [choisir, setChoisir] = useState(false)
   const [scores, setScores] = useState(null)
+  const [jokersAilleurs, setJokersAilleurs] = useState(null) // jokers joués les autres soirs de la saison
+  const { toast } = useEffets()
 
   const charger = useCallback(async () => {
     const [sem, sai, avant, pop] = await Promise.all([
@@ -46,6 +48,15 @@ export default function PageProvince({ moi }) {
     if (moi) {
       const { data } = await supabase.from('pl_province_choix').select('*').eq('user_id', moi).eq('jour', aujourdhui).maybeSingle()
       setMonChoix(data || null)
+      const { count, error } = await supabase
+        .from('pl_province_choix')
+        .select('jour', { count: 'exact', head: true })
+        .eq('user_id', moi)
+        .eq('saison', saison)
+        .eq('joker', true)
+        .neq('jour', aujourdhui)
+        .not('annule', 'is', true)
+      setJokersAilleurs(error ? null : count || 0)
     } else setMonChoix(null)
   }, [saison, cetteSemaine.debut, cetteSemaine.fin, derniere.debut, derniere.fin, aujourdhui, moi])
 
@@ -65,6 +76,16 @@ export default function PageProvince({ moi }) {
   const matchDuChoix = monChoix && scores?.matchs?.find((m) => Number(m.id) === Number(monChoix.nhl_game_id))
   const aVenir = (scores?.matchs || []).filter((m) => !estEnDirect(m) && !estFini(m) && new Date(m.debut || m.date || 0) > new Date())
   const verrouille = monChoix && new Date(monChoix.debut) <= new Date()
+
+  async function jouerJoker(joker) {
+    try {
+      await appelFonction('province-choix', { action: 'joker', jour: monChoix.jour, joker })
+      toast(joker ? 'Joker joué : tes points comptent double ce soir!' : 'Joker retiré.')
+      charger()
+    } catch (e) {
+      toast(e.message, 'erreur')
+    }
+  }
 
   if (!installe) {
     return (
@@ -129,7 +150,10 @@ export default function PageProvince({ moi }) {
           ) : monChoix === undefined ? (
             <div className="squelette petit" />
           ) : monChoix ? (
-            <MonJoueur choix={monChoix} match={matchDuChoix} verrouille={verrouille} onChanger={() => setChoisir(true)} peutChanger={!verrouille && aVenir.length > 0} />
+            <>
+              <MonJoueur choix={monChoix} match={matchDuChoix} verrouille={verrouille} onChanger={() => setChoisir(true)} peutChanger={!verrouille && aVenir.length > 0} />
+              <JokerProvince choix={monChoix} verrouille={verrouille} ailleurs={jokersAilleurs} onJoker={jouerJoker} />
+            </>
           ) : aVenir.length ? (
             <button type="button" className="bouton-principal large pulse" onClick={() => setChoisir(true)}>
               Choisir mon joueur
@@ -242,13 +266,15 @@ function PointageProvince() {
       <p className="discret">
         Les bonus s’ajoutent : un but en avantage numérique vaut 2 + 1 = 3 pts. Les tirs de barrage ne comptent pas.
       </p>
+      <p className="discret">Joker x2 : 2 par saison. Il double tes points d’un soir.</p>
     </details>
   )
 }
 
 function MonJoueur({ choix, match, verrouille, onChanger, peutChanger }) {
   const direct = match && estEnDirect(match)
-  const provisoires = direct ? detailProvince(match.buts, choix.joueur_nhl_id) : null
+  const detail = direct ? detailProvince(match.buts, choix.joueur_nhl_id) : null
+  const provisoires = detail ? { ...detail, points: detail.points * (choix.joker ? 2 : 1) } : null
   return (
     <div className="mon-joueur-province">
       <Photo nhlId={choix.joueur_nhl_id} abbrev={choix.equipe} taille={64} />
@@ -279,6 +305,52 @@ function MonJoueur({ choix, match, verrouille, onChanger, peutChanger }) {
           </button>
         ) : null}
       </span>
+    </div>
+  )
+}
+
+// Joker x2 : 2 par saison, jusqu'au début du match.
+const JOKERS_PROVINCE = 2
+function JokerProvince({ choix, verrouille, ailleurs, onJoker }) {
+  const [envoi, setEnvoi] = useState(false)
+  if (ailleurs === null) return null
+  const restants = Math.max(0, JOKERS_PROVINCE - ailleurs)
+  const basculer = async (v) => {
+    setEnvoi(true)
+    await onJoker(v)
+    setEnvoi(false)
+  }
+  if (choix.joker) {
+    return (
+      <div className="joker-province actif">
+        <span className="joker-province-pastille">x2</span>
+        <span className="joker-province-texte">
+          <b>Joker joué</b>
+          <span className="discret">{verrouille ? 'Tes points de ce soir comptent double.' : 'Tes points comptent double. Tu peux le retirer avant le match.'}</span>
+        </span>
+        {!verrouille && (
+          <button type="button" className="bouton-secondaire" disabled={envoi} onClick={() => basculer(false)}>
+            Retirer
+          </button>
+        )}
+      </div>
+    )
+  }
+  if (verrouille) return null
+  return (
+    <div className="joker-province">
+      <span className="joker-province-pastille">x2</span>
+      <span className="joker-province-texte">
+        <b>Joker</b>
+        <span className="discret">
+          {restants > 0 ? `Double tes points ce soir. Il t’en reste ${restants} sur ${JOKERS_PROVINCE} cette saison.` : `Tes ${JOKERS_PROVINCE} jokers sont joués cette saison.`}
+        </span>
+      </span>
+      {restants > 0 && (
+        <button type="button" className="bouton-secondaire" disabled={envoi} onClick={() => basculer(true)}>
+          Jouer
+        </button>
+      )}
     </div>
   )
 }

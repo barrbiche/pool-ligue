@@ -798,6 +798,8 @@ create table if not exists pl_province_choix (
   passes_an int,
   passes_dn int,
   but_gagnant int,
+  joker boolean not null default false, -- points x2 (2 par saison)
+  annule boolean, -- match annulé : 0 pt, le joker est redonné
   points numeric(6,1), -- vide tant que le match n'est pas fini
   updated_at timestamptz not null default now(),
   primary key (user_id, jour)
@@ -805,6 +807,8 @@ create table if not exists pl_province_choix (
 alter table pl_province_choix add column if not exists passes_an int;
 alter table pl_province_choix add column if not exists passes_dn int;
 alter table pl_province_choix add column if not exists but_gagnant int;
+alter table pl_province_choix add column if not exists joker boolean not null default false;
+alter table pl_province_choix add column if not exists annule boolean;
 alter table pl_province_choix alter column points type numeric(6,1);
 create index if not exists pl_province_saison on pl_province_choix (saison, jour);
 create index if not exists pl_province_game on pl_province_choix (nhl_game_id);
@@ -869,7 +873,9 @@ begin
     but_gagnant = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'bg')::int, 0),
     tour_chapeau = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'b')::int, 0) >= 3,
     -- Les points sont calculés par le robot (bonus AN, DN, but gagnant).
-    points = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'p')::numeric, 0),
+    annule = (p_stats = '{}'::jsonb),
+    -- Les points sont doublés si le joker est joué.
+    points = coalesce((p_stats -> c.joueur_nhl_id::text ->> 'p')::numeric, 0) * case when c.joker then 2 else 1 end,
     updated_at = now()
   where c.nhl_game_id = p_game and c.points is null;
   get diagnostics v_nb = row_count;

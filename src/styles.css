@@ -8529,3 +8529,43 @@ button.banniere {
   font-size: 0.82rem;
   margin: 0;
 }
+
+/* Pool de la province : joker x2 */
+.joker-province {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+.joker-province.actif {
+  border: 1px solid var(--or);
+  background: rgba(255, 196, 0, 0.08);
+}
+.joker-province-pastille {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  font-family: var(--f-titre);
+  font-size: 1.1rem;
+  color: #1a1300;
+  background: var(--or);
+}
+.joker-province:not(.actif) .joker-province-pastille {
+  color: var(--or);
+  background: transparent;
+  border: 2px solid var(--or);
+}
+.joker-province-texte {
+  display: grid;
+  line-height: 1.3;
+  min-width: 0;
+}
+.joker-province-texte .discret {
+  font-size: 0.85rem;
+}
