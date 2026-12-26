@@ -70,7 +70,8 @@ export default function MenuComplet({ moi, variante = 'bouton', actif = false, c
   )
 }
 
-function Lien({ chemin, titre, detail, aller }) {
+// Une ligne courte : le nom de la page, et à droite un petit détail (rang).
+function Lien({ chemin, titre, valeur, aller }) {
   return (
     <a
       href={chemin}
@@ -81,7 +82,7 @@ function Lien({ chemin, titre, detail, aller }) {
       }}
     >
       <span className="menu-lien-titre">{titre}</span>
-      {detail && <span className="discret">{detail}</span>}
+      {valeur && <span className="menu-lien-valeur">{valeur}</span>}
     </a>
   )
 }
@@ -89,12 +90,12 @@ function Lien({ chemin, titre, detail, aller }) {
 function ContenuMenu({ moi, aller }) {
   return (
     <nav className="menu-complet" aria-label="Toutes les pages">
-      <section>
+      <section className={moi ? 'menu-deja-en-bas' : ''}>
         <h3>{GROUPES[0].titre}</h3>
         {GROUPES[0].liens
           .filter(([chemin]) => moi || chemin !== '/')
-          .map(([chemin, titre, detail]) => (
-            <Lien key={chemin} chemin={chemin} titre={titre} detail={detail} aller={aller} />
+          .map(([chemin, titre]) => (
+            <Lien key={chemin} chemin={chemin} titre={titre} aller={aller} />
           ))}
       </section>
 
@@ -102,8 +103,8 @@ function ContenuMenu({ moi, aller }) {
 
       <section>
         <h3>{GROUPES[1].titre}</h3>
-        {GROUPES[1].liens.map(([chemin, titre, detail]) => (
-          <Lien key={chemin} chemin={chemin} titre={titre} detail={detail} aller={aller} />
+        {GROUPES[1].liens.map(([chemin, titre]) => (
+          <Lien key={chemin} chemin={chemin} titre={titre} aller={aller} />
         ))}
       </section>
 
@@ -111,7 +112,7 @@ function ContenuMenu({ moi, aller }) {
         <h3>Ton compte</h3>
         {moi ? (
           <>
-            <BoutonNotifications compact />
+            <div className="menu-notif"><BoutonNotifications /></div>
             <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
             <button type="button" className="menu-lien menu-deconnexion" onClick={() => supabase.auth.signOut()}>
               <span className="menu-lien-titre">Déconnexion</span>
@@ -119,7 +120,7 @@ function ContenuMenu({ moi, aller }) {
           </>
         ) : (
           <>
-            <Lien chemin="/" titre="Se connecter ou s’enregistrer" detail="Pour créer ton pool ou jouer à celui de la province" aller={aller} />
+            <Lien chemin="/" titre="Se connecter ou s’enregistrer" aller={aller} />
             <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
           </>
         )}
@@ -139,12 +140,12 @@ function SectionPools({ moi, aller }) {
           key={p.id}
           chemin={`/pool/${p.id}?onglet=classement`}
           titre={p.nom}
-          detail={`${rangFr(p.rang)} sur ${p.nb}, ${p.mesPoints} pts : voir le classement`}
+          valeur={`${rangFr(p.rang)}, ${p.mesPoints} pts`}
           aller={aller}
         />
       ))}
-      <Lien chemin="/pools" titre="Gérer mes pools" detail="Tous tes pools, rejoindre avec un code" aller={aller} />
-      <Lien chemin="/creer" titre="Créer un pool" detail="Choisis tes équipes et invite ta gang" aller={aller} />
+      <Lien chemin="/pools" titre="Gérer mes pools" aller={aller} />
+      <Lien chemin="/creer" titre="Créer un pool" aller={aller} />
     </section>
   )
 }

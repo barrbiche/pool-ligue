@@ -7736,52 +7736,144 @@ button.banniere {
 
 .menu-complet {
   display: grid;
-  gap: 1.1rem;
-  padding-bottom: 1.25rem;
+  gap: 0.9rem;
+  padding-bottom: 1rem;
 }
 
 .menu-complet section {
   display: grid;
-  gap: 0.25rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  overflow: hidden;
 }
 
 .menu-complet h3 {
   font-family: var(--f-texte);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--encre-2);
-  margin: 0 0 0.2rem;
+  margin: 0;
+  padding: 0.55rem 0.9rem 0.3rem;
 }
 
 .menu-lien {
-  display: grid;
-  gap: 0.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
   width: 100%;
   text-align: left;
-  padding: 0.7rem 0.85rem;
-  border-radius: var(--rayon);
-  background: var(--surface);
-  border: 1px solid var(--bordure);
+  padding: 0.6rem 0.9rem;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--bordure);
   color: inherit;
   text-decoration: none;
   font: inherit;
 }
 
+.menu-complet h3 + .menu-lien {
+  border-top: none;
+}
+
 .menu-lien:hover {
   background: var(--glace-2);
-  border-color: var(--givre);
 }
 
 .menu-lien-titre {
-  font-weight: 700;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.menu-lien .discret {
+.menu-lien-valeur {
+  flex-shrink: 0;
   font-size: 0.85rem;
+  color: var(--or);
+  font-weight: 600;
+}
+
+.menu-lien::after {
+  content: '›';
+  color: var(--encre-2);
+  font-size: 1.1rem;
+  margin-left: auto;
+}
+
+.menu-lien-valeur + .menu-lien::after,
+.menu-lien:has(.menu-lien-valeur)::after {
+  margin-left: 0;
+}
+
+.menu-complet .bouton-notifications,
+.menu-complet section > button:not(.menu-lien) {
+  margin: 0.4rem 0.9rem;
 }
 
 .menu-deconnexion .menu-lien-titre {
   color: var(--rouge);
+}
+
+.menu-deconnexion::after {
+  content: none;
+}
+
+.menu-notif {
+  padding: 0.35rem 0.9rem 0.5rem;
+}
+
+.menu-notif .bouton-cloche {
+  width: 100%;
+  justify-content: flex-start;
+  border: none;
+  background: none;
+  padding: 0.25rem 0;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+.menu-notif .note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 899px) {
+  .menu-lien {
+    padding: 0.55rem 0.9rem;
+  }
+  /* Sur cell, Ce soir, Province et Scores sont déjà dans la barre du bas */
+  .menu-deja-en-bas {
+    display: none !important;
+  }
+}
+
+/* Sur ordi : le menu s'ouvre en petit panneau sous le bouton Menu, à droite */
+@media (min-width: 900px) {
+  .feuille-fond:has(.menu-complet) {
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 4.4rem 1.25rem 1.25rem;
+    background: rgba(8, 13, 22, 0.35);
+  }
+  .feuille:has(.menu-complet) {
+    max-width: 340px;
+    max-height: calc(100dvh - 6rem);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    animation: menu-descend 0.18s ease-out;
+  }
+  .feuille:has(.menu-complet) .feuille-poignee {
+    display: none;
+  }
+}
+
+@keyframes menu-descend {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
 }
 
 /* ==========================================================================
