@@ -5,7 +5,7 @@ import { statsPool } from '../lib/statsPool'
 import { decompte, heure, jourCourt, useMaintenant } from '../lib/temps'
 import { rangFr } from '../lib/format'
 import { equipe, couleurSurFonce } from '../../netlify/functions/_equipes.js'
-import { LogoEquipe, LogoFiligrane, PastilleMembre, Photo } from './Pastilles'
+import { LogoEquipe, PastilleMembre, Photo } from './Pastilles'
 import ListeBlesses from './Blesses'
 import LaUne from './LaUne'
 
@@ -49,10 +49,6 @@ function ProchainMatch({ donnees, moi, allerA }) {
         '--club-dom': couleurSurFonce(equipe(m.equipe_dom).couleur),
       }}
     >
-      <span className="prochain-filigranes" aria-hidden="true">
-        <LogoFiligrane abbrev={m.equipe_vis} />
-        <LogoFiligrane abbrev={m.equipe_dom} />
-      </span>
       <div className="carte-info-entete">
         <h2>{reste <= 0 ? 'Match en cours' : 'Prochain match'}</h2>
         <span className="discret">

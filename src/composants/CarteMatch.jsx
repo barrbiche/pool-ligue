@@ -1,7 +1,7 @@
 import { couleurSurFonce, equipe } from '../../netlify/functions/_equipes.js'
 import { etatMatch, estEnDirect, estFini } from '../lib/direct'
 import { heure } from '../lib/temps'
-import { LogoEquipe, LogoFiligrane } from './Pastilles'
+import { LogoEquipe } from './Pastilles'
 
 // Carte d'un match de la LNH : les deux équipes, le pointage et l'état.
 export default function CarteMatch({ match, onClick, compacte = false, children }) {
@@ -21,10 +21,6 @@ export default function CarteMatch({ match, onClick, compacte = false, children 
       }}
       onClick={onClick}
     >
-      <span className="carte-match-filigranes" aria-hidden="true">
-        <LogoFiligrane abbrev={match.vis.abbrev} />
-        <LogoFiligrane abbrev={match.dom.abbrev} />
-      </span>
       {[
         ['vis', match.vis],
         ['dom', match.dom],

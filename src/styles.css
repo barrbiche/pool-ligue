@@ -4886,9 +4886,6 @@ button.carte-match,
 }
 
 @media (min-width: 900px) {
-  .decor-arena {
-    left: 232px;
-  }
   .glace-horizontale {
     display: block;
   }
@@ -4899,16 +4896,16 @@ button.carte-match,
 
 .glace-surface {
   fill: rgba(150, 185, 235, 0.022);
-  stroke: rgba(210, 225, 255, 0.07);
+  stroke: rgba(210, 225, 255, 0.045);
   stroke-width: 6;
 }
 
 .glace-rouge {
-  stroke: rgba(255, 77, 94, 0.1);
+  stroke: rgba(255, 77, 94, 0.06);
 }
 
 .glace-bleue {
-  stroke: rgba(106, 166, 255, 0.11);
+  stroke: rgba(106, 166, 255, 0.07);
 }
 
 .glace-enclave {
@@ -4950,7 +4947,7 @@ button.carte-match,
   top: 34px;
   width: 100%;
   height: 130px;
-  opacity: 0.95;
+  opacity: 0.35;
 }
 
 .foule .flash {
