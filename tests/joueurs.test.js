@@ -83,9 +83,13 @@ test('scores : match en direct, buts avec passeurs', () => {
   assert.deepEqual(m.buts[0].passes, [{ id: 48, nom: 'L. Hutson' }])
 
   // Points provisoires du pool : 2 par but, 1 par passe
-  assert.deepEqual(pointsProvisoires(m, 10), { buts: 2, passes: 0, points: 4 })
-  assert.deepEqual(pointsProvisoires(m, 48), { buts: 0, passes: 1, points: 1 })
-  assert.deepEqual(pointsProvisoires(m, 7), { buts: 0, passes: 0, points: 0 })
+  const court = (p) => ({ buts: p.buts, passes: p.passes, points: p.points })
+  // Suzuki : 2 buts dont 1 en AN (+1); Hutson : 1 passe en AN (+0,5)
+  assert.deepEqual(court(pointsProvisoires(m, 10)), { buts: 2, passes: 0, points: 5 })
+  assert.deepEqual(court(pointsProvisoires(m, 48)), { buts: 0, passes: 1, points: 1.5 })
+  assert.deepEqual(court(pointsProvisoires(m, 7)), { buts: 0, passes: 0, points: 0 })
+  // Pointage d'un vieux pool sans bonus
+  assert.equal(pointsProvisoires(m, 10, { but: 2, passe: 1, but_an: 0 }).points, 4)
 })
 
 test('nouveaux buts : rien à la première lecture, puis seulement les buts ajoutés', async () => {
