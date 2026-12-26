@@ -121,7 +121,7 @@ test('calcul des points : un boxscore pour deux pools, notifications une seule f
   const suzuki = tables.pl_resultats.find((r) => r.joueur_nhl_id === 10)
   assert.deepEqual([suzuki.buts_an, suzuki.buts_dn], [1, 1])
   const r1 = tables.pl_resultats.find((r) => r.user_id === 'u1')
-  assert.equal(r1.points, 2 * 3 + 1 + 3)
+  assert.equal(r1.points, 2 * 3 + 1 + 3 + 1 + 2) // + bonus AN (1) et DN (2)
   assert.equal(r1.tour_chapeau, true)
   assert.equal(tables.pl_resultats.find((r) => r.user_id === 'u2').points, 1)
   assert.equal(tables.pl_matchs[0].statut, 'termine')
@@ -133,7 +133,7 @@ test('calcul des points : un boxscore pour deux pools, notifications une seule f
   tables.pl_choix[1].joueur_nhl_id = 10
   tables.pl_choix[0].joueur_nhl_id = 20
   await calculerPoints({ supabase, lire, notifier: async (u, m) => notifs.push([u, m]), maintenant: MAINTENANT })
-  assert.equal(tables.pl_resultats.find((r) => r.user_id === 'u2').points, 10)
+  assert.equal(tables.pl_resultats.find((r) => r.user_id === 'u2').points, 13)
   assert.equal(notifs.length, 3)
 })
 

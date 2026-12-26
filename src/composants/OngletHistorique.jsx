@@ -4,6 +4,7 @@ import { naviguer } from '../lib/routeur'
 import { PastilleEquipe, PastilleMembre } from './Pastilles'
 import Vestiaire from './Vestiaire'
 import { BoutonPartagerMatch } from './Partage'
+import { pts } from '../lib/format'
 
 export default function OngletHistorique({ donnees, moi }) {
   const { matchs, resultats, parId, pronostics = [] } = donnees
@@ -50,7 +51,7 @@ export default function OngletHistorique({ donnees, moi }) {
                   <PastilleEquipe abbrev={m.equipe_dom} taille="petite" />
                 </span>
                 <span className="historique-moi">
-                  {mien ? `${mien.points} pt${mien.points > 1 ? 's' : ''}` : ''}
+                  {mien ? `${pts(mien.points)} pt${mien.points > 1 ? 's' : ''}` : ''}
                   {mien?.bonus > 0 && <span className="historique-cible" title="Pointage deviné exact"> 🎯</span>}
                 </span>
               </button>
@@ -89,7 +90,7 @@ export default function OngletHistorique({ donnees, moi }) {
                             </span>
                           )}
                         </span>
-                        <span className="details-points">{l.points}</span>
+                        <span className="details-points">{pts(l.points)}</span>
                       </li>
                     )
                   })}

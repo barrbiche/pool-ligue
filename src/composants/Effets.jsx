@@ -70,14 +70,14 @@ export function Compteur({ valeur, duree = 900 }) {
     const pas = (t) => {
       const p = Math.min(1, (t - t0) / duree)
       const adouci = 1 - Math.pow(1 - p, 3)
-      setAffiche(Math.round(depart + (valeur - depart) * adouci))
+      setAffiche(p < 1 ? Math.round(depart + (valeur - depart) * adouci) : valeur)
       if (p < 1) raf = requestAnimationFrame(pas)
       else departRef.current = valeur
     }
     raf = requestAnimationFrame(pas)
     return () => cancelAnimationFrame(raf)
   }, [valeur, duree])
-  return <span className="compteur">{affiche}</span>
+  return <span className="compteur">{Number(affiche || 0).toLocaleString('fr-CA', { maximumFractionDigits: 1 })}</span>
 }
 
 // ---------------------------------------------------------------------------

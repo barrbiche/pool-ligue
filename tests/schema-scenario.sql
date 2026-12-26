@@ -207,6 +207,13 @@ begin
   assert pl_lien_public((select val::uuid from t where cle='pool'), false) is null, 'lien retiré';
   assert (select lien_public from pl_pools where id = (select val::uuid from t where cle='pool')) is null, 'plus de lien';
 end $$;
+-- Pointage choisi par le créateur : défaut = province, demi-points permis
+do $$ begin
+  assert (select (pointage ->> 'passe_an')::numeric from pl_pools where id = (select val::uuid from t where cle='pool')) = 0.5, 'défaut province';
+  perform pl_regler_pointage((select val::uuid from t where cle='pool'), '{"but": 3, "passe": 1.5, "but_an": 0, "passe_an": 0, "but_dn": 1, "passe_dn": 0.5, "but_gagnant": 2, "chapeau": 4, "devine": 1}'::jsonb);
+  assert (select (pointage ->> 'passe')::numeric from pl_pools where id = (select val::uuid from t where cle='pool')) = 1.5, 'pointage enregistré';
+end $$;
+select pg_temp.doit_echouer($$select pl_regler_pointage((select val::uuid from t where cle='pool'), '{"but": 0.3, "passe": 1, "but_an": 0, "passe_an": 0, "but_dn": 0, "passe_dn": 0, "but_gagnant": 0, "chapeau": 0, "devine": 0}'::jsonb)$$, 'demi-point');
 
 -- Pool de la province : le serveur écrit et note, tout le monde voit le classement
 reset role;

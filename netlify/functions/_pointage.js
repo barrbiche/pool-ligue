@@ -1,14 +1,40 @@
 // Règles de pointage d'un pool (pur : utilisé par le site et les fonctions).
-export const POINTAGE_DEFAUT = { but: 2, passe: 1, chapeau: 3, devine: 2 }
+// Par défaut, le même pointage que le pool de la province, plus le pointage deviné.
+export const POINTAGE_DEFAUT = {
+  but: 2,
+  passe: 1,
+  but_an: 1,
+  passe_an: 0.5,
+  but_dn: 2,
+  passe_dn: 1,
+  but_gagnant: 1,
+  chapeau: 3,
+  devine: 2,
+}
 
-// Valeurs propres : des entiers de 0 à 10, les manquantes prennent le défaut.
+// Valeurs propres : de 0 à 10, par demi-point; les manquantes prennent le défaut.
 export function reglesPointage(brut) {
   const r = { ...POINTAGE_DEFAUT }
   for (const cle of Object.keys(POINTAGE_DEFAUT)) {
     const v = Number(brut?.[cle])
-    if (Number.isInteger(v) && v >= 0 && v <= 10) r[cle] = v
+    if (brut?.[cle] !== null && brut?.[cle] !== undefined && brut?.[cle] !== '' && Number.isFinite(v) && v >= 0 && v <= 10 && Number.isInteger(v * 2)) r[cle] = v
   }
   return r
+}
+
+// Points d'un joueur selon des règles : d = { buts, passes, an, dn, pan, pdn, bg }.
+// Les bonus (AN, DN, but gagnant, tour du chapeau) s'ajoutent aux points de base.
+export function pointsSelonRegles(d, R) {
+  return (
+    (d.buts || 0) * R.but +
+    (d.passes || 0) * R.passe +
+    (d.an || 0) * R.but_an +
+    (d.pan || 0) * R.passe_an +
+    (d.dn || 0) * R.but_dn +
+    (d.pdn || 0) * R.passe_dn +
+    (d.bg || 0) * R.but_gagnant +
+    ((d.buts || 0) >= 3 ? R.chapeau : 0)
+  )
 }
 
 
@@ -45,7 +71,7 @@ export function butGagnant(buts) {
 }
 
 // Détail des points d'un joueur. Le but gagnant compte seulement une fois le match fini.
-export function detailProvince(buts, nhlId, fini = false) {
+export function detailProvince(buts, nhlId, fini = false, regles = POINTAGE_PROVINCE) {
   const id = Number(nhlId)
   const d = { buts: 0, passes: 0, an: 0, dn: 0, pan: 0, pdn: 0, bg: 0 }
   for (const b of buts || []) {
@@ -62,22 +88,10 @@ export function detailProvince(buts, nhlId, fini = false) {
     }
   }
   if (fini && Number(butGagnant(buts)?.joueur_id) === id) d.bg = 1
-  return { ...d, points: pointsProvince(d) }
+  return { ...d, points: pointsSelonRegles(d, regles) }
 }
 
-export function pointsProvince(d) {
-  const P = POINTAGE_PROVINCE
-  return (
-    (d.buts || 0) * P.but +
-    (d.passes || 0) * P.passe +
-    (d.an || 0) * P.but_an +
-    (d.pan || 0) * P.passe_an +
-    (d.dn || 0) * P.but_dn +
-    (d.pdn || 0) * P.passe_dn +
-    (d.bg || 0) * P.but_gagnant +
-    ((d.buts || 0) >= 3 ? P.chapeau : 0)
-  )
-}
+export const pointsProvince = (d) => pointsSelonRegles(d, POINTAGE_PROVINCE)
 
 // Les buts bruts de l'API de la LNH (score du jour) au format du site.
 export const butsDeLApi = (goals) =>

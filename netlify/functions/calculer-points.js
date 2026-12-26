@@ -1,10 +1,9 @@
 // Cron : dès qu'un match est fini, calcule les points de chaque membre des
-// pools concernés (2 par but, 1 par passe, +3 pour un tour du chapeau, +2
-// pour le pointage deviné exact) et envoie à chacun son résultat. Un même match de la LNH peut servir à
+// pools concernés (selon le pointage du pool : buts, passes, bonus AN / DN,
+// but gagnant, tour du chapeau, pointage deviné) et envoie à chacun son résultat. Un même match de la LNH peut servir à
 // plusieurs pools : on ne va chercher son boxscore qu'une seule fois.
 import {
   bonusPronostic,
-  butsSpeciaux,
   calculerPointage,
   phraseRang,
   rangsAvantApres,
@@ -15,6 +14,7 @@ import {
   statsDuBoxscore,
   urls,
 } from './_commun.js'
+import { butsDeLApi, detailProvince } from './_pointage.js'
 
 // Appelé par le cron « orchestre » (plus de planification à part).
 
@@ -67,9 +67,10 @@ export async function calculerPoints({ supabase, lire, notifier, poolId = null, 
       const stats = statsDuBoxscore(boxscore)
       const date = dateMontreal(matchsDuPool[0].date_match)
       if (!scoresParDate.has(date)) scoresParDate.set(date, await lire(urls.scoreDuJour(date)).catch(() => null))
-      const speciaux = butsSpeciaux(scoresParDate.get(date), gameId)
+      const jeu = (scoresParDate.get(date)?.games || []).find((g) => Number(g.id) === Number(gameId))
+      const buts = butsDeLApi(jeu?.goals)
       for (const m of matchsDuPool) {
-        await terminerMatch(supabase, m, boxscore, stats, notifier, speciaux)
+        await terminerMatch(supabase, m, boxscore, stats, notifier, buts)
         bilan.matchsTermines.push(m.id)
       }
     } catch (err) {
@@ -79,7 +80,7 @@ export async function calculerPoints({ supabase, lire, notifier, poolId = null, 
   return bilan
 }
 
-async function terminerMatch(supabase, match, boxscore, stats, notifier, speciaux = new Map()) {
+async function terminerMatch(supabase, match, boxscore, stats, notifier, buts = []) {
   const { data: choix, error } = await supabase
     .from('pl_choix')
     .select('user_id, joueur_nhl_id, joueur_nom')
@@ -104,7 +105,10 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier, speciau
 
   const lignes = (choix || []).map((c) => {
     const s = stats.get(Number(c.joueur_nhl_id)) || { buts: 0, passes: 0 }
-    const pointage = calculerPointage(s.buts, s.passes, regles)
+    // Buts et passes : le sommaire du match fait foi. AN, DN et but gagnant : la liste des buts.
+    const sp = detailProvince(buts, c.joueur_nhl_id, true)
+    const extra = { an: sp.an, dn: sp.dn, pan: sp.pan, pdn: sp.pdn, bg: sp.bg }
+    const pointage = calculerPointage(s.buts, s.passes, regles, extra)
     const bonus = bonusPronostic(parUser[c.user_id], scoreDom, scoreVis, regles)
     return {
       match_id: match.id,
@@ -118,13 +122,14 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier, speciau
       points: (pointage.points + bonus) * (avecJoker.has(c.user_id) ? 2 : 1),
       bonus,
       joker: avecJoker.has(c.user_id),
-      buts_an: speciaux.get(Number(c.joueur_nhl_id))?.an || 0,
-      buts_dn: speciaux.get(Number(c.joueur_nhl_id))?.dn || 0,
+      buts_an: sp.an,
+      buts_dn: sp.dn,
+      extra,
     }
   })
   if (lignes.length) {
     // Colonnes « bonus » ou « joker » absentes (SQL pas roulé) : on les enlève et on réessaie.
-    let aEnvoyer = lignes
+    let aEnvoyer = lignes.map(({ extra: _, ...l }) => l)
     let { error: e } = await supabase.from('pl_resultats').upsert(aEnvoyer, { onConflict: 'match_id,user_id' })
     let col
     while (e && (col = ['buts_an', 'buts_dn', 'joker', 'bonus'].find((c) => c in aEnvoyer[0] && new RegExp(c, 'i').test(e.message || '')))) {
@@ -172,7 +177,7 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier, speciau
   }
 
   for (const l of lignes) {
-    const pointsJoueur = calculerPointage(l.buts, l.passes, regles).points
+    const pointsJoueur = calculerPointage(l.buts, l.passes, regles, l.extra).points
     let corps =
       pointsJoueur > 0
         ? `${l.joueur_nom} : ${l.buts} but${l.buts > 1 ? 's' : ''}, ${l.passes} passe${l.passes > 1 ? 's' : ''}. +${pointsJoueur} pts${l.tour_chapeau ? ' avec le tour du chapeau!' : '.'}`

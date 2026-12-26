@@ -329,11 +329,15 @@ test('quartier général : liste les problèmes', () => {
 import { calculerPointage, bonusPronostic, rangsAvantApres, phraseRang, reglesPointage } from '../netlify/functions/_commun.js'
 
 test('pointage choisi par le créateur', () => {
-  assert.deepEqual(reglesPointage(null), { but: 2, passe: 1, chapeau: 3, devine: 2 })
-  assert.deepEqual(reglesPointage({ but: 3, passe: '2', chapeau: 99, devine: -1 }), { but: 3, passe: 2, chapeau: 3, devine: 2 })
-  const r = reglesPointage({ but: 3, passe: 2, chapeau: 5, devine: 4 })
+  const defaut = { but: 2, passe: 1, but_an: 1, passe_an: 0.5, but_dn: 2, passe_dn: 1, but_gagnant: 1, chapeau: 3, devine: 2 }
+  assert.deepEqual(reglesPointage(null), defaut)
+  // Les vieux pools (4 valeurs) gardent leurs valeurs et prennent le défaut pour le reste
+  assert.deepEqual(reglesPointage({ but: 3, passe: '2', chapeau: 99, devine: -1, passe_an: 0.7 }), { ...defaut, but: 3, passe: 2 })
+  assert.equal(reglesPointage({ passe_an: 1.5 }).passe_an, 1.5)
+  const r = reglesPointage({ but: 3, passe: 2, chapeau: 5, devine: 4, but_an: 0, but_dn: 0, passe_an: 0, passe_dn: 0, but_gagnant: 0 })
   assert.equal(calculerPointage(3, 1, r).points, 3 * 3 + 2 + 5)
   assert.equal(calculerPointage(1, 1).points, 3)
+  assert.equal(calculerPointage(1, 1, reglesPointage(null), { an: 1, pan: 1, bg: 1 }).points, 3 + 1 + 0.5 + 1)
   assert.equal(bonusPronostic({ score_dom: 2, score_vis: 1 }, 2, 1, r), 4)
 })
 

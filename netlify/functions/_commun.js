@@ -288,14 +288,15 @@ export function prochainAChoisir(ordre, idsAyantChoisi) {
 // valeurs (pl_pools.pointage); ça s'applique aux matchs calculés ensuite.
 // ---------------------------------------------------------------------------
 
-import { POINTAGE_DEFAUT, reglesPointage } from './_pointage.js'
+import { POINTAGE_DEFAUT, pointsSelonRegles, reglesPointage } from './_pointage.js'
 export { POINTAGE_DEFAUT, reglesPointage }
 
-export function calculerPointage(buts, passes, regles = POINTAGE_DEFAUT) {
+// extra : { an, dn, pan, pdn, bg } (buts et passes en AN / DN, but gagnant).
+export function calculerPointage(buts, passes, regles = POINTAGE_DEFAUT, extra = {}) {
   const tourChapeau = buts >= 3
   return {
     tour_chapeau: tourChapeau,
-    points: buts * regles.but + passes * regles.passe + (tourChapeau ? regles.chapeau : 0),
+    points: pointsSelonRegles({ ...extra, buts, passes }, { ...POINTAGE_DEFAUT, ...regles }),
   }
 }
 

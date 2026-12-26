@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useDonnees } from '../lib/useDonnees'
 import { statsPool } from '../lib/statsPool'
 import { decompte, heure, jourCourt, useMaintenant } from '../lib/temps'
-import { rangFr } from '../lib/format'
+import { rangFr, pts } from '../lib/format'
 import { equipe, couleurSurFonce } from '../../netlify/functions/_equipes.js'
 import { LogoEquipe, PastilleMembre, Photo } from './Pastilles'
 import ListeBlesses from './Blesses'
@@ -135,7 +135,7 @@ function ClassementMini({ donnees, classement, moi, allerA, voirMembre }) {
                 <span className="classement-mini-barre" style={{ '--part': meneur ? c.points / meneur : 0, '--couleur': c.couleur }} />
               </button>
               {r ? <Photo nhlId={r.joueur_nhl_id} taille={28} /> : <span />}
-              <b className="classement-mini-points">{c.points}</b>
+              <b className="classement-mini-points">{pts(c.points)}</b>
             </li>
           )
         })}
@@ -201,7 +201,7 @@ function EquipesDuPool({ equipes, eliminees }) {
                       : ' '}
                 </span>
               </span>
-              {c && <b className="equipe-pool-points">{c.points}</b>}
+              {c && <b className="equipe-pool-points">{pts(c.points)}</b>}
             </li>
           )
         })}

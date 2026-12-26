@@ -1,4 +1,4 @@
-import { libelleSaison } from '../lib/format'
+import { libelleSaison, pts } from '../lib/format'
 import { naviguer } from '../lib/routeur'
 
 const noms = (liste) => (liste.length < 2 ? liste[0] : `${liste.slice(0, -1).join(', ')} et ${liste[liste.length - 1]}`)
@@ -22,7 +22,7 @@ export function BanniereChampion({ pool, champions, points, grande = false, onCl
         <span className="banniere-detail">
           {pool.nom}
           <br />
-          {libelleSaison(pool.saison)}, {points} pts
+          {libelleSaison(pool.saison)}, {pts(points)} pts
         </span>
       </div>
     </Balise>

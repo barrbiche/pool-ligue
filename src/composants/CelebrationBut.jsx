@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { equipe } from '../../netlify/functions/_equipes.js'
 import { useEffets } from './Effets'
 import { LogoEquipe, Photo } from './Pastilles'
+import { pts } from '../lib/format'
 
 const FORCES = { pp: 'en avantage numérique', sh: 'en désavantage numérique' }
 
@@ -89,7 +90,7 @@ export default function CelebrationBut() {
         {mien && (
           <div className="celebration-mien">
             {mien.role === 'but' ? 'Ton joueur a marqué!' : 'Ton joueur a une passe!'}
-            <span className="provisoire marque">+{mien.points}</span>
+            <span className="provisoire marque">+{pts(mien.points)}</span>
           </div>
         )}
       </div>

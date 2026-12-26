@@ -10,6 +10,7 @@ import PanneauPool from './PanneauPool'
 import PageMembre from './PageMembre'
 import OngletBracket from './OngletBracket'
 import { oublierResumePools } from '../lib/resumePools'
+import { pts } from '../lib/format'
 
 // Quatre onglets (cinq en séries) : les stats du pool sont sous le classement,
 // et la LNH est dans le menu du site.
@@ -172,7 +173,7 @@ export default function Pool({ poolId, session, profil }) {
           <span className="entete-pool-nom">{donnees ? donnees.pool.nom : ' '}</span>
           {maLigne && (
             <span className="entete-pool-rang">
-              {maLigne.rang === 1 ? '1er' : `${maLigne.rang}e`} sur {classement.length}, {maLigne.points} pts
+              {maLigne.rang === 1 ? '1er' : `${maLigne.rang}e`} sur {classement.length}, {pts(maLigne.points)} pts
             </span>
           )}
         </div>

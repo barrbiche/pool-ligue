@@ -3,6 +3,7 @@ import { NOM_SITE } from '../lib/marque'
 import { equipe } from '../../netlify/functions/_equipes.js'
 import { useEffets } from './Effets'
 import { lireFonction } from '../lib/api'
+import { pts } from '../lib/format'
 
 // Images à partager (Messenger, Facebook, texto) dessinées dans le
 // navigateur : 1080 × 1350, le format portrait des réseaux sociaux. Pas de
@@ -151,7 +152,7 @@ export async function imageMatch({ pool, match, ligne, lignes, parId, moi, numer
   ctx.shadowColor = 'rgba(255, 77, 94, 0.6)'
   ctx.shadowBlur = 40
   ctx.font = `800 210px ${LED}`
-  ctx.fillText(`+${ligne.points}`, L / 2, 420)
+  ctx.fillText(`+${pts(ligne.points)}`, L / 2, 420)
   ctx.shadowBlur = 0
   ctx.fillStyle = '#e9eef5'
   ctx.font = `900 64px ${TITRE}`
@@ -297,7 +298,7 @@ export function BoutonPartagerMatch({ pool, match, ligne, lignes, parId, moi }) 
     <BoutonPartager
       libelle="Partager mon match"
       nomFichier="pool-ligue-mon-match.png"
-      texte={`${ligne.points} pts avec ${ligne.joueur_nom} dans ${pool.nom}!`}
+      texte={`${pts(ligne.points)} pts avec ${ligne.joueur_nom} dans ${pool.nom}!`}
       fabriquer={async () => {
         // Le numéro et l'équipe du joueur, pour son chandail
         const fiche = await lireFonction(`joueur?id=${ligne.joueur_nhl_id}`, 15 * 60e3).catch(() => null)

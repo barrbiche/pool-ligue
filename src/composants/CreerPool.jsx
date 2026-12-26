@@ -22,6 +22,17 @@ export default function CreerPool() {
   const [nom, setNom] = useState('')
   const [type, setType] = useState('saison')
   const [equipes, setEquipes] = useState([])
+  const [nbHasard, setNbHasard] = useState(4)
+  // Tirage au hasard : remplace la sélection par nbHasard équipes.
+  const tirer = () => {
+    const melange = EQUIPES.map((e) => e.abbrev)
+    for (let i = melange.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[melange[i], melange[j]] = [melange[j], melange[i]]
+    }
+    setEquipes(melange.slice(0, nbHasard))
+    setErreur('')
+  }
   const [erreur, setErreur] = useState('')
   const [occupe, setOccupe] = useState(false)
   const { toast } = useEffets()
@@ -138,6 +149,27 @@ export default function CreerPool() {
             <p className="creer-sous-titre">
               À chaque match de ces équipes, chacun choisit un joueur. Plus t’en prends, plus ça bouge.
             </p>
+
+            <div className="creer-hasard">
+              <span className="creer-hasard-texte">
+                <b>Au hasard</b>
+                <span className="discret">Le site tire les équipes pour toi. Tu peux en changer après.</span>
+              </span>
+              <div className="creer-hasard-actions">
+                <div className="pointage-compteur">
+                  <button type="button" onClick={() => setNbHasard((n) => Math.max(1, n - 1))} disabled={nbHasard <= 1} aria-label="Une équipe de moins">
+                    −
+                  </button>
+                  <b>{nbHasard}</b>
+                  <button type="button" onClick={() => setNbHasard((n) => Math.min(EQUIPES.length, n + 1))} disabled={nbHasard >= EQUIPES.length} aria-label="Une équipe de plus">
+                    +
+                  </button>
+                </div>
+                <button type="button" className="bouton-secondaire" onClick={tirer}>
+                  🎲 Tirer {nbHasard} équipe{nbHasard > 1 ? 's' : ''}
+                </button>
+              </div>
+            </div>
 
             {['Est', 'Ouest'].map((c) => (
               <section key={c} className="creer-conference">

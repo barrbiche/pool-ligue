@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { naviguer } from '../lib/routeur'
 import { statsPool } from '../lib/statsPool'
 import { PastilleMembre, Photo } from './Pastilles'
+import { pts } from '../lib/format'
 
 const COULEUR_EX_AEQUO = '#4a5a75'
 const decimal = new Intl.NumberFormat('fr-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -71,7 +72,7 @@ export default function OngletStats({ donnees, moi, voirMembre }) {
                   <span className="fetiche-nom">
                     <LienJoueur id={m.favori.nhl_id} nom={m.favori.nom} />
                     <span className="discret">
-                      {m.favori.points} pt{m.favori.points > 1 ? 's' : ''} avec lui
+                      {pts(m.favori.points)} pt{m.favori.points > 1 ? 's' : ''} avec lui
                     </span>
                   </span>
                 </span>
@@ -115,7 +116,7 @@ export default function OngletStats({ donnees, moi, voirMembre }) {
                   </span>
                 </span>
                 <span className="palmares-valeur">
-                  <b>{j.points}</b> pts
+                  <b>{pts(j.points)}</b> pts
                 </span>
               </li>
             ))}
@@ -177,7 +178,7 @@ export default function OngletStats({ donnees, moi, voirMembre }) {
                   <td>{m.chapeaux}</td>
                   <td>{m.faits ? `${m.exacts}/${m.faits}` : '–'}</td>
                   <td>{decimal.format(m.moyenne)}</td>
-                  <td className="feuille-points">{m.points}</td>
+                  <td className="feuille-points">{pts(m.points)}</td>
                 </tr>
               ))}
             </tbody>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { lireFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { NOM_SITE } from '../lib/marque'
-import { libelleSaison } from '../lib/format'
+import { libelleSaison, pts } from '../lib/format'
 import { statsPool } from '../lib/statsPool'
 import { jourCourt } from '../lib/temps'
 import { CourbeCourse } from './Graphiques'
@@ -140,7 +140,7 @@ function Contenu({ donnees, classement, stats, allerAuSite, connecte }) {
                   </span>
                 </span>
                 <span />
-                <b className="classement-mini-points">{c.points}</b>
+                <b className="classement-mini-points">{pts(c.points)}</b>
               </li>
             ))}
           </ol>
@@ -203,7 +203,7 @@ function Contenu({ donnees, classement, stats, allerAuSite, connecte }) {
                         <span>{parId[r.user_id].pseudo}</span>
                         <Photo nhlId={r.joueur_nhl_id} taille={24} />
                         <span className="discret">{r.joueur_nom}</span>
-                        <b>{r.points}</b>
+                        <b>{pts(r.points)}</b>
                       </li>
                     ))}
                 </ul>

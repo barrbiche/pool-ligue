@@ -3,7 +3,7 @@ import { naviguer } from '../lib/routeur'
 import { pointsDuJoueur, statsPool } from '../lib/statsPool'
 import { badgesMembre } from '../lib/badges'
 import { jourCourt } from '../lib/temps'
-import { rangFr } from '../lib/format'
+import { rangFr, pts } from '../lib/format'
 import { CourbeCourse } from './Graphiques'
 import { PastilleMembre, Photo } from './Pastilles'
 
@@ -78,7 +78,7 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
             {uid === moi && <span className="etiquette">Toi</span>}
           </h2>
           <p className="membre-place">
-            {place ? `${rangFr(place.rang)} sur ${classement.length}` : ''} <b>{s.points} pts</b>
+            {place ? `${rangFr(place.rang)} sur ${classement.length}` : ''} <b>{pts(s.points)} pts</b>
           </p>
         </div>
       </header>
@@ -170,7 +170,7 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
                 <span className="palmares-nom">
                   <LienJoueur id={j.nhl_id} nom={j.nom} />
                   <span className="discret">
-                    {j.points} pt{j.points > 1 ? 's' : ''} avec lui
+                    {pts(j.points)} pt{j.points > 1 ? 's' : ''} avec lui
                   </span>
                 </span>
                 <span className="palmares-valeur">
@@ -205,7 +205,7 @@ export default function PageMembre({ donnees, classement, membre: uid, moi, onRe
                     {r.joker ? ', 🃏 x2' : ''}
                   </span>
                 </span>
-                <b className={`choix-membre-points${r.points === 0 ? ' zero' : ''}`}>{r.points}</b>
+                <b className={`choix-membre-points${r.points === 0 ? ' zero' : ''}`}>{pts(r.points)}</b>
               </li>
             ))}
           </ul>

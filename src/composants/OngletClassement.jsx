@@ -4,6 +4,7 @@ import { CourbeCourse } from './Graphiques'
 import LaUne from './LaUne'
 import { BanniereChampion } from './Temple'
 import { BoutonPartagerClassement } from './Partage'
+import { pts } from '../lib/format'
 
 // Totaux de chaque membre actuel, avec les ex aequo au même rang.
 export function calculerClassement({ membres, resultats, matchs }) {
@@ -63,7 +64,7 @@ export default function OngletClassement({ classement, moi, donnees, voirMembre 
       <div className="meneur">
         <span className="meneur-led">
           <span className="led-fond" aria-hidden="true">{String(meneur.points).replace(/./g, '8')}</span>
-          <span className="led-texte">{meneur.points}</span>
+          <span className="led-texte">{pts(meneur.points)}</span>
         </span>
         <span className="meneur-texte">
           <span>{classement.filter((c) => c.rang === 1).map((c) => c.pseudo).join(', ')} en tête</span>

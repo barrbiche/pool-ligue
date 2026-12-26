@@ -88,7 +88,7 @@ function Membres({ donnees, moi, createur, recharger }) {
   )
 }
 
-const pts = (n) => `${n} point${n > 1 ? 's' : ''}`
+const pts = (n) => `${Number(n).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} point${n > 1 ? 's' : ''}`
 
 function Reglements({ pool, nbMembres }) {
   const r = reglesPointage(pool.pointage)
@@ -113,7 +113,10 @@ function Reglements({ pool, nbMembres }) {
         </li>
         <li>Tu peux changer de joueur jusqu’au début du match, s’il n’est pas déjà pris.</li>
         <li>
-          Pointage : {pts(r.but)} par but, {pts(r.passe)} par passe, {pts(r.chapeau)} de plus pour un tour du chapeau.
+          Pointage : {pts(r.but)} par but, {pts(r.passe)} par passe. En plus : but en avantage numérique +{virgule(r.but_an)}, passe en
+          avantage numérique +{virgule(r.passe_an)}, but en désavantage numérique +{virgule(r.but_dn)}, passe en désavantage numérique +
+          {virgule(r.passe_dn)}, but gagnant +{virgule(r.but_gagnant)}, tour du chapeau +{virgule(r.chapeau)}. Les buts en tirs de barrage ne
+          comptent pas.
         </li>
         <li>
           Pointage deviné : devine le pointage final de chaque match (prolongation et tirs de barrage compris). Pile
@@ -158,9 +161,15 @@ function Gestion({ donnees, recharger }) {
 const CHAMPS_POINTAGE = [
   ['but', 'Un but'],
   ['passe', 'Une passe'],
+  ['but_an', 'But en avantage numérique (en plus)'],
+  ['passe_an', 'Passe en avantage numérique (en plus)'],
+  ['but_dn', 'But en désavantage numérique (en plus)'],
+  ['passe_dn', 'Passe en désavantage numérique (en plus)'],
+  ['but_gagnant', 'But gagnant (en plus)'],
   ['chapeau', 'Tour du chapeau (en plus)'],
-  ['devine', 'Pointage deviné'],
+  ['devine', 'Pointage deviné exact'],
 ]
+const virgule = (n) => Number(n).toLocaleString('fr-CA', { maximumFractionDigits: 1 })
 
 function ReglerPointage({ pool, recharger }) {
   const { toast } = useEffets()
@@ -171,13 +180,7 @@ function ReglerPointage({ pool, recharger }) {
   const changer = (cle, delta) => setValeurs((v) => ({ ...v, [cle]: Math.max(0, Math.min(10, v[cle] + delta)) }))
   async function enregistrer() {
     setEnvoi(true)
-    const { error } = await supabase.rpc('pl_regler_pointage', {
-      p_pool: pool.id,
-      p_but: valeurs.but,
-      p_passe: valeurs.passe,
-      p_chapeau: valeurs.chapeau,
-      p_devine: valeurs.devine,
-    })
+    const { error } = await supabase.rpc('pl_regler_pointage', { p_pool: pool.id, p_regles: valeurs })
     setEnvoi(false)
     if (error) {
       const manque = /pl_regler_pointage|pointage/.test(error.message || '') && /function|column/i.test(error.message || '')
@@ -194,11 +197,11 @@ function ReglerPointage({ pool, recharger }) {
           <div key={cle} className="pointage-ligne">
             <span>{libelle}</span>
             <div className="pointage-compteur">
-              <button type="button" onClick={() => changer(cle, -1)} aria-label={`Moins pour ${libelle}`} disabled={valeurs[cle] <= 0}>
+              <button type="button" onClick={() => changer(cle, -0.5)} aria-label={`Moins pour ${libelle}`} disabled={valeurs[cle] <= 0}>
                 −
               </button>
-              <b>{valeurs[cle]}</b>
-              <button type="button" onClick={() => changer(cle, 1)} aria-label={`Plus pour ${libelle}`} disabled={valeurs[cle] >= 10}>
+              <b>{virgule(valeurs[cle])}</b>
+              <button type="button" onClick={() => changer(cle, 0.5)} aria-label={`Plus pour ${libelle}`} disabled={valeurs[cle] >= 10}>
                 +
               </button>
             </div>

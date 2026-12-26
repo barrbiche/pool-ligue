@@ -44,3 +44,6 @@ export function nomCourt(nom) {
   const [prenom, ...reste] = String(nom || '').trim().split(/\s+/)
   return reste.length ? `${prenom.charAt(0)}. ${reste.join(' ')}` : prenom || ''
 }
+
+// Points d'un pool : 12,5 plutôt que 12.5
+export const pts = (n) => Number(n || 0).toLocaleString('fr-CA', { maximumFractionDigits: 1 })

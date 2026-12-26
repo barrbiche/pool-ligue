@@ -1,6 +1,6 @@
 import { heure, heureLimite, jourCourt } from '../lib/temps'
 import { estEnDirect, pointsProvisoires } from '../lib/direct'
-import { rangFr } from '../lib/format'
+import { rangFr, pts } from '../lib/format'
 import { LogoEquipe, Photo } from './Pastilles'
 
 // Vrai si c'est à moi de choisir mon joueur pour le prochain match du pool.
@@ -34,7 +34,7 @@ export default function StatutPool({ pool, moi, matchsDuJour }) {
           {mien.joueur_nom}
           {provisoire && (
             <>
-              <span className={`provisoire${provisoire.points > 0 ? ' marque' : ''}`}>+{provisoire.points}</span>
+              <span className={`provisoire${provisoire.points > 0 ? ' marque' : ''}`}>+{pts(provisoire.points)}</span>
               <span className="discret"> en direct</span>
             </>
           )}

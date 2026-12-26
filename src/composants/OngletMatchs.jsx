@@ -14,7 +14,7 @@ import CarteJoker from './CarteJoker'
 import { useMatchEnDirect } from '../lib/useDirect'
 import { pointsProvisoires } from '../lib/direct'
 import { reglesPointage } from '../../netlify/functions/_pointage.js'
-import { nomCourt } from '../lib/format'
+import { nomCourt, pts } from '../lib/format'
 
 export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
   const { pool, matchs, choix, parId, bloques, membres } = donnees
@@ -223,7 +223,7 @@ function Provisoire({ jeu, nhlId, regles }) {
   const p = pointsProvisoires(jeu, nhlId, regles)
   return (
     <span className={`provisoire${p.points > 0 ? ' marque' : ''}`} title={`${p.buts} but(s), ${p.passes} passe(s) jusqu'ici`}>
-      +{p.points}
+      +{pts(p.points)}
     </span>
   )
 }
