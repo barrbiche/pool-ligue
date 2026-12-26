@@ -5,6 +5,7 @@ import { rangFr } from '../lib/format'
 import { useResumePools } from '../lib/resumePools'
 import { Feuille } from './Effets'
 import BoutonNotifications from './BoutonNotifications'
+import { useEstAdmin } from './QuartierGeneral'
 
 // Le menu complet : un bouton « Menu » qui ouvre toutes les pages du site,
 // regroupées, avec un raccourci vers chacun de tes pools.
@@ -88,6 +89,7 @@ function Lien({ chemin, titre, valeur, aller }) {
 }
 
 function ContenuMenu({ moi, aller }) {
+  const admin = useEstAdmin(moi)
   return (
     <nav className="menu-complet" aria-label="Toutes les pages">
       <section className={moi ? 'menu-deja-en-bas' : ''}>
@@ -113,6 +115,7 @@ function ContenuMenu({ moi, aller }) {
         {moi ? (
           <>
             <div className="menu-notif"><BoutonNotifications /></div>
+            {admin && <Lien chemin="/qg" titre="Quartier général" valeur="Admin" aller={aller} />}
             <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
             <button type="button" className="menu-lien menu-deconnexion" onClick={() => supabase.auth.signOut()}>
               <span className="menu-lien-titre">Déconnexion</span>

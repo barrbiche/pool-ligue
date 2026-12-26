@@ -58,5 +58,31 @@ export async function handler() {
     await etape('points', () => calculerPoints({ supabase, lire: fetchJson, notifier }))
     await etape('province', () => calculerProvince({ supabase, lire: fetchJson }))
   }
+  await noterPassage(supabase, plan, bilan)
   return json(200, bilan)
+}
+
+// Pour le quartier général : le dernier passage (toujours) et une ligne de
+// journal quand le robot a travaillé ou a eu une erreur. Jamais bloquant.
+export function resumerBilan(plan, bilan) {
+  const etapes = Object.keys(bilan).filter((k) => k !== 'plan')
+  const erreurs = etapes.filter((k) => bilan[k]?.erreur).map((k) => `${k} : ${bilan[k].erreur}`)
+  if (!etapes.length) return null
+  return {
+    niveau: erreurs.length ? 'erreur' : 'info',
+    message: erreurs.length ? erreurs.join(' | ').slice(0, 500) : `OK : ${etapes.join(', ')}`,
+  }
+}
+
+async function noterPassage(supabase, plan, bilan) {
+  try {
+    await supabase.from('pl_etat').upsert({ cle: 'orchestre', valeur: bilan, maj: new Date().toISOString() })
+    const ligne = resumerBilan(plan, bilan)
+    if (ligne) await supabase.from('pl_journal').insert({ source: 'orchestre', ...ligne })
+    if (plan.synchro) {
+      await supabase.from('pl_journal').delete().lt('quand', new Date(Date.now() - 30 * 24 * H).toISOString())
+    }
+  } catch {
+    // Tables du quartier général pas encore créées : on ignore.
+  }
 }

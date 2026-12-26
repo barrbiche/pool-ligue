@@ -8206,3 +8206,138 @@ button.banniere {
     padding: 0.55rem 1rem 0.65rem;
   }
 }
+
+/* ==========================================================================
+   Quartier général (admin)
+   ========================================================================== */
+
+.qg-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.qg-entete .titre-page {
+  margin: 0;
+}
+
+.qg-etat {
+  padding: 1rem 1.1rem;
+  border-radius: 14px;
+  margin-bottom: 1rem;
+  border: 1px solid;
+}
+
+.qg-etat b {
+  font-size: 1.15rem;
+}
+
+.qg-etat ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.qg-etat-ok {
+  background: color-mix(in srgb, #2fbf71 14%, var(--surface));
+  border-color: color-mix(in srgb, #2fbf71 45%, transparent);
+}
+
+.qg-etat-probleme {
+  background: color-mix(in srgb, var(--rouge) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--rouge) 45%, transparent);
+}
+
+.qg-grille {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .qg-grille {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qg-journal {
+    grid-column: 1 / -1;
+  }
+}
+
+.qg-carte h2 {
+  margin: 0 0 0.7rem;
+}
+
+.qg-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.qg-liste li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--bordure);
+}
+
+.qg-liste li:first-child {
+  border-top: none;
+}
+
+.qg-liste .discret {
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.qg-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.qg-voyant {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--encre-2);
+}
+
+.qg-voyant.ok {
+  background: #2fbf71;
+  box-shadow: 0 0 8px rgba(47, 191, 113, 0.6);
+}
+
+.qg-voyant.ko {
+  background: var(--rouge);
+  box-shadow: 0 0 8px rgba(255, 77, 94, 0.6);
+}
+
+.qg-chiffres {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+}
+
+.qg-chiffre {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.qg-chiffre b {
+  font-family: var(--f-titre);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.qg-chiffre span {
+  font-size: 0.85rem;
+}
+
+.qg-plus {
+  color: #2fbf71;
+  font-weight: 600;
+}

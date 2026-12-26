@@ -19,6 +19,7 @@ import CeSoir from './composants/CeSoir'
 import Scores from './composants/Scores'
 import Classement from './composants/Classement'
 import PageBlesses from './composants/PageBlesses'
+import QuartierGeneral from './composants/QuartierGeneral'
 
 const CLE_INVITATION = 'invitation-en-attente'
 
@@ -131,6 +132,8 @@ export default function App() {
       page = pageOuverte(route, userId)
     } else if (route.page === 'pool') {
       page = <Pool key={route.id} poolId={route.id} session={session} profil={profil} />
+    } else if (route.page === 'qg') {
+      page = <QuartierGeneral moi={session.user.id} />
     } else if (route.page === 'creer') {
       page = <CreerPool />
     } else if (route.page === 'pools') {

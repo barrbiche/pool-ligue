@@ -296,3 +296,23 @@ test('blessés importants : équipes de ce soir, les meilleurs pointeurs d’abo
   const r = blessesImportants(blessures, joueurs, ['MTL', 'TOR'])
   assert.deepEqual(r.map((b) => b.nom), ['Morgan Rielly', 'Kirby Dach', 'Inconnu Joueur'])
 })
+
+import { resumerBilan } from '../netlify/functions/orchestre.js'
+import { problemes } from '../src/lib/qg.js'
+
+test('journal du robot : rien quand il n’a rien fait, erreur quand une étape plante', () => {
+  assert.equal(resumerBilan({}, { plan: {} }), null)
+  assert.deepEqual(resumerBilan({}, { plan: {}, points: { notes: 3 } }), { niveau: 'info', message: 'OK : points' })
+  const r = resumerBilan({}, { plan: {}, points: { erreur: 'HTTP 500' }, province: {} })
+  assert.equal(r.niveau, 'erreur')
+  assert.match(r.message, /points : HTTP 500/)
+})
+
+test('quartier général : liste les problèmes', () => {
+  const ok = { robot: { maj: new Date().toISOString() }, matchs_en_retard: [], erreurs_24h: 0 }
+  assert.deepEqual(problemes(ok, { tests: [{ nom: 'API', ok: true }] }), [])
+  const mal = { robot: { maj: new Date(Date.now() - 3 * 3600e3).toISOString() }, matchs_en_retard: [{ id: 1 }], erreurs_24h: 2 }
+  const p = problemes(mal, { tests: [{ nom: 'API de la LNH', ok: false, detail: 'HTTP 503' }] })
+  assert.equal(p.length, 4)
+  assert.match(p[0], /robot/)
+})
