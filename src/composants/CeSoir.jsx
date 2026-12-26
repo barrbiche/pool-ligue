@@ -228,7 +228,7 @@ function JoueursEnFeu({ equipes }) {
                 }}
               >
                 <span className="meneur-rang">{i + 1}</span>
-                <Photo abbrev={j.equipe} nom={j.nom} taille={36} />
+                <Photo nhlId={j.id} abbrev={j.equipe} taille={36} />
                 <span className="meneur-nom">
                   <span>
                     {j.nom}
@@ -358,7 +358,7 @@ function Meneurs() {
                 }}
               >
                 <span className="meneur-rang">{i + 1}</span>
-                <Photo abbrev={j.equipe} nom={j.nom} taille={36} />
+                <Photo nhlId={j.id} abbrev={j.equipe} taille={36} />
                 <span className="meneur-nom">
                   <span>{j.nom}</span>
                   <span className="discret">
