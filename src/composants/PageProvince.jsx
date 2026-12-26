@@ -111,7 +111,7 @@ export default function PageProvince({ moi }) {
           <p className="discret ce-soir-date">Gratuit, ouvert à tout le monde</p>
           <h1 className="titre-page">Pool de la province</h1>
           <p className="province-regle">
-            Chaque soir, le site tire <b>{MATCHS_PROVINCE} matchs</b> au hasard. Choisis un joueur dans chacun. Le meilleur de la semaine gagne le titre.
+            Chaque soir, le site tire <b>{MATCHS_PROVINCE} matchs</b> au hasard (tous s’il y en a moins). Choisis un joueur dans chacun. Le meilleur de la semaine gagne le titre.
           </p>
           <PointageProvince />
           <div className="compteurs">
@@ -143,7 +143,7 @@ export default function PageProvince({ moi }) {
 
         <section className="bloc province-choix">
           <div className="bloc-entete">
-            <h2>Tes {MATCHS_PROVINCE} matchs ce soir</h2>
+            <h2>{matchsSoir.length === 1 ? 'Ton match ce soir' : `Tes ${matchsSoir.length || MATCHS_PROVINCE} matchs ce soir`}</h2>
             {moi && matchsSoir.length > 0 && (
               <span className="discret">
                 {nbChoisis} sur {matchsSoir.length} choisi{nbChoisis > 1 ? 's' : ''}
