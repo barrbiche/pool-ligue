@@ -265,22 +265,66 @@ const LIGNES_POINTAGE = [
 ]
 
 function PointageProvince() {
+  const [ouverte, setOuverte] = useState(false)
   return (
-    <details className="province-pointage">
-      <summary>Comment on compte les points</summary>
-      <ul>
-        {LIGNES_POINTAGE.map(([nom, v], i) => (
-          <li key={nom}>
-            <span>{nom}</span>
-            <b>{i < 2 ? `${pts(v)} pt${v > 1 ? 's' : ''}` : `+${pts(v)}`}</b>
-          </li>
-        ))}
-      </ul>
-      <p className="discret">
-        Les bonus s’ajoutent : un but en avantage numérique vaut 2 + 1 = 3 pts. Les tirs de barrage ne comptent pas.
-      </p>
-      <p className="discret">Joker x2 : 2 par saison. Il double les points d’un de tes joueurs.</p>
-    </details>
+    <>
+      <button type="button" className="bouton-secondaire province-aide-bouton" onClick={() => setOuverte(true)}>
+        Comment marche ce pool?
+      </button>
+      <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre="Comment marche ce pool">
+        <div className="province-aide">
+          <h3>Chaque soir</h3>
+          <ul>
+            <li>
+              Le site tire <b>{MATCHS_PROVINCE} matchs au hasard</b> parmi ceux du soir. Les mêmes pour tout le monde. S’il y en a {MATCHS_PROVINCE}{' '}
+              ou moins, ils comptent tous.
+            </li>
+            <li>
+              Tu choisis <b>un joueur dans chacun</b> de ces matchs : un attaquant ou un défenseur d’une des deux équipes. Les gardiens ne
+              comptent pas.
+            </li>
+            <li>Tout le monde peut prendre le même joueur. Pas besoin de te dépêcher.</li>
+            <li>
+              Tu peux changer de joueur jusqu’au <b>début de son match</b>. Après, il est verrouillé.
+            </li>
+            <li>Un match sans joueur choisi vaut 0 point. Un match annulé ou reporté vaut 0 point pour tout le monde.</li>
+          </ul>
+
+          <h3>Les points</h3>
+          <ul className="province-aide-tableau">
+            {LIGNES_POINTAGE.map(([nom, v], i) => (
+              <li key={nom}>
+                <span>{nom}</span>
+                <b>{i < 2 ? `${pts(v)} pt${v > 1 ? 's' : ''}` : `+${pts(v)}`}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="discret">
+            Les bonus s’ajoutent aux points de base. Exemple : un but gagnant en désavantage numérique vaut 2 + 2 + 1 = 5 pts. Les buts en
+            tirs de barrage ne comptent pas, et un match gagné en tirs de barrage n’a pas de but gagnant.
+          </p>
+          <p className="discret">Tes points montent en direct pendant les matchs. Les points officiels arrivent environ 15 minutes après la fin.</p>
+
+          <h3>Le joker x2</h3>
+          <ul>
+            <li>
+              Tu as <b>{JOKERS_PROVINCE} jokers par saison</b>. Touche <b>x2</b> à côté d’un de tes joueurs pour doubler tous ses points, bonus
+              compris.
+            </li>
+            <li>Tu peux le retirer jusqu’au début du match. Si le match est annulé, tu récupères ton joker.</li>
+          </ul>
+
+          <h3>Le classement</h3>
+          <ul>
+            <li>
+              Deux classements : <b>la semaine</b> (du lundi au dimanche) et <b>la saison</b>.
+            </li>
+            <li>Le meilleur de la semaine gagne le titre, affiché en haut de la page la semaine suivante.</li>
+            <li>Tu apparais avec ton pseudo. C’est gratuit et ouvert à tout le Québec.</li>
+          </ul>
+        </div>
+      </Feuille>
+    </>
   )
 }
 
