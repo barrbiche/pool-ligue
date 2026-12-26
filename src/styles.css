@@ -8474,3 +8474,21 @@ button.banniere {
   margin: 0 0 1rem;
   font-size: 1.05rem;
 }
+
+.installer-banniere.sur-cell {
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+}
+
+.sur-cell-qr {
+  border-radius: 8px;
+  display: block;
+}
+
+.sur-cell-feuille {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  text-align: center;
+  padding-bottom: 1rem;
+}
