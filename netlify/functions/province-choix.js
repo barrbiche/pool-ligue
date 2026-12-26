@@ -1,5 +1,5 @@
 // Pool de la province : POST { nhl_game_id, joueur_nhl_id } pour choisir son joueur du soir,
-// ou { action: 'joker', jour, joker: true|false } pour jouer ou retirer son joker x2.
+// ou { action: 'joker', jour, nhl_game_id, joker: true|false } pour jouer ou retirer son joker x2.
 import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from './_commun.js'
 import { basculerJokerProvince, enregistrerChoixProvince } from './_province.js'
 

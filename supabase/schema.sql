@@ -802,7 +802,7 @@ create table if not exists pl_province_choix (
   annule boolean, -- match annulé : 0 pt, le joker est redonné
   points numeric(6,1), -- vide tant que le match n'est pas fini
   updated_at timestamptz not null default now(),
-  primary key (user_id, jour)
+  primary key (user_id, jour, nhl_game_id) -- un joueur par match du soir
 );
 alter table pl_province_choix add column if not exists passes_an int;
 alter table pl_province_choix add column if not exists passes_dn int;
@@ -810,6 +810,13 @@ alter table pl_province_choix add column if not exists but_gagnant int;
 alter table pl_province_choix add column if not exists joker boolean not null default false;
 alter table pl_province_choix add column if not exists annule boolean;
 alter table pl_province_choix alter column points type numeric(6,1);
+-- Un joueur dans chacun des 5 matchs du soir : un choix par match, plus un par soir.
+do $$ begin
+  if (select array_length(conkey, 1) from pg_constraint where conname = 'pl_province_choix_pkey') = 2 then
+    alter table pl_province_choix drop constraint pl_province_choix_pkey;
+    alter table pl_province_choix add primary key (user_id, jour, nhl_game_id);
+  end if;
+end $$;
 create index if not exists pl_province_saison on pl_province_choix (saison, jour);
 create index if not exists pl_province_game on pl_province_choix (nhl_game_id);
 create index if not exists pl_province_attente on pl_province_choix (debut) where points is null;
@@ -830,7 +837,7 @@ language sql stable security definer set search_path = public as $$
   with t as (
     select c.user_id,
            sum(coalesce(c.points, 0)) as points,
-           count(*) filter (where c.points is not null) as choix,
+           count(distinct c.jour) filter (where c.points is not null) as choix, -- soirs joués
            sum(coalesce(c.buts, 0)) as buts,
            sum(coalesce(c.passes, 0)) as passes
     from pl_province_choix c

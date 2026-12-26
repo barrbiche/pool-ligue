@@ -205,8 +205,10 @@ test('province : choix vérifié auprès de la LNH, verrouillé après le début
     if (url.includes('/landing')) return { startTimeUTC: '2026-12-23T00:00:00Z', gameState: 'FUT', gameDate: '2026-12-22', season: 20262027, awayTeam: { abbrev: 'TOR' }, homeTeam: { abbrev: 'MTL' } }
     if (url.includes('/roster/MTL')) return { forwards: [{ id: 8480018, firstName: { default: 'Nick' }, lastName: { default: 'Suzuki' } }], defensemen: [] }
     if (url.includes('/roster/TOR')) return { forwards: [], defensemen: [] }
+    if (url.includes('/score/2026-12-22')) return { games: soir.map((id) => ({ id })) }
     return null
   }
+  let soir = [1, 2, 3]
   const ecrits = []
   let existant = null
   const supabase = {
@@ -222,9 +224,16 @@ test('province : choix vérifié auprès de la LNH, verrouillé après le début
   assert.deepEqual([ecrits[0].jour, ecrits[0].joueur_nom, ecrits[0].equipe, ecrits[0].saison], ['2026-12-22', 'Nick Suzuki', 'MTL', '20262027'])
   const pasLa = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 999 }, lire, maintenant: avant })
   assert.match(pasLa.erreur, /ne joue pas/)
-  existant = { debut: '2026-12-22T19:00:00Z' } // l'ancien choix a commencé
-  const verrou = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 8480018 }, lire, maintenant: avant })
-  assert.match(verrou.erreur, /verrouillé/)
+  // 12 matchs ce soir : le match 1 n'est pas dans le tirage des 5.
+  const { matchsDuSoir } = await import('../netlify/functions/_pointage.js')
+  soir = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  const tirage = matchsDuSoir('2026-12-22', soir)
+  assert.equal(tirage.length, 5)
+  if (!tirage.includes(1)) {
+    const hors = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 8480018 }, lire, maintenant: avant })
+    assert.match(hors.erreur, /5 matchs du soir/)
+  }
+  soir = [1, 2, 3]
   const tard = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 8480018 }, lire, maintenant: new Date('2026-12-23T00:30:00Z') })
   assert.match(tard.erreur, /commencé/)
 
@@ -375,10 +384,12 @@ test('province : joker x2, 2 par saison, verrouillé au début du match', async 
       const q = { select: () => q, eq: () => q, neq: () => q, not: () => q, maybeSingle: async () => r, then: (ok) => ok(r) }
       return q
     }
+    let n = 0
     return {
       maj,
       from: () => ({
-        select: (_c, opts) => (opts?.head ? chaine({ count: autres, error: null }) : chaine({ data: choix, error: null })),
+        // 1er select : le choix; 2e : les jokers joués de la saison
+        select: () => (n++ === 0 ? chaine({ data: choix, error: null }) : chaine({ data: Array.from({ length: autres }, (_, i) => ({ jour: `2026-11-0${i + 1}`, nhl_game_id: i })), error: null })),
         update: (v) => (maj.push(v), chaine({ error: null })),
       }),
     }
@@ -387,19 +398,29 @@ test('province : joker x2, 2 par saison, verrouillé au début du match', async 
   const maintenant = new Date('2026-12-26T20:00:00Z')
   const avenir = { debut: '2026-12-27T00:00:00Z', saison: '20262027', joker: false }
   let sb = faux({ choix: avenir, autres: 1 })
-  let r = await basculerJokerProvince({ supabase: sb, user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  let r = await basculerJokerProvince({ supabase: sb, user, corps: { jour: '2026-12-26', nhl_game_id: 5, joker: true }, maintenant })
   assert.equal(r.statut, 200)
   assert.equal(r.restants, 0)
   assert.equal(sb.maj[0].joker, true)
   sb = faux({ choix: avenir, autres: 2 })
-  r = await basculerJokerProvince({ supabase: sb, user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  r = await basculerJokerProvince({ supabase: sb, user, corps: { jour: '2026-12-26', nhl_game_id: 5, joker: true }, maintenant })
   assert.equal(r.statut, 400)
   assert.equal(sb.maj.length, 0)
   // Retirer reste possible même avec 2 jokers ailleurs.
-  r = await basculerJokerProvince({ supabase: faux({ choix: { ...avenir, joker: true }, autres: 2 }), user, corps: { jour: '2026-12-26', joker: false }, maintenant })
+  r = await basculerJokerProvince({ supabase: faux({ choix: { ...avenir, joker: true }, autres: 2 }), user, corps: { jour: '2026-12-26', nhl_game_id: 5, joker: false }, maintenant })
   assert.equal(r.statut, 200)
-  r = await basculerJokerProvince({ supabase: faux({ choix: { ...avenir, debut: '2026-12-26T19:00:00Z' }, autres: 0 }), user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  r = await basculerJokerProvince({ supabase: faux({ choix: { ...avenir, debut: '2026-12-26T19:00:00Z' }, autres: 0 }), user, corps: { jour: '2026-12-26', nhl_game_id: 5, joker: true }, maintenant })
   assert.equal(r.statut, 400)
-  r = await basculerJokerProvince({ supabase: faux({ choix: null, autres: 0 }), user, corps: { jour: '2026-12-26', joker: true }, maintenant })
+  r = await basculerJokerProvince({ supabase: faux({ choix: null, autres: 0 }), user, corps: { jour: '2026-12-26', nhl_game_id: 5, joker: true }, maintenant })
   assert.equal(r.statut, 400)
+})
+
+test('province : 5 matchs du soir, le même tirage pour tous', async () => {
+  const { matchsDuSoir } = await import('../netlify/functions/_pointage.js')
+  const ids = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+  const a = matchsDuSoir('2026-12-26', ids)
+  assert.equal(a.length, 5)
+  assert.deepEqual(matchsDuSoir('2026-12-26', [...ids].reverse()), a)
+  assert.notDeepEqual(matchsDuSoir('2026-12-27', ids), a)
+  assert.deepEqual(matchsDuSoir('2026-12-26', [3, 1]).sort(), [1, 3])
 })

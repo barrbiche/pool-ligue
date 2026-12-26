@@ -1,11 +1,12 @@
 // Pool de la province : enregistrer le choix du soir et noter les matchs finis.
 import { dateMontreal, matchTermine, statsDuBoxscore, urls } from './_commun.js'
-import { butsDeLApi, detailProvince, pointsProvince } from './_pointage.js'
+import { butsDeLApi, detailProvince, matchsDuSoir, MATCHS_PROVINCE, pointsProvince } from './_pointage.js'
 
 const nomComplet = (j) => `${j.firstName?.default || ''} ${j.lastName?.default || ''}`.trim()
 
-// Choisir (ou changer) son joueur du soir. Vérifie auprès de la LNH que le
-// match n'est pas commencé et que le joueur est dans une des deux équipes.
+// Choisir (ou changer) son joueur dans un des 5 matchs du soir. Vérifie auprès
+// de la LNH que le match fait partie du tirage, qu'il n'est pas commencé et que
+// le joueur est dans une des deux équipes.
 export async function enregistrerChoixProvince({ supabase, user, corps, lire, maintenant = new Date() }) {
   if (!user) return { statut: 401, erreur: 'Connecte-toi pour jouer.' }
   const gameId = Number(corps?.nhl_game_id)
@@ -16,6 +17,11 @@ export async function enregistrerChoixProvince({ supabase, user, corps, lire, ma
   if (!match?.startTimeUTC) return { statut: 404, erreur: 'Match introuvable.' }
   if (new Date(match.startTimeUTC) <= maintenant || !['FUT', 'PRE'].includes(match.gameState)) {
     return { statut: 400, erreur: 'Ce match est commencé : choisis un joueur d’un match à venir.' }
+  }
+  const jour = match.gameDate || dateMontreal(match.startTimeUTC)
+  const soir = await lire(urls.scoreDuJour(jour))
+  if (!matchsDuSoir(jour, (soir?.games || []).map((g) => g.id)).includes(gameId)) {
+    return { statut: 400, erreur: `Ce match ne fait pas partie des ${MATCHS_PROVINCE} matchs du soir.` }
   }
   const equipes = [match.awayTeam?.abbrev, match.homeTeam?.abbrev].filter(Boolean)
   let joueur = null
@@ -29,16 +35,7 @@ export async function enregistrerChoixProvince({ supabase, user, corps, lire, ma
   }
   if (!joueur) return { statut: 400, erreur: 'Ce joueur ne joue pas dans ce match (les gardiens ne comptent pas).' }
 
-  const jour = match.gameDate || dateMontreal(match.startTimeUTC)
-  const { data: actuel } = await supabase
-    .from('pl_province_choix')
-    .select('debut')
-    .eq('user_id', user.id)
-    .eq('jour', jour)
-    .maybeSingle()
-  if (actuel && new Date(actuel.debut) <= maintenant) {
-    return { statut: 400, erreur: 'Ton choix de ce soir est verrouillé : son match est commencé.' }
-  }
+
   const { error } = await supabase.from('pl_province_choix').upsert(
     {
       user_id: user.id,
@@ -54,10 +51,14 @@ export async function enregistrerChoixProvince({ supabase, user, corps, lire, ma
       tour_chapeau: null,
       buts_an: null,
       buts_dn: null,
+      passes_an: null,
+      passes_dn: null,
+      but_gagnant: null,
+      annule: null,
       points: null,
       updated_at: maintenant.toISOString(),
     },
-    { onConflict: 'user_id,jour' }
+    { onConflict: 'user_id,jour,nhl_game_id' }
   )
   if (error) {
     if (/pl_province/i.test(error.message || '')) return { statut: 500, erreur: 'Le pool de la province n’est pas encore installé dans Supabase.' }
@@ -112,20 +113,22 @@ export async function calculerProvince({ supabase, lire, maintenant = new Date()
   return bilan
 }
 
-// Joker x2 : 2 par saison. Il double les points du joueur du soir. On peut
-// le mettre ou l'enlever jusqu'au début du match; un match annulé le redonne.
+// Joker x2 : 2 par saison. Il double les points d'un de tes joueurs du soir.
+// On peut le mettre ou l'enlever jusqu'au début du match; un match annulé le redonne.
 export const JOKERS_PROVINCE = 2
 
 export async function basculerJokerProvince({ supabase, user, corps, maintenant = new Date() }) {
   if (!user) return { statut: 401, erreur: 'Connecte-toi pour jouer.' }
   const jour = String(corps?.jour || '')
+  const gameId = Number(corps?.nhl_game_id)
   const joker = corps?.joker === true
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(jour)) return { statut: 400, erreur: 'Requête invalide.' }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(jour) || !Number.isInteger(gameId)) return { statut: 400, erreur: 'Requête invalide.' }
   const { data: choix, error } = await supabase
     .from('pl_province_choix')
     .select('debut, saison, joker')
     .eq('user_id', user.id)
     .eq('jour', jour)
+    .eq('nhl_game_id', gameId)
     .maybeSingle()
   if (error) {
     if (/joker/i.test(error.message || '')) return { statut: 500, erreur: 'Le joker n’est pas encore installé dans Supabase.' }
@@ -133,17 +136,22 @@ export async function basculerJokerProvince({ supabase, user, corps, maintenant 
   }
   if (!choix) return { statut: 400, erreur: 'Choisis ton joueur avant de jouer ton joker.' }
   if (new Date(choix.debut) <= maintenant) return { statut: 400, erreur: 'Son match est commencé : le joker est verrouillé.' }
-  const { count, error: e2 } = await supabase
+  const { data: joues, error: e2 } = await supabase
     .from('pl_province_choix')
-    .select('jour', { count: 'exact', head: true })
+    .select('jour, nhl_game_id')
     .eq('user_id', user.id)
     .eq('saison', choix.saison)
     .eq('joker', true)
-    .neq('jour', jour)
     .not('annule', 'is', true)
   if (e2) throw e2
-  if (joker && (count || 0) >= JOKERS_PROVINCE) return { statut: 400, erreur: `Tu as déjà joué tes ${JOKERS_PROVINCE} jokers cette saison.` }
-  const { error: e3 } = await supabase.from('pl_province_choix').update({ joker, updated_at: maintenant.toISOString() }).eq('user_id', user.id).eq('jour', jour)
+  const ailleurs = (joues || []).filter((j) => !(j.jour === jour && Number(j.nhl_game_id) === gameId)).length
+  if (joker && ailleurs >= JOKERS_PROVINCE) return { statut: 400, erreur: `Tu as déjà joué tes ${JOKERS_PROVINCE} jokers cette saison.` }
+  const { error: e3 } = await supabase
+    .from('pl_province_choix')
+    .update({ joker, updated_at: maintenant.toISOString() })
+    .eq('user_id', user.id)
+    .eq('jour', jour)
+    .eq('nhl_game_id', gameId)
   if (e3) throw e3
-  return { statut: 200, ok: true, joker, restants: JOKERS_PROVINCE - (count || 0) - (joker ? 1 : 0) }
+  return { statut: 200, ok: true, joker, restants: JOKERS_PROVINCE - ailleurs - (joker ? 1 : 0) }
 }

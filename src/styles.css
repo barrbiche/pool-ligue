@@ -8530,42 +8530,106 @@ button.banniere {
   margin: 0;
 }
 
-/* Pool de la province : joker x2 */
-.joker-province {
+/* Pool de la province : les 5 matchs du soir */
+.province-soir {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.9rem;
-  padding: 0.65rem 0.8rem;
+  gap: 0.6rem;
+}
+.province-match {
+  padding: 0.7rem 0.8rem;
   border-radius: 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
-.joker-province.actif {
-  border: 1px solid var(--or);
-  background: rgba(255, 196, 0, 0.08);
+.province-match.joker {
+  border-color: var(--or);
+  background: rgba(255, 196, 0, 0.07);
 }
-.joker-province-pastille {
+.province-match-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.province-match-equipes {
+  font-weight: 600;
+  font-size: 0.92rem;
+  margin-left: 0.2rem;
+}
+.province-match-etat {
+  margin-left: auto;
+  font-size: 0.85rem;
+}
+.province-match-choix {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+.province-match-nom {
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+.province-match-nom b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.province-match-nom .discret {
+  font-size: 0.85rem;
+}
+.province-match-points {
+  white-space: nowrap;
+  color: var(--encre-2);
+}
+.province-match-points b {
+  color: var(--encre);
+  font-size: 1.1rem;
+}
+.province-match-bouton {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+.province-match-vide {
+  margin: 0.55rem 0 0;
+  font-size: 0.88rem;
+}
+.pastille-joker {
   display: grid;
   place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
   border-radius: 50%;
   font-family: var(--f-titre);
-  font-size: 1.1rem;
-  color: #1a1300;
-  background: var(--or);
-}
-.joker-province:not(.actif) .joker-province-pastille {
+  font-size: 0.95rem;
+  cursor: pointer;
   color: var(--or);
   background: transparent;
   border: 2px solid var(--or);
 }
-.joker-province-texte {
-  display: grid;
-  line-height: 1.3;
-  min-width: 0;
+.pastille-joker.actif {
+  color: #1a1300;
+  background: var(--or);
 }
-.joker-province-texte .discret {
+.pastille-joker:disabled {
+  cursor: default;
+}
+.province-joker-note {
+  margin: 0.8rem 0 0;
   font-size: 0.85rem;
+}
+.province-changer {
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  background: none;
+  color: #8cc4ff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
 }

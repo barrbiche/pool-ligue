@@ -88,3 +88,21 @@ export const butsDeLApi = (goals) =>
     force: b.strength || 'ev',
     passes: (b.assists || []).map((a) => ({ id: a.playerId })),
   }))
+
+// Les 5 matchs du soir du pool de la province : tirés « au hasard », mais le
+// même tirage pour tout le monde (calculé à partir de la date et des matchs).
+// S'il y a 5 matchs ou moins, ils y sont tous.
+export const MATCHS_PROVINCE = 5
+const hachage = (texte) => {
+  let h = 2166136261
+  for (let i = 0; i < texte.length; i++) {
+    h ^= texte.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+export function matchsDuSoir(jour, ids, n = MATCHS_PROVINCE) {
+  return [...new Set((ids || []).map(Number))]
+    .sort((a, b) => hachage(`${jour}:${a}`) - hachage(`${jour}:${b}`) || a - b)
+    .slice(0, n)
+}
