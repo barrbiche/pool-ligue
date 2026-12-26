@@ -7,7 +7,18 @@ import { useEffets } from './Effets'
 import { LogoEquipe } from './Pastilles'
 import { oublierResumePools } from '../lib/resumePools'
 
+// Créer un pool en 3 étapes : le pool, les équipes, la confirmation.
+const ETAPES = ['Ton pool', 'Tes équipes', 'C’est parti']
+
+// Une équipe joue environ un soir sur deux : avec n équipes, il y a un match
+// à peu près 7 × (1 − 0,5ⁿ) soirs par semaine. Juste une estimation.
+export function soirsParSemaine(n) {
+  if (n <= 0) return 0
+  return Math.min(7, Math.round(7 * (1 - 0.5 ** n)))
+}
+
 export default function CreerPool() {
+  const [etape, setEtape] = useState(0)
   const [nom, setNom] = useState('')
   const [type, setType] = useState('saison')
   const [equipes, setEquipes] = useState([])
@@ -18,11 +29,23 @@ export default function CreerPool() {
   const basculer = (abbrev) =>
     setEquipes((liste) => (liste.includes(abbrev) ? liste.filter((e) => e !== abbrev) : [...liste, abbrev]))
 
-  async function creer(e) {
-    e.preventDefault()
+  function suivant(e) {
+    e?.preventDefault()
     setErreur('')
-    if (nom.trim().length < 2) return setErreur('Donne un nom d’au moins 2 lettres au pool.')
-    if (equipes.length === 0) return setErreur('Choisis au moins une équipe.')
+    if (etape === 0 && nom.trim().length < 2) return setErreur('Donne un nom d’au moins 2 lettres à ton pool.')
+    if (etape === 1 && equipes.length === 0) return setErreur('Choisis au moins une équipe.')
+    setEtape((x) => Math.min(2, x + 1))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function retour() {
+    setErreur('')
+    if (etape === 0) naviguer('/pools')
+    else setEtape((x) => x - 1)
+  }
+
+  async function creer() {
+    setErreur('')
     setOccupe(true)
     try {
       const { data: id, error } = await supabase.rpc('pl_creer_pool', {
@@ -42,91 +65,169 @@ export default function CreerPool() {
     }
   }
 
-  const parConference = ['Est', 'Ouest'].map((c) => ({ conference: c, equipes: EQUIPES.filter((e) => e.conference === c) }))
+  const soirs = soirsParSemaine(equipes.length)
 
   return (
-    <div className="page">
-      <header className="entete">
-        <button type="button" className="bouton-fantome" onClick={() => naviguer('/pools')}>
-          Mes pools
-        </button>
-      </header>
-      <main className="contenu">
-        <h1 className="titre-page">Nouveau pool</h1>
-        <form className="formulaire" onSubmit={creer}>
-          <label className="champ">
-            <span>Nom du pool</span>
-            <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={40} placeholder="Ex. : Le pool du chalet" required />
-          </label>
+    <div className="page creer">
+      <main className="contenu creer-contenu">
+        <div className="creer-haut">
+          <button type="button" className="creer-retour" onClick={retour}>
+            ← {etape === 0 ? 'Mes pools' : 'Retour'}
+          </button>
+          <span className="discret">
+            Étape {etape + 1} sur {ETAPES.length}
+          </span>
+        </div>
+        <div className="creer-progression" aria-hidden="true">
+          {ETAPES.map((t, i) => (
+            <span key={t} className={i <= etape ? 'fait' : ''} />
+          ))}
+        </div>
 
-          <fieldset className="champ">
-            <legend>Quand</legend>
-            <div className="bascule" role="radiogroup">
-              {[
-                ['saison', 'Saison régulière'],
-                ['series', 'Séries éliminatoires'],
-              ].map(([valeur, libelle]) => (
-                <button
-                  key={valeur}
-                  type="button"
-                  role="radio"
-                  aria-checked={type === valeur}
-                  className={type === valeur ? 'actif' : ''}
-                  onClick={() => setType(valeur)}
-                >
-                  {libelle}
-                </button>
-              ))}
+        {etape === 0 && (
+          <form onSubmit={suivant} className="creer-etape">
+            <h1 className="creer-titre">Crée ton pool</h1>
+            <p className="creer-sous-titre">Un nom, pis quand ça se joue. Ça prend 30 secondes.</p>
+
+            <label className="creer-champ">
+              <span>Nom du pool</span>
+              <input
+                value={nom}
+                onChange={(e) => setNom(e.target.value)}
+                maxLength={40}
+                placeholder="Le pool du chalet"
+                autoFocus
+              />
+            </label>
+
+            <div className="creer-champ">
+              <span>Quand</span>
+              <div className="creer-choix" role="radiogroup">
+                {[
+                  ['saison', 'Saison régulière', 'Les matchs de saison, à partir d’aujourd’hui.'],
+                  ['series', 'Séries', 'Seulement les séries. Une équipe éliminée peut être remplacée.'],
+                ].map(([valeur, titre, texte]) => (
+                  <button
+                    key={valeur}
+                    type="button"
+                    role="radio"
+                    aria-checked={type === valeur}
+                    className={`creer-option${type === valeur ? ' actif' : ''}`}
+                    onClick={() => setType(valeur)}
+                  >
+                    <span className="creer-option-rond" aria-hidden="true" />
+                    <span>
+                      <b>{titre}</b>
+                      <span className="discret">{texte}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="note">
-              {type === 'saison'
-                ? 'Le pool compte les matchs de saison à partir d’aujourd’hui.'
-                : 'Le pool compte seulement les matchs des séries. Si une de tes équipes est éliminée, tu pourras la remplacer.'}
-            </p>
-          </fieldset>
 
-          <fieldset className="champ">
-            <legend>
-              Équipes suivies {equipes.length > 0 && <span className="discret">({equipes.length})</span>}
-            </legend>
-            <p className="note">
-              À chaque match de ces équipes, on choisit un joueur. Les équipes ne changent plus une fois le pool créé.
+            {erreur && <p className="erreur" role="alert">{erreur}</p>}
+            <button type="submit" className="bouton-principal large creer-suivant">
+              Continuer
+            </button>
+          </form>
+        )}
+
+        {etape === 1 && (
+          <div className="creer-etape">
+            <h1 className="creer-titre">Tes équipes</h1>
+            <p className="creer-sous-titre">
+              À chaque match de ces équipes, chacun choisit un joueur. Plus t’en prends, plus ça bouge.
             </p>
-            {parConference.map(({ conference, equipes: liste }) => (
-              <div key={conference} className="grille-conference">
-                <h3>{conference}</h3>
-                <div className="grille-equipes">
-                  {liste.map((e) => {
+
+            {['Est', 'Ouest'].map((c) => (
+              <section key={c} className="creer-conference">
+                <h2>{c}</h2>
+                <div className="creer-equipes">
+                  {EQUIPES.filter((e) => e.conference === c).map((e) => {
                     const choisie = equipes.includes(e.abbrev)
                     return (
                       <button
                         key={e.abbrev}
                         type="button"
-                        className={`tuile-equipe${choisie ? ' choisie' : ''}`}
+                        className={`creer-equipe${choisie ? ' choisie' : ''}`}
                         style={{ '--club': e.couleur, '--club-texte': texteSur(e.couleur) }}
                         aria-pressed={choisie}
                         onClick={() => basculer(e.abbrev)}
                       >
-                        <LogoEquipe abbrev={e.abbrev} taille={34} />
-                        <span className="tuile-texte">
-                          <span className="tuile-abbrev">{e.abbrev}</span>
-                          <span className="tuile-nom">{e.nom}</span>
+                        <LogoEquipe abbrev={e.abbrev} taille={36} />
+                        <span className="creer-equipe-nom">
+                          <b>{e.nom}</b>
+                          <span>{e.ville}</span>
+                        </span>
+                        <span className="creer-coche" aria-hidden="true">
+                          ✓
                         </span>
                       </button>
                     )
                   })}
                 </div>
-              </div>
+              </section>
             ))}
-          </fieldset>
 
-          {erreur && <p className="erreur" role="alert">{erreur}</p>}
-          <div className="barre-collante">
-            <button type="submit" className="bouton-principal large" disabled={occupe}>
-              {occupe ? 'Création…' : 'Créer le pool'}
+            <div className="creer-barre">
+              <div className="creer-barre-texte">
+                <b>
+                  {equipes.length === 0
+                    ? 'Aucune équipe'
+                    : `${equipes.length} équipe${equipes.length > 1 ? 's' : ''}`}
+                </b>
+                <span className="discret">
+                  {equipes.length === 0 ? 'Touche une équipe pour la choisir' : `Environ ${soirs} soir${soirs > 1 ? 's' : ''} de match sur 7`}
+                </span>
+              </div>
+              <button type="button" className="bouton-principal" onClick={suivant}>
+                Continuer
+              </button>
+            </div>
+            {erreur && <p className="erreur" role="alert">{erreur}</p>}
+          </div>
+        )}
+
+        {etape === 2 && (
+          <div className="creer-etape">
+            <h1 className="creer-titre">Tout est prêt</h1>
+            <p className="creer-sous-titre">Vérifie, crée ton pool, pis invite ta gang avec le lien.</p>
+
+            <div className="creer-resume">
+              <div className="creer-resume-ligne">
+                <span className="discret">Nom</span>
+                <b>{nom.trim()}</b>
+                <button type="button" className="creer-changer" onClick={() => setEtape(0)}>
+                  Changer
+                </button>
+              </div>
+              <div className="creer-resume-ligne">
+                <span className="discret">Quand</span>
+                <b>{type === 'series' ? 'Séries' : 'Saison régulière'}</b>
+                <button type="button" className="creer-changer" onClick={() => setEtape(0)}>
+                  Changer
+                </button>
+              </div>
+              <div className="creer-resume-ligne">
+                <span className="discret">Équipes</span>
+                <span className="creer-resume-equipes">
+                  {equipes.map((a) => (
+                    <LogoEquipe key={a} abbrev={a} taille={30} />
+                  ))}
+                </span>
+                <button type="button" className="creer-changer" onClick={() => setEtape(1)}>
+                  Changer
+                </button>
+              </div>
+            </div>
+            <p className="note">Les équipes ne changent plus une fois le pool créé.</p>
+
+            {erreur && <p className="erreur" role="alert">{erreur}</p>}
+            <button type="button" className="bouton-principal large creer-suivant" disabled={occupe} onClick={creer}>
+              {occupe ? 'Création…' : 'Créer mon pool'}
             </button>
           </div>
-        </form>
+        )}
       </main>
     </div>
   )

@@ -7782,3 +7782,318 @@ button.banniere {
 .menu-deconnexion .menu-lien-titre {
   color: var(--rouge);
 }
+
+/* ==========================================================================
+   Créer un pool : 3 étapes
+   ========================================================================== */
+
+.creer-contenu {
+  max-width: 760px;
+  margin: 0 auto;
+  padding-bottom: 7rem;
+}
+
+.creer-haut {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0.4rem 0 0.7rem;
+}
+
+.creer-retour {
+  background: none;
+  border: none;
+  color: var(--encre-2);
+  font: inherit;
+  font-weight: 600;
+  padding: 0.4rem 0;
+}
+
+.creer-retour:hover {
+  color: var(--encre);
+}
+
+.creer-progression {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 1.8rem;
+}
+
+.creer-progression span {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--givre);
+  transition: background 0.3s ease;
+}
+
+.creer-progression span.fait {
+  background: var(--bleu);
+}
+
+.creer-etape {
+  display: grid;
+  gap: 1.3rem;
+  animation: creer-entree 0.25s ease-out;
+}
+
+@keyframes creer-entree {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creer-etape {
+    animation: none;
+  }
+}
+
+.creer-titre {
+  font-family: var(--f-titre);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 9vw, 3.4rem);
+  line-height: 0.95;
+  margin: 0;
+}
+
+.creer-sous-titre {
+  margin: -0.6rem 0 0;
+  color: var(--encre-2);
+  font-size: 1.05rem;
+  max-width: 44ch;
+}
+
+.creer-champ {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.creer-champ > span {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--encre-2);
+}
+
+.creer-champ input {
+  font: inherit;
+  font-size: 1.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--givre);
+  background: var(--surface);
+  color: var(--encre);
+}
+
+.creer-champ input:focus {
+  outline: none;
+  border-color: var(--bleu);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bleu) 25%, transparent);
+}
+
+.creer-choix {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (min-width: 620px) {
+  .creer-choix {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.creer-option {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  text-align: left;
+  padding: 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--givre);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.creer-option span {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.creer-option b {
+  font-size: 1.05rem;
+}
+
+.creer-option.actif {
+  border-color: var(--bleu);
+  background: color-mix(in srgb, var(--bleu) 10%, var(--surface));
+}
+
+.creer-option-rond {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 0.1rem;
+  border-radius: 50%;
+  border: 2px solid var(--givre);
+}
+
+.creer-option.actif .creer-option-rond {
+  border-color: var(--bleu);
+  background: radial-gradient(circle, var(--bleu) 45%, transparent 50%);
+}
+
+.creer-suivant {
+  margin-top: 0.4rem;
+}
+
+.creer-conference h2 {
+  font-size: 1rem;
+  font-family: var(--f-texte);
+  font-weight: 600;
+  color: var(--encre-2);
+  margin: 0 0 0.6rem;
+}
+
+.creer-equipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+
+.creer-equipe {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid var(--bordure);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.creer-equipe:active {
+  transform: scale(0.97);
+}
+
+.creer-equipe-nom {
+  display: grid;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.creer-equipe-nom b {
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.creer-equipe-nom span {
+  font-size: 0.78rem;
+  color: var(--encre-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.creer-coche {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 900;
+  background: var(--club);
+  color: var(--club-texte);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.creer-equipe.choisie {
+  border-color: color-mix(in srgb, var(--club) 80%, white);
+  background: color-mix(in srgb, var(--club) 22%, var(--surface));
+}
+
+.creer-equipe.choisie .creer-coche {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.creer-barre {
+  position: sticky;
+  bottom: calc(var(--barre-onglets) + env(safe-area-inset-bottom) + 0.6rem);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0.8rem 0.8rem 1rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-2) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--givre);
+  box-shadow: var(--ombre);
+}
+
+@media (min-width: 900px) {
+  .creer-barre {
+    bottom: 1rem;
+  }
+}
+
+.creer-barre-texte {
+  display: grid;
+  line-height: 1.25;
+}
+
+.creer-resume {
+  display: grid;
+  border-radius: 16px;
+  border: 1px solid var(--givre);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.creer-resume-ligne {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.95rem 1rem;
+}
+
+.creer-resume-ligne + .creer-resume-ligne {
+  border-top: 1px solid var(--bordure);
+}
+
+.creer-resume-ligne b {
+  font-size: 1.1rem;
+}
+
+.creer-resume-equipes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.creer-changer {
+  background: none;
+  border: none;
+  color: var(--bleu);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.2rem 0;
+}
