@@ -316,3 +316,27 @@ test('quartier général : liste les problèmes', () => {
   assert.equal(p.length, 4)
   assert.match(p[0], /robot/)
 })
+
+import { calculerPointage, bonusPronostic, rangsAvantApres, phraseRang, reglesPointage } from '../netlify/functions/_commun.js'
+
+test('pointage choisi par le créateur', () => {
+  assert.deepEqual(reglesPointage(null), { but: 2, passe: 1, chapeau: 3, devine: 2 })
+  assert.deepEqual(reglesPointage({ but: 3, passe: '2', chapeau: 99, devine: -1 }), { but: 3, passe: 2, chapeau: 3, devine: 2 })
+  const r = reglesPointage({ but: 3, passe: 2, chapeau: 5, devine: 4 })
+  assert.equal(calculerPointage(3, 1, r).points, 3 * 3 + 2 + 5)
+  assert.equal(calculerPointage(1, 1).points, 3)
+  assert.equal(bonusPronostic({ score_dom: 2, score_vis: 1 }, 2, 1, r), 4)
+})
+
+test('résumé du soir : rang avant et après le match', () => {
+  const totaux = new Map([['a', 10], ['b', 12], ['c', 5]])
+  const gains = new Map([['a', 4], ['b', 0], ['c', 0]])
+  const r = rangsAvantApres(['a', 'b', 'c'], totaux, gains)
+  assert.deepEqual(r.get('a'), { avant: 2, apres: 2, total: 10 })
+  const r2 = rangsAvantApres(['a', 'b'], new Map([['a', 14], ['b', 12]]), new Map([['a', 4]]))
+  assert.equal(r2.get('a').avant, 2)
+  assert.equal(r2.get('a').apres, 1)
+  assert.equal(phraseRang(r2.get('a')), 'Tu montes 1er!')
+  assert.equal(phraseRang(r2.get('b')), 'Tu glisses 2e.')
+  assert.equal(phraseRang({ avant: 1, apres: 1 }), 'Tu restes 1er.')
+})

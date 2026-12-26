@@ -16,6 +16,7 @@ import { useMesEquipes } from '../lib/mesEquipes'
 import { useScoresDuJour } from '../lib/scoresDuJour'
 import { LogoEquipe, Photo } from './Pastilles'
 import MenuComplet from './MenuComplet'
+import InstallerApp from './InstallerApp'
 
 export default function CeSoir({ profil, session }) {
   const scores = useScoresDuJour()
@@ -91,6 +92,7 @@ export default function CeSoir({ profil, session }) {
           )}
         </section>
 
+        <InstallerApp variante="banniere" />
         <div className="grille-soir">
           <MesPoolsResume moi={session.user.id} matchsDuJour={matchs} />
           <DerniersButs />

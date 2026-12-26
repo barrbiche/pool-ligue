@@ -6,6 +6,9 @@ import {
   bonusPronostic,
   butsSpeciaux,
   calculerPointage,
+  phraseRang,
+  rangsAvantApres,
+  reglesPointage,
   dateMontreal,
   libelleMatch,
   matchTermine,
@@ -95,11 +98,14 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier, speciau
   // Jokers : les points du match comptent double (table absente = aucun joker)
   const { data: jokers, error: eJokers } = await supabase.from('pl_jokers').select('user_id').eq('match_id', match.id)
   const avecJoker = new Set((eJokers ? [] : jokers || []).map((j) => j.user_id))
+  // Pointage choisi par le créateur (colonne absente = pointage par défaut)
+  const { data: pool } = await supabase.from('pl_pools').select('pointage').eq('id', match.pool_id).maybeSingle()
+  const regles = reglesPointage(pool?.pointage)
 
   const lignes = (choix || []).map((c) => {
     const s = stats.get(Number(c.joueur_nhl_id)) || { buts: 0, passes: 0 }
-    const pointage = calculerPointage(s.buts, s.passes)
-    const bonus = bonusPronostic(parUser[c.user_id], scoreDom, scoreVis)
+    const pointage = calculerPointage(s.buts, s.passes, regles)
+    const bonus = bonusPronostic(parUser[c.user_id], scoreDom, scoreVis, regles)
     return {
       match_id: match.id,
       pool_id: match.pool_id,
@@ -150,14 +156,30 @@ async function terminerMatch(supabase, match, boxscore, stats, notifier, speciau
   if (e2) throw e2
   if (!reserve?.length || !premiereFois || !notifier) return
 
+  // Résumé du soir : le rang de chacun après ce match.
+  let rangs = new Map()
+  try {
+    const [{ data: membres }, { data: res }] = await Promise.all([
+      supabase.from('pl_membres').select('user_id').eq('pool_id', match.pool_id),
+      supabase.from('pl_resultats').select('user_id, points').eq('pool_id', match.pool_id),
+    ])
+    const totaux = new Map()
+    for (const r of res || []) totaux.set(r.user_id, (totaux.get(r.user_id) || 0) + (r.points || 0))
+    const gains = new Map(lignes.map((l) => [l.user_id, l.points]))
+    if ((membres || []).length > 1) rangs = rangsAvantApres(membres.map((m) => m.user_id), totaux, gains)
+  } catch {
+    // Sans le rang, la notification part quand même.
+  }
+
   for (const l of lignes) {
-    const pointsJoueur = calculerPointage(l.buts, l.passes).points
+    const pointsJoueur = calculerPointage(l.buts, l.passes, regles).points
     let corps =
       pointsJoueur > 0
         ? `${l.joueur_nom} : ${l.buts} but${l.buts > 1 ? 's' : ''}, ${l.passes} passe${l.passes > 1 ? 's' : ''}. +${pointsJoueur} pts${l.tour_chapeau ? ' avec le tour du chapeau!' : '.'}`
         : `${l.joueur_nom} a été blanchi. 0 pt ce soir.`
     if (l.bonus > 0) corps += ` 🎯 +${l.bonus} pour ton pointage deviné!`
     if (l.joker) corps += l.points > 0 ? ` 🃏 Joker : ${l.points} pts au total!` : ' 🃏 Joker brûlé.'
+    if (rangs.has(l.user_id)) corps += ` ${phraseRang(rangs.get(l.user_id))}`
     await notifier(l.user_id, {
       titre: `Fin du match ${libelleMatch(match)}`,
       corps,

@@ -283,20 +283,44 @@ export function prochainAChoisir(ordre, idsAyantChoisi) {
 }
 
 // ---------------------------------------------------------------------------
-// Pointage : 2 pts par but, 1 par passe, +3 pour un tour du chapeau
+// Pointage : par défaut 2 pts par but, 1 par passe, +3 pour un tour du
+// chapeau, +2 pour le pointage deviné. Le créateur du pool peut changer ces
+// valeurs (pl_pools.pointage); ça s'applique aux matchs calculés ensuite.
 // ---------------------------------------------------------------------------
 
-export function calculerPointage(buts, passes) {
+import { POINTAGE_DEFAUT, reglesPointage } from './_pointage.js'
+export { POINTAGE_DEFAUT, reglesPointage }
+
+export function calculerPointage(buts, passes, regles = POINTAGE_DEFAUT) {
   const tourChapeau = buts >= 3
-  return { tour_chapeau: tourChapeau, points: buts * 2 + passes + (tourChapeau ? 3 : 0) }
+  return {
+    tour_chapeau: tourChapeau,
+    points: buts * regles.but + passes * regles.passe + (tourChapeau ? regles.chapeau : 0),
+  }
 }
 
-// Pointage deviné : +2 si le pointage final (prolongation et tirs de barrage
-// compris) est exactement celui prédit.
-export const POINTS_POINTAGE_DEVINE = 2
-export function bonusPronostic(prono, scoreDom, scoreVis) {
+// Pointage deviné : bonus si le pointage final (prolongation et tirs de
+// barrage compris) est exactement celui prédit.
+export const POINTS_POINTAGE_DEVINE = POINTAGE_DEFAUT.devine
+export function bonusPronostic(prono, scoreDom, scoreVis, regles = POINTAGE_DEFAUT) {
   if (!prono || !Number.isInteger(scoreDom) || !Number.isInteger(scoreVis)) return 0
-  return prono.score_dom === scoreDom && prono.score_vis === scoreVis ? POINTS_POINTAGE_DEVINE : 0
+  return prono.score_dom === scoreDom && prono.score_vis === scoreVis ? regles.devine : 0
+}
+
+// Rang de chacun avant et après un match (pour « tu montes 2e »). totaux :
+// Map user -> points après le match; gains : Map user -> points du match.
+export function rangsAvantApres(membres, totaux, gains) {
+  const apres = new Map(membres.map((u) => [u, totaux.get(u) || 0]))
+  const avant = new Map(membres.map((u) => [u, (totaux.get(u) || 0) - (gains.get(u) || 0)]))
+  const rang = (m, u) => 1 + [...m.values()].filter((v) => v > m.get(u)).length
+  return new Map(membres.map((u) => [u, { avant: rang(avant, u), apres: rang(apres, u), total: apres.get(u) }]))
+}
+
+export function phraseRang({ avant, apres }) {
+  const r = apres === 1 ? '1er' : `${apres}e`
+  if (apres < avant) return `Tu montes ${r}!`
+  if (apres > avant) return `Tu glisses ${r}.`
+  return apres === 1 ? 'Tu restes 1er.' : `Tu restes ${r}.`
 }
 
 // Buts et passes de chaque patineur d'un match (les buts en tirs de barrage

@@ -7,7 +7,7 @@ import { LogoEquipe, PastilleMembre } from './Pastilles'
 // Deviner le pointage final du match : +2 points si c'est exactement le bon
 // (prolongation et tirs de barrage compris). Modifiable jusqu'au début du
 // match; ceux des autres apparaissent seulement quand le match commence.
-export default function PointageDevine({ match, moi, membres, pronostics, faits, commence, jeu, recharger }) {
+export default function PointageDevine({ match, moi, membres, pronostics, faits, commence, jeu, recharger, devine = 2 }) {
   const { toast, lumiere } = useEffets()
   const duMatch = pronostics.filter((p) => p.match_id === match.id)
   const mien = duMatch.find((p) => p.user_id === moi)
@@ -39,7 +39,7 @@ export default function PointageDevine({ match, moi, membres, pronostics, faits,
         <div className="bloc-entete">
           <h2>Pointage deviné</h2>
           <span className="discret">
-            {score ? (pile ? `${pile} pile en ce moment` : 'Personne pile en ce moment') : '+2 pts si exact'}
+            {score ? (pile ? `${pile} pile en ce moment` : 'Personne pile en ce moment') : `+${devine} pts si exact`}
           </span>
         </div>
         <ul className="devine-liste">
@@ -76,7 +76,7 @@ export default function PointageDevine({ match, moi, membres, pronostics, faits,
     <section className="bloc devine">
       <div className="bloc-entete">
         <h2>Pointage deviné</h2>
-        <span className="devine-prime">+2 pts si exact</span>
+        <span className="devine-prime">+{devine} pts si exact</span>
       </div>
 
       <div className="devine-tableau">

@@ -7,7 +7,9 @@ import { EQUIPES, equipe } from '../../netlify/functions/_equipes.js'
 import { useEffets } from './Effets'
 import { PastilleEquipe, PastilleMembre } from './Pastilles'
 import BoutonNotifications from './BoutonNotifications'
+import Inviter from './Inviter'
 import SelecteurJoueur from './SelecteurJoueur'
+import { POINTAGE_DEFAUT, reglesPointage } from '../../netlify/functions/_pointage.js'
 
 export default function OngletPool({ donnees, moi, createur, recharger }) {
   const { pool, membres } = donnees
@@ -28,37 +30,14 @@ export default function OngletPool({ donnees, moi, createur, recharger }) {
 }
 
 function Invitation({ pool }) {
-  const { toast } = useEffets()
-  const lien = `${window.location.origin}/rejoindre/${pool.code}`
-  async function partager() {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: pool.nom, text: `Viens jouer dans mon pool de hockey « ${pool.nom} »`, url: lien })
-        return
-      } catch {
-        // partage annulé : on copie plutôt
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(lien)
-      toast('Lien copié')
-    } catch {
-      toast(lien)
-    }
-  }
   return (
     <section className="bloc invitation-bloc">
       <h2>Inviter du monde</h2>
-      <div className="code-invitation">
-        <span className="led">
-          <span className="led-fond" aria-hidden="true">888888</span>
-          <span className="led-texte">{pool.code}</span>
-        </span>
-        <button type="button" className="bouton-principal" onClick={partager}>
-          Partager le lien
-        </button>
-      </div>
-      <p className="note">Les gens qui ouvrent le lien créent leur compte et arrivent directement dans le pool. 20 membres maximum.</p>
+      <Inviter pool={pool} />
+      <p className="note">
+        Code du pool : <b>{pool.code}</b>. Ceux qui ouvrent le lien créent leur compte et arrivent direct dans le pool. 20
+        membres maximum.
+      </p>
     </section>
   )
 }
@@ -109,7 +88,10 @@ function Membres({ donnees, moi, createur, recharger }) {
   )
 }
 
+const pts = (n) => `${n} point${n > 1 ? 's' : ''}`
+
 function Reglements({ pool, nbMembres }) {
+  const r = reglesPointage(pool.pointage)
   const pas = pasMinutes(nbMembres)
   const premier = nbMembres * pas
   const enHeures = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60}` : ''}` : `${min} min`)
@@ -130,10 +112,12 @@ function Reglements({ pool, nbMembres }) {
           Délai manqué : on te donne ton joueur du match d’avant s’il est libre, sinon le meilleur pointeur encore disponible.
         </li>
         <li>Tu peux changer de joueur jusqu’au début du match, s’il n’est pas déjà pris.</li>
-        <li>Pointage : 2 points par but, 1 point par passe, 3 points de plus pour un tour du chapeau.</li>
+        <li>
+          Pointage : {pts(r.but)} par but, {pts(r.passe)} par passe, {pts(r.chapeau)} de plus pour un tour du chapeau.
+        </li>
         <li>
           Pointage deviné : devine le pointage final de chaque match (prolongation et tirs de barrage compris). Pile
-          dessus : 2 points de plus. Tu peux le changer jusqu’au début du match.
+          dessus : {pts(r.devine)} de plus. Tu peux le changer jusqu’au début du match.
         </li>
         {pool.type === 'series' ? (
           <li>Pool des séries : si une équipe suivie est éliminée, le créateur la remplace par une équipe encore en vie.</li>
@@ -159,6 +143,7 @@ function Gestion({ donnees, recharger }) {
   return (
     <section className="bloc gestion">
       <h2>Outils du créateur</h2>
+      <ReglerPointage pool={pool} recharger={recharger} />
       {pool.type === 'series' && <RemplacerEquipe pool={pool} recharger={recharger} />}
       <JoueursBloques donnees={donnees} recharger={recharger} />
       <CorrigerChoix donnees={donnees} recharger={recharger} />
@@ -169,6 +154,72 @@ function Gestion({ donnees, recharger }) {
 }
 
 // Le lien public : n'importe qui avec le lien voit le classement (sans compte).
+// Le créateur choisit combien vaut chaque chose. S'applique aux prochains matchs.
+const CHAMPS_POINTAGE = [
+  ['but', 'Un but'],
+  ['passe', 'Une passe'],
+  ['chapeau', 'Tour du chapeau (en plus)'],
+  ['devine', 'Pointage deviné'],
+]
+
+function ReglerPointage({ pool, recharger }) {
+  const { toast } = useEffets()
+  const depart = reglesPointage(pool.pointage)
+  const [valeurs, setValeurs] = useState(depart)
+  const [envoi, setEnvoi] = useState(false)
+  const modifie = CHAMPS_POINTAGE.some(([c]) => valeurs[c] !== depart[c])
+  const changer = (cle, delta) => setValeurs((v) => ({ ...v, [cle]: Math.max(0, Math.min(10, v[cle] + delta)) }))
+  async function enregistrer() {
+    setEnvoi(true)
+    const { error } = await supabase.rpc('pl_regler_pointage', {
+      p_pool: pool.id,
+      p_but: valeurs.but,
+      p_passe: valeurs.passe,
+      p_chapeau: valeurs.chapeau,
+      p_devine: valeurs.devine,
+    })
+    setEnvoi(false)
+    if (error) {
+      const manque = /pl_regler_pointage|pointage/.test(error.message || '') && /function|column/i.test(error.message || '')
+      return toast(manque ? 'Il faut d’abord rouler le SQL du pointage dans Supabase.' : messageErreur(error), 'erreur')
+    }
+    toast('Pointage enregistré')
+    recharger()
+  }
+  return (
+    <div className="outil">
+      <h3>Pointage</h3>
+      <div className="pointage-reglage">
+        {CHAMPS_POINTAGE.map(([cle, libelle]) => (
+          <div key={cle} className="pointage-ligne">
+            <span>{libelle}</span>
+            <div className="pointage-compteur">
+              <button type="button" onClick={() => changer(cle, -1)} aria-label={`Moins pour ${libelle}`} disabled={valeurs[cle] <= 0}>
+                −
+              </button>
+              <b>{valeurs[cle]}</b>
+              <button type="button" onClick={() => changer(cle, 1)} aria-label={`Plus pour ${libelle}`} disabled={valeurs[cle] >= 10}>
+                +
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="note">Le changement compte pour les prochains matchs. Les points déjà donnés ne changent pas.</p>
+      <div className="rangee-boutons">
+        <button type="button" className="bouton-principal" disabled={!modifie || envoi} onClick={enregistrer}>
+          {envoi ? 'Enregistrement…' : 'Enregistrer'}
+        </button>
+        {CHAMPS_POINTAGE.some(([c]) => valeurs[c] !== POINTAGE_DEFAUT[c]) && (
+          <button type="button" className="bouton-fantome" onClick={() => setValeurs({ ...POINTAGE_DEFAUT })}>
+            Revenir au pointage de base
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function PagePubliqueOutil({ pool, recharger }) {
   const { toast } = useEffets()
   const [envoi, setEnvoi] = useState(false)

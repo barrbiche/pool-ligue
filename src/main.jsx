@@ -10,6 +10,9 @@ import '@fontsource/instrument-sans/latin-700.css'
 import '@fontsource/doto/latin-800.css'
 import './styles.css'
 import App from './App.jsx'
+import { demarrerInstallation } from './lib/installer'
+
+demarrerInstallation()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

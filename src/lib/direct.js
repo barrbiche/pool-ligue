@@ -1,7 +1,7 @@
 // Points provisoires d'un joueur pendant un match (avant le calcul officiel) :
 // mêmes règles que le pool, à partir des buts du match en direct.
 // Les buts en tirs de barrage (période SO) ne comptent pas.
-export function pointsProvisoires(match, nhlId) {
+export function pointsProvisoires(match, nhlId, regles = { but: 2, passe: 1, chapeau: 3 }) {
   let buts = 0
   let passes = 0
   for (const b of match?.buts || []) {
@@ -9,7 +9,7 @@ export function pointsProvisoires(match, nhlId) {
     if (Number(b.joueur_id) === Number(nhlId)) buts++
     if (b.passes.some((p) => Number(p.id) === Number(nhlId))) passes++
   }
-  return { buts, passes, points: buts * 2 + passes + (buts >= 3 ? 3 : 0) }
+  return { buts, passes, points: buts * regles.but + passes * regles.passe + (buts >= 3 ? regles.chapeau : 0) }
 }
 
 export const estEnDirect = (m) => ['LIVE', 'CRIT'].includes(m?.etat)

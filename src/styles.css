@@ -8341,3 +8341,136 @@ button.banniere {
   color: #2fbf71;
   font-weight: 600;
 }
+
+/* Pointage choisi par le créateur */
+.pointage-reglage {
+  display: grid;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.pointage-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.8rem;
+}
+
+.pointage-ligne + .pointage-ligne {
+  border-top: 1px solid var(--bordure);
+}
+
+.pointage-compteur {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pointage-compteur b {
+  min-width: 1.6rem;
+  text-align: center;
+  font-family: var(--f-titre);
+  font-size: 1.5rem;
+}
+
+.pointage-compteur button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--givre);
+  background: var(--surface-2);
+  color: var(--encre);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.pointage-compteur button:disabled {
+  opacity: 0.35;
+}
+
+/* Inviter en un clic */
+.inviter {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.inviter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.inviter-option {
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--givre);
+  background: var(--surface-2);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.inviter-option:hover {
+  border-color: var(--encre-2);
+}
+
+.inviter-qr {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+}
+
+.inviter-qr canvas {
+  border-radius: 10px;
+}
+
+/* Installer l'app */
+.installer-banniere {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.6rem 0.75rem 0.85rem;
+  margin: 1rem 0;
+  border-radius: 14px;
+  border: 1px solid var(--givre);
+  background: var(--surface);
+}
+
+.installer-banniere img {
+  border-radius: 10px;
+}
+
+.installer-banniere div {
+  display: grid;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.installer-banniere .bouton-principal {
+  padding: 0.5rem 0.9rem;
+}
+
+.installer-fermer {
+  background: none;
+  border: none;
+  color: var(--encre-2);
+  font-size: 1.4rem;
+  padding: 0.2rem 0.4rem;
+}
+
+.installer-etapes {
+  display: grid;
+  gap: 0.7rem;
+  padding-left: 1.3rem;
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}

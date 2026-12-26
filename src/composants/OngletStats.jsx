@@ -183,7 +183,7 @@ export default function OngletStats({ donnees, moi, voirMembre }) {
             </tbody>
           </table>
         </div>
-        <p className="discret">🎯 : pointages exacts sur le nombre de pointages devinés. Les points comprennent le bonus de +2.</p>
+        <p className="discret">🎯 : pointages exacts sur le nombre de pointages devinés. Les points comprennent le bonus du pointage deviné.</p>
       </section>
     </div>
   )

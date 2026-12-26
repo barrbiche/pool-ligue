@@ -3,7 +3,12 @@
 // Seuls les membres actuels comptent (les anciens membres sont ignorés).
 
 // Les points faits par le joueur choisi (sans pointage deviné ni joker).
-export const pointsDuJoueur = (r) => r.buts * 2 + r.passes + (r.tour_chapeau ? 3 : 0)
+// Points venant du joueur seulement (sans bonus ni joker), tirés de ce qui a
+// été calculé : marche peu importe le pointage choisi par le créateur.
+export const pointsDuJoueur = (r) =>
+  r.points == null
+    ? r.buts * 2 + r.passes + (r.tour_chapeau ? 3 : 0)
+    : (r.joker ? r.points / 2 : r.points) - (r.bonus || 0)
 
 const pluriel = (n, mot, motPluriel = `${mot}s`) => `${n}\u00a0${n > 1 ? motPluriel : mot}`
 

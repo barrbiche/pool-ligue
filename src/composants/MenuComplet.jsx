@@ -6,6 +6,7 @@ import { useResumePools } from '../lib/resumePools'
 import { Feuille } from './Effets'
 import BoutonNotifications from './BoutonNotifications'
 import { useEstAdmin } from './QuartierGeneral'
+import InstallerApp from './InstallerApp'
 
 // Le menu complet : un bouton « Menu » qui ouvre toutes les pages du site,
 // regroupées, avec un raccourci vers chacun de tes pools.
@@ -115,6 +116,7 @@ function ContenuMenu({ moi, aller }) {
         {moi ? (
           <>
             <div className="menu-notif"><BoutonNotifications /></div>
+            <InstallerApp />
             {admin && <Lien chemin="/qg" titre="Quartier général" valeur="Admin" aller={aller} />}
             <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
             <button type="button" className="menu-lien menu-deconnexion" onClick={() => supabase.auth.signOut()}>

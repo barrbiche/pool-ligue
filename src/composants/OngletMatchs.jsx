@@ -8,10 +8,12 @@ import { PastilleEquipe, PastilleMembre, Photo } from './Pastilles'
 import { Tableau } from './Tableau'
 import SelecteurJoueur from './SelecteurJoueur'
 import PointageDevine from './PointageDevine'
+import Inviter from './Inviter'
 import Vestiaire from './Vestiaire'
 import CarteJoker from './CarteJoker'
 import { useMatchEnDirect } from '../lib/useDirect'
 import { pointsProvisoires } from '../lib/direct'
+import { reglesPointage } from '../../netlify/functions/_pointage.js'
 import { nomCourt } from '../lib/format'
 
 export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
@@ -27,9 +29,18 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
 
   const eliminees = pool.type === 'series' ? pool.equipes.filter((e) => (pool.equipes_eliminees || []).includes(e)) : []
 
+  // Pool presque vide : on met l'invitation en premier.
+  const appel = membres.length < 3 && (
+    <section className="bloc invitation-bloc">
+      <h2>{membres.length < 2 ? 'Ton pool est prêt : invite ta gang' : 'Plus on est, plus c’est le fun'}</h2>
+      <Inviter pool={pool} />
+    </section>
+  )
+
   if (!match) {
     return (
       <>
+        {appel}
         <AvisEliminees eliminees={eliminees} createur={pool.createur_id === moi} allerA={allerA} />
         <div className="vide">
           <h2>Aucun match à venir</h2>
@@ -74,6 +85,7 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
 
   return (
     <div className="matchs">
+      {appel}
       <AvisEliminees eliminees={eliminees} createur={pool.createur_id === moi} allerA={allerA} />
 
       <Tableau match={match} direct={jeu} />
@@ -112,7 +124,7 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
                       <span title={c.joueur_nom}>{nomCourt(c.joueur_nom)}</span>
                       {c.auto && <span className="etiquette etiquette-auto">auto</span>}
                     </span>
-                    {jeu && <Provisoire jeu={jeu} nhlId={c.joueur_nhl_id} />}
+                    {jeu && <Provisoire jeu={jeu} nhlId={c.joueur_nhl_id} regles={reglesPointage(pool.pointage)} />}
                   </span>
                 ) : (
                   <span className="ordre-attente">{sonTour ? (userId === moi ? 'À toi!' : 'À son tour') : commence ? 'Aucun choix' : 'En attente'}</span>
@@ -146,6 +158,7 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
           commence={commence}
           jeu={jeu}
           recharger={recharger}
+          devine={reglesPointage(pool.pointage).devine}
         />
       )}
 
@@ -206,8 +219,8 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
 }
 
 // Points du joueur pendant le match, avant le calcul officiel.
-function Provisoire({ jeu, nhlId }) {
-  const p = pointsProvisoires(jeu, nhlId)
+function Provisoire({ jeu, nhlId, regles }) {
+  const p = pointsProvisoires(jeu, nhlId, regles)
   return (
     <span className={`provisoire${p.points > 0 ? ' marque' : ''}`} title={`${p.buts} but(s), ${p.passes} passe(s) jusqu'ici`}>
       +{p.points}
