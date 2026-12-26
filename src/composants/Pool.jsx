@@ -5,23 +5,23 @@ import OngletMatchs from './OngletMatchs'
 import OngletClassement, { calculerClassement } from './OngletClassement'
 import OngletHistorique from './OngletHistorique'
 import OngletStats from './OngletStats'
-import OngletLnh from './OngletLnh'
 import OngletPool from './OngletPool'
 import PanneauPool from './PanneauPool'
 import PageMembre from './PageMembre'
 import OngletBracket from './OngletBracket'
-import { LogoFiligrane } from './Pastilles'
 import { oublierResumePools } from '../lib/resumePools'
 
+// Quatre onglets (cinq en séries) : les stats du pool sont sous le classement,
+// et la LNH est dans le menu du site.
 const ONGLETS = [
   { id: 'matchs', libelle: 'Matchs' },
   { id: 'classement', libelle: 'Classement' },
-  { id: 'stats', libelle: 'Stats' },
   { id: 'bracket', libelle: 'Bracket' },
   { id: 'historique', libelle: 'Historique' },
-  { id: 'lnh', libelle: 'LNH' },
   { id: 'pool', libelle: 'Pool' },
 ]
+// Anciennes adresses (?onglet=stats, ?onglet=lnh) : on les envoie au bon endroit.
+const ANCIENS = { stats: 'classement', lnh: 'matchs' }
 
 export default function Pool({ poolId, session, profil }) {
   const [donnees, setDonnees] = useState(null)
@@ -29,7 +29,8 @@ export default function Pool({ poolId, session, profil }) {
   // L'onglet est gardé dans l'adresse : en revenant d'une fiche joueur, on
   // retombe au même endroit.
   const [onglet, setOnglet] = useState(() => {
-    const demande = new URLSearchParams(window.location.search).get('onglet')
+    const brut = new URLSearchParams(window.location.search).get('onglet')
+    const demande = ANCIENS[brut] || brut
     return ONGLETS.some((o) => o.id === demande) ? demande : 'matchs'
   })
   const [sens, setSens] = useState('droite')
@@ -162,13 +163,6 @@ export default function Pool({ poolId, session, profil }) {
   return (
     <div className="page page-pool">
       <header className="entete entete-pool">
-        {donnees && (
-          <span className="entete-pool-filigranes" aria-hidden="true">
-            {donnees.pool.equipes.slice(0, 4).map((e) => (
-              <LogoFiligrane key={e} abbrev={e} />
-            ))}
-          </span>
-        )}
         <button type="button" className="bouton-fantome entete-retour" onClick={() => naviguer('/pools')} aria-label="Retour à mes pools">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -220,12 +214,13 @@ export default function Pool({ poolId, session, profil }) {
               <OngletMatchs donnees={donnees} moi={moi} recharger={charger} allerA={changerOnglet} />
             )}
             {!membreVu && onglet === 'classement' && (
-              <OngletClassement donnees={donnees} classement={classement} moi={moi} voirMembre={voirMembre} />
+              <>
+                <OngletClassement donnees={donnees} classement={classement} moi={moi} voirMembre={voirMembre} />
+                <OngletStats donnees={donnees} moi={moi} voirMembre={voirMembre} />
+              </>
             )}
-            {!membreVu && onglet === 'stats' && <OngletStats donnees={donnees} moi={moi} voirMembre={voirMembre} />}
             {!membreVu && onglet === 'bracket' && <OngletBracket donnees={donnees} moi={moi} />}
             {!membreVu && onglet === 'historique' && <OngletHistorique donnees={donnees} moi={moi} />}
-            {!membreVu && onglet === 'lnh' && <OngletLnh pool={donnees.pool} />}
             {!membreVu && onglet === 'pool' && (
               <OngletPool donnees={donnees} moi={moi} createur={createur} profil={profil} recharger={charger} />
             )}

@@ -1,3 +1,4 @@
+import { naviguer } from '../lib/routeur'
 import { useMemo } from 'react'
 import { useDonnees } from '../lib/useDonnees'
 import { statsPool } from '../lib/statsPool'
@@ -21,7 +22,7 @@ export default function PanneauPool({ donnees, classement, moi, allerA, voirMemb
       <section className="carte-info">
         <div className="carte-info-entete">
           <h2>Blessés</h2>
-          <button type="button" className="lien-section" onClick={() => allerA('lnh')}>
+          <button type="button" className="lien-section" onClick={() => naviguer('/blesses')}>
             Tous
           </button>
         </div>
@@ -154,7 +155,7 @@ function TropheesMini({ donnees, allerA }) {
     <section className="carte-info">
       <div className="carte-info-entete">
         <h2>Trophées</h2>
-        <button type="button" className="lien-section" onClick={() => allerA('stats')}>
+        <button type="button" className="lien-section" onClick={() => allerA('classement')}>
           Tous
         </button>
       </div>
