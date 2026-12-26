@@ -29,15 +29,16 @@ export async function handler() {
   const supabase = supabaseAdmin()
   const maintenant = new Date()
   const iso = maintenant.toISOString()
-  const [prochain, enCours, province] = await Promise.all([
+  const [prochain, enCours, province, pronosProvince] = await Promise.all([
     supabase.from('pl_matchs').select('date_match').eq('statut', 'a_venir').gte('date_match', iso).order('date_match').limit(1),
     supabase.from('pl_matchs').select('date_match').eq('statut', 'a_venir').lte('date_match', iso).limit(1),
     supabase.from('pl_province_choix').select('debut').is('points', null).lte('debut', new Date(maintenant - 90 * 60e3).toISOString()).limit(1),
+    supabase.from('pl_province_pronos').select('debut').is('bonus', null).lte('debut', new Date(maintenant - 90 * 60e3).toISOString()).limit(1),
   ])
   const plan = planifier({
     prochainMatch: prochain.data?.[0]?.date_match,
     plusVieuxEnCours: enCours.data?.[0]?.date_match,
-    provinceEnAttente: !province.error && province.data?.length > 0,
+    provinceEnAttente: (!province.error && province.data?.length > 0) || (!pronosProvince.error && pronosProvince.data?.length > 0),
     maintenant,
   })
   const notifier = (u, m) => envoyerPush(supabase, u, m)

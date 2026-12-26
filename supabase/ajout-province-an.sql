@@ -65,11 +65,52 @@ create policy pl_province_lecture on pl_province_choix for select to authenticat
 
 -- Classement public (semaine, ou saison si pas de dates) : le haut du
 -- classement, plus ma ligne. Pseudos et points seulement, jamais d'identifiant.
+-- Pointage deviné du pool de la province : le score final de chacun des 5 matchs
+-- du soir (prolongation et tirs de barrage compris). Pile dessus : +2 pts.
+create table if not exists pl_province_pronos (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  saison text not null,
+  jour date not null,
+  nhl_game_id bigint not null,
+  debut timestamptz not null,
+  score_vis int not null check (score_vis between 0 and 20),
+  score_dom int not null check (score_dom between 0 and 20),
+  bonus numeric(6,1), -- vide tant que le match n'est pas fini
+  updated_at timestamptz not null default now(),
+  primary key (user_id, nhl_game_id)
+);
+create index if not exists pl_province_pronos_saison on pl_province_pronos (saison, jour);
+create index if not exists pl_province_pronos_attente on pl_province_pronos (debut) where bonus is null;
+alter table pl_province_pronos enable row level security;
+drop policy if exists pl_province_pronos_lecture on pl_province_pronos;
+create policy pl_province_pronos_lecture on pl_province_pronos for select to authenticated using (
+  user_id = auth.uid() or debut <= now()
+);
+
+-- Noter les pointages devinés d'un match fini (score vide = match annulé : 0).
+create or replace function pl_province_noter_pronos(p_game bigint, p_vis int, p_dom int)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_nb int;
+begin
+  update pl_province_pronos set
+    bonus = case when p_vis is not null and score_vis = p_vis and score_dom = p_dom then 2 else 0 end,
+    updated_at = now()
+  where nhl_game_id = p_game and bonus is null;
+  get diagnostics v_nb = row_count;
+  return v_nb;
+end $$;
+revoke execute on function pl_province_noter_pronos(bigint, int, int) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function pl_province_noter_pronos(bigint, int, int) to service_role;
+  end if;
+end $$;
+
 drop function if exists pl_province_classement(text, date, date, int);
 create or replace function pl_province_classement(p_saison text, p_debut date default null, p_fin date default null, p_limite int default 100)
 returns table (rang bigint, pseudo text, points numeric, choix bigint, buts bigint, passes bigint, moi boolean, participants bigint)
 language sql stable security definer set search_path = public as $$
-  with t as (
+  with c as (
     select c.user_id,
            sum(coalesce(c.points, 0)) as points,
            count(distinct c.jour) filter (where c.points is not null) as choix, -- soirs joués
@@ -80,10 +121,25 @@ language sql stable security definer set search_path = public as $$
       and (p_debut is null or c.jour >= p_debut)
       and (p_fin is null or c.jour <= p_fin)
     group by c.user_id
+  ), b as (
+    -- Bonus des pointages devinés
+    select d.user_id, sum(coalesce(d.bonus, 0)) as bonus
+    from pl_province_pronos d
+    where d.saison = p_saison
+      and (p_debut is null or d.jour >= p_debut)
+      and (p_fin is null or d.jour <= p_fin)
+    group by d.user_id
+  ), t as (
+    select coalesce(c.user_id, b.user_id) as user_id,
+           coalesce(c.points, 0) + coalesce(b.bonus, 0) as points,
+           coalesce(c.choix, 0) as choix,
+           coalesce(c.buts, 0) as buts,
+           coalesce(c.passes, 0) as passes
+    from c full join b on b.user_id = c.user_id
   ), r as (
     select rank() over (order by t.points desc) as rang, count(*) over () as participants, t.* from t
   )
-  select r.rang, coalesce(p.pseudo, 'Joueur'), r.points, r.choix, r.buts, r.passes,
+  select r.rang, coalesce(p.pseudo, 'Joueur'), r.points, r.choix, r.buts::bigint, r.passes::bigint,
          (r.user_id = auth.uid()) as moi, r.participants
   from r left join pl_profils p on p.user_id = r.user_id
   where r.rang <= greatest(1, least(p_limite, 200)) or r.user_id = auth.uid()

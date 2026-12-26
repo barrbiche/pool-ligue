@@ -28,6 +28,7 @@ export default function PageProvince({ moi }) {
   const [installe, setInstalle] = useState(true)
   const [choisir, setChoisir] = useState(null) // le match où choisir
   const [scores, setScores] = useState(null)
+  const [mesPronos, setMesPronos] = useState(null) // null = pointage deviné pas installé
   const [jokersAilleurs, setJokersAilleurs] = useState(null) // jokers joués les autres soirs de la saison
   const { toast } = useEffets()
 
@@ -48,6 +49,8 @@ export default function PageProvince({ moi }) {
     if (moi) {
       const { data } = await supabase.from('pl_province_choix').select('*').eq('user_id', moi).eq('jour', aujourdhui)
       setMesChoix(data || [])
+      const pr = await supabase.from('pl_province_pronos').select('*').eq('user_id', moi).eq('jour', aujourdhui)
+      setMesPronos(pr.error ? null : pr.data || [])
       const { count, error } = await supabase
         .from('pl_province_choix')
         .select('jour', { count: 'exact', head: true })
@@ -164,7 +167,16 @@ export default function PageProvince({ moi }) {
             <>
               <ul className="province-soir">
                 {matchsSoir.map((m) => (
-                  <MatchProvince key={m.id} match={m} choix={choixDe(m)} restants={restants} onChoisir={() => setChoisir(m)} onJoker={(v) => jouerJoker(m, v)} />
+                  <MatchProvince
+                    key={m.id}
+                    match={m}
+                    choix={choixDe(m)}
+                    prono={mesPronos ? mesPronos.find((p) => Number(p.nhl_game_id) === Number(m.id)) || false : null}
+                    restants={restants}
+                    onChoisir={() => setChoisir(m)}
+                    onJoker={(v) => jouerJoker(m, v)}
+                    onProno={charger}
+                  />
                 ))}
               </ul>
               {restants !== null && (
@@ -305,6 +317,15 @@ function PointageProvince() {
           </p>
           <p className="discret">Tes points montent en direct pendant les matchs. Les points officiels arrivent environ 15 minutes après la fin.</p>
 
+          <h3>Le pointage deviné</h3>
+          <ul>
+            <li>
+              Dans chacun des matchs du soir, devine le <b>pointage final</b> (prolongation et tirs de barrage compris). Pile dessus :{' '}
+              <b>+{pts(P_DEVINE)} pts</b>.
+            </li>
+            <li>Tu peux le changer jusqu’au début du match. Les pointages des autres apparaissent quand le match commence.</li>
+          </ul>
+
           <h3>Le joker x2</h3>
           <ul>
             <li>
@@ -331,7 +352,7 @@ function PointageProvince() {
 const JOKERS_PROVINCE = 2
 
 // Un des matchs du soir : ton joueur (ou le bouton pour choisir), ses points, le joker.
-function MatchProvince({ match, choix, restants, onChoisir, onJoker }) {
+function MatchProvince({ match, choix, prono, restants, onChoisir, onJoker, onProno }) {
   const [envoi, setEnvoi] = useState(false)
   const commence = estEnDirect(match) || estFini(match) || new Date(match.debut) <= new Date()
   const fini = choix && choix.points !== null && choix.points !== undefined
@@ -397,9 +418,78 @@ function MatchProvince({ match, choix, restants, onChoisir, onJoker }) {
           Choisir mon joueur
         </button>
       )}
+      {prono !== null && <PronoProvince match={match} prono={prono || null} commence={commence} onEnregistre={onProno} />}
     </li>
   )
 }
+
+// Pointage deviné d'un match : le score final (prolongation et tirs de barrage
+// compris). Pile dessus : +2 pts. Fermé au début du match.
+function PronoProvince({ match, prono, commence, onEnregistre }) {
+  const { toast, lumiere } = useEffets()
+  const [vis, setVis] = useState(prono?.score_vis ?? 0)
+  const [dom, setDom] = useState(prono?.score_dom ?? 0)
+  const [envoi, setEnvoi] = useState(false)
+  const modifie = !prono || prono.score_vis !== vis || prono.score_dom !== dom
+
+  if (commence) {
+    if (!prono) return <p className="discret province-prono-ferme">Pointage deviné : aucun.</p>
+    const enCours = estEnDirect(match) || estFini(match)
+    const pile = enCours && match.vis.score === prono.score_vis && match.dom.score === prono.score_dom
+    return (
+      <p className={`province-prono-ferme${prono.bonus > 0 || (pile && prono.bonus == null) ? ' pile' : ''}`}>
+        <span className="discret">Ton pointage :</span>{' '}
+        <b>
+          {match.vis.abbrev} {prono.score_vis} – {prono.score_dom} {match.dom.abbrev}
+        </b>
+        {prono.bonus > 0 ? ` 🎯 +${pts(prono.bonus)} pts` : prono.bonus === 0 ? '' : pile ? ' 🎯 pile en ce moment' : ''}
+      </p>
+    )
+  }
+
+  async function enregistrer() {
+    if (vis === dom) return toast('Il y a toujours un gagnant : la prolongation et les tirs de barrage comptent.', 'erreur')
+    setEnvoi(true)
+    try {
+      await appelFonction('province-choix', { action: 'prono', nhl_game_id: Number(match.id), score_vis: vis, score_dom: dom })
+      lumiere()
+      toast(`Pointage enregistré : ${match.vis.abbrev} ${vis}, ${match.dom.abbrev} ${dom}`)
+      onEnregistre()
+    } catch (e) {
+      toast(e.message, 'erreur')
+    } finally {
+      setEnvoi(false)
+    }
+  }
+  const Pas = ({ abbrev, valeur, changer }) => (
+    <span className="province-prono-equipe">
+      <span className="province-prono-abbrev">{abbrev}</span>
+      <button type="button" onClick={() => changer(Math.max(0, valeur - 1))} disabled={valeur <= 0} aria-label={`Un but de moins pour ${abbrev}`}>
+        −
+      </button>
+      <b>{valeur}</b>
+      <button type="button" onClick={() => changer(Math.min(20, valeur + 1))} aria-label={`Un but de plus pour ${abbrev}`}>
+        +
+      </button>
+    </span>
+  )
+  return (
+    <div className="province-prono">
+      <span className="province-prono-titre">
+        Devine le pointage <span className="discret">+{pts(P_DEVINE)} pts si exact</span>
+      </span>
+      <div className="province-prono-ligne">
+        <Pas abbrev={match.vis.abbrev} valeur={vis} changer={setVis} />
+        <span className="discret">–</span>
+        <Pas abbrev={match.dom.abbrev} valeur={dom} changer={setDom} />
+        <button type="button" className="province-changer" disabled={!modifie || envoi} onClick={enregistrer}>
+          {prono && !modifie ? '✓ Enregistré' : 'Enregistrer'}
+        </button>
+      </div>
+    </div>
+  )
+}
+const P_DEVINE = 2
 
 // Choisir un joueur d'une des deux équipes du match.
 function ChoixProvince({ match, actuel, onFermer, onChoisi }) {

@@ -8669,3 +8669,72 @@ button.banniere {
   align-items: center;
   gap: 0.7rem;
 }
+
+/* Pool de la province : pointage deviné */
+.province-prono {
+  margin-top: 0.65rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.province-prono-titre {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.province-prono-titre .discret {
+  font-weight: 400;
+}
+.province-prono-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.45rem;
+}
+.province-prono-equipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.province-prono-abbrev {
+  font-size: 0.8rem;
+  color: var(--encre-2);
+  min-width: 2.1rem;
+}
+.province-prono-equipe button {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: var(--encre);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.province-prono-equipe button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.province-prono-equipe b {
+  min-width: 1.2rem;
+  text-align: center;
+  font-family: var(--f-titre);
+  font-size: 1.2rem;
+}
+.province-prono-ligne .province-changer {
+  margin-left: auto;
+}
+.province-prono-ligne .province-changer:disabled {
+  color: var(--encre-2);
+  cursor: default;
+}
+.province-prono-ferme {
+  margin: 0.55rem 0 0;
+  font-size: 0.86rem;
+}
+.province-prono-ferme.pile b {
+  color: var(--or);
+}

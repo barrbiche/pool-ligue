@@ -252,7 +252,8 @@ test('province : choix vérifié auprès de la LNH, verrouillé après le début
       : { gameState: 'OFF', playerByGameStats: { homeTeam: { forwards: [{ playerId: 10, goals: 1, assists: 1 }] } } }
   const b = await calculerProvince({ supabase: sb, lire: lire2, maintenant: new Date('2026-12-23T04:00:00Z') })
   assert.deepEqual(b.notes, [7])
-  assert.equal(appelsRpc.length, 1)
+  assert.deepEqual(appelsRpc.map((a) => a[0]), ['pl_province_noter', 'pl_province_noter_pronos'])
+  assert.deepEqual(appelsRpc[1][1], { p_game: 7, p_vis: null, p_dom: null })
   assert.deepEqual(appelsRpc[0][1], { p_game: 7, p_stats: { 10: { b: 1, a: 1, an: 1, dn: 0, pa: 0, pd: 0, bg: 1, p: 5 } } })
 })
 
@@ -427,4 +428,22 @@ test('province : 5 matchs du soir, le même tirage pour tous', async () => {
   assert.deepEqual(matchsDuSoir('2026-12-26', [...ids].reverse()), a)
   assert.notDeepEqual(matchsDuSoir('2026-12-27', ids), a)
   assert.deepEqual(matchsDuSoir('2026-12-26', [3, 1]).sort(), [1, 3])
+})
+
+test('province : pointage deviné validé (pas d\'égalité, match du tirage, pas commencé)', async () => {
+  const { enregistrerPronoProvince } = await import('../netlify/functions/_province.js')
+  const lire = async (url) => {
+    if (url.includes('/landing')) return { startTimeUTC: '2026-12-23T00:00:00Z', gameState: 'FUT', gameDate: '2026-12-22', season: 20262027 }
+    if (url.includes('/score/')) return { games: [{ id: 1 }, { id: 2 }] }
+    return null
+  }
+  const ecrits = []
+  const supabase = { from: () => ({ upsert: async (l) => (ecrits.push(l), { error: null }) }) }
+  const avant = new Date('2026-12-22T20:00:00Z')
+  const user = { id: 'a' }
+  assert.equal((await enregistrerPronoProvince({ supabase, user, corps: { nhl_game_id: 1, score_vis: 3, score_dom: 2 }, lire, maintenant: avant })).statut, 200)
+  assert.deepEqual([ecrits[0].score_vis, ecrits[0].score_dom, ecrits[0].jour], [3, 2, '2026-12-22'])
+  assert.match((await enregistrerPronoProvince({ supabase, user, corps: { nhl_game_id: 1, score_vis: 2, score_dom: 2 }, lire, maintenant: avant })).erreur, /gagnant/)
+  assert.match((await enregistrerPronoProvince({ supabase, user, corps: { nhl_game_id: 9, score_vis: 3, score_dom: 2 }, lire, maintenant: avant })).erreur, /5 matchs/)
+  assert.match((await enregistrerPronoProvince({ supabase, user, corps: { nhl_game_id: 1, score_vis: 3, score_dom: 2 }, lire, maintenant: new Date('2026-12-23T01:00:00Z') })).erreur, /commencé/)
 })

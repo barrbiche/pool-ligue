@@ -224,6 +224,15 @@ insert into pl_province_choix (user_id, saison, jour, nhl_game_id, debut, joueur
   ('aaaaaaaa-0000-0000-0000-000000000001', '20262027', '2026-12-20', 502, now() - interval '4 hours', 8478402, 'Connor McDavid', 'EDM'),
   ('bbbbbbbb-0000-0000-0000-000000000002', '20262027', '2026-12-21', 503, now() + interval '5 hours', 8481540, 'Cole Caufield', 'MTL');
 update pl_province_choix set joker = true where joueur_nhl_id = 8481540 and jour = '2026-12-20';
+insert into pl_province_pronos (user_id, saison, jour, nhl_game_id, debut, score_vis, score_dom) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '20262027', '2026-12-20', 501, now() - interval '4 hours', 2, 4),
+  ('cccccccc-0000-0000-0000-000000000003', '20262027', '2026-12-20', 501, now() - interval '4 hours', 1, 4),
+  ('bbbbbbbb-0000-0000-0000-000000000002', '20262027', '2026-12-21', 503, now() + interval '5 hours', 3, 1);
+do $$ begin
+  assert pl_province_noter_pronos(501, 2, 4) = 2, '2 pointages devinés notés';
+  assert (select bonus from pl_province_pronos where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 2, 'pile : +2';
+  assert (select bonus from pl_province_pronos where user_id = 'cccccccc-0000-0000-0000-000000000003') = 0, 'pas pile : 0';
+end $$;
 do $$ begin
   assert pl_province_noter(501, '{"8480018": {"b": 3, "a": 1, "an": 1, "p": 11}, "8481540": {"a": 2, "pa": 1, "p": 2.5}}'::jsonb) = 2, '2 choix notés';
   assert pl_province_noter(501, '{"8480018": {"b": 9}}'::jsonb) = 0, 'pas noté deux fois';
@@ -239,6 +248,8 @@ select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
 do $$ begin
   assert (select count(*) from pl_province_classement('20262027')) = 3, 'classement de 3';
   assert (select choix from pl_province_classement('20262027') where pseudo = 'Alice') = 1, '2 joueurs le même soir : 1 soir joué';
+  assert (select points from pl_province_classement('20262027') where pseudo = 'Alice') = 13, 'Alice : 11 + 2 du pointage deviné';
+  assert (select count(*) from pl_province_pronos) = 2, 'le pointage futur de Bob reste caché';
   assert (select pseudo from pl_province_classement('20262027') where rang = 1) = 'Alice', 'Alice 1re';
   assert (select moi from pl_province_classement('20262027') where rang = 1), 'ma ligne marquée';
   assert (select participants from pl_province_classement('20262027') limit 1) = 3, '3 participants';

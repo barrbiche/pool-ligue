@@ -79,6 +79,14 @@ export async function calculerProvince({ supabase, lire, maintenant = new Date()
   if (error) return { ignore: error.message } // table absente : rien à faire
   const matchs = new Map()
   for (const c of data || []) if (!matchs.has(c.nhl_game_id)) matchs.set(c.nhl_game_id, c.debut)
+  // Pointages devinés en attente (table absente = aucun)
+  const { data: pronos } = await supabase
+    .from('pl_province_pronos')
+    .select('nhl_game_id, debut')
+    .is('bonus', null)
+    .lte('debut', new Date(maintenant.getTime() - 90 * 60e3).toISOString())
+    .limit(5000)
+  for (const c of pronos || []) if (!matchs.has(c.nhl_game_id)) matchs.set(c.nhl_game_id, c.debut)
   const bilan = { notes: [], annules: [], erreurs: [] }
   const scoresParDate = new Map()
   for (const [gameId, debut] of [...matchs].slice(0, maxMatchs)) {
@@ -88,6 +96,7 @@ export async function calculerProvince({ supabase, lire, maintenant = new Date()
       const annule = (!box && heures > 48) || (['PPD', 'CNCL'].includes(box?.gameScheduleState) && heures > 6)
       if (annule) {
         await supabase.rpc('pl_province_noter', { p_game: gameId, p_stats: {} })
+        await supabase.rpc('pl_province_noter_pronos', { p_game: gameId, p_vis: null, p_dom: null })
         bilan.annules.push(gameId)
         continue
       }
@@ -105,6 +114,8 @@ export async function calculerProvince({ supabase, lire, maintenant = new Date()
       }
       const { error: e } = await supabase.rpc('pl_province_noter', { p_game: gameId, p_stats: stats })
       if (e) throw e
+      // Pointage final, prolongation et tirs de barrage compris (fonction absente : on passe)
+      await supabase.rpc('pl_province_noter_pronos', { p_game: gameId, p_vis: box.awayTeam?.score ?? null, p_dom: box.homeTeam?.score ?? null })
       bilan.notes.push(gameId)
     } catch (err) {
       bilan.erreurs.push({ game: gameId, erreur: String(err?.message || err) })
@@ -154,4 +165,45 @@ export async function basculerJokerProvince({ supabase, user, corps, maintenant 
     .eq('nhl_game_id', gameId)
   if (e3) throw e3
   return { statut: 200, ok: true, joker, restants: JOKERS_PROVINCE - ailleurs - (joker ? 1 : 0) }
+}
+
+// Pointage deviné d'un des matchs du soir : { nhl_game_id, score_vis, score_dom }.
+// Modifiable jusqu'au début du match. Pile dessus : +2 pts.
+export async function enregistrerPronoProvince({ supabase, user, corps, lire, maintenant = new Date() }) {
+  if (!user) return { statut: 401, erreur: 'Connecte-toi pour jouer.' }
+  const gameId = Number(corps?.nhl_game_id)
+  const vis = Number(corps?.score_vis)
+  const dom = Number(corps?.score_dom)
+  const valide = (n) => Number.isInteger(n) && n >= 0 && n <= 20
+  if (!Number.isInteger(gameId) || !valide(vis) || !valide(dom)) return { statut: 400, erreur: 'Pointage invalide.' }
+  if (vis === dom) return { statut: 400, erreur: 'Il y a toujours un gagnant : la prolongation et les tirs de barrage comptent.' }
+  const match = await lire(urls.landing(gameId))
+  if (!match?.startTimeUTC) return { statut: 404, erreur: 'Match introuvable.' }
+  if (new Date(match.startTimeUTC) <= maintenant || !['FUT', 'PRE'].includes(match.gameState)) {
+    return { statut: 400, erreur: 'Ce match est commencé : le pointage deviné est fermé.' }
+  }
+  const jour = match.gameDate || dateMontreal(match.startTimeUTC)
+  const soir = await lire(urls.scoreDuJour(jour))
+  if (!matchsDuSoir(jour, (soir?.games || []).map((g) => g.id)).includes(gameId)) {
+    return { statut: 400, erreur: `Ce match ne fait pas partie des ${MATCHS_PROVINCE} matchs du soir.` }
+  }
+  const { error } = await supabase.from('pl_province_pronos').upsert(
+    {
+      user_id: user.id,
+      saison: String(match.season),
+      jour,
+      nhl_game_id: gameId,
+      debut: match.startTimeUTC,
+      score_vis: vis,
+      score_dom: dom,
+      bonus: null,
+      updated_at: maintenant.toISOString(),
+    },
+    { onConflict: 'user_id,nhl_game_id' }
+  )
+  if (error) {
+    if (/pl_province_pronos/i.test(error.message || '')) return { statut: 500, erreur: 'Le pointage deviné n’est pas encore installé dans Supabase.' }
+    throw error
+  }
+  return { statut: 200, ok: true }
 }
