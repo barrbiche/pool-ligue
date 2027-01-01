@@ -8402,3 +8402,65 @@ button.banniere {
 .creer-pointage-actions {
   margin: 0.6rem 0 0;
 }
+
+/* Comment tes amis rejoignent ton pool */
+.rejoindre-etapes {
+  margin-top: 1.1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+}
+.rejoindre-etapes h3 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+.rejoindre-etapes ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+  display: grid;
+  gap: 0.7rem;
+}
+.rejoindre-etapes li {
+  counter-increment: etape;
+  display: grid;
+  grid-template-columns: 1.8rem 1fr;
+  column-gap: 0.6rem;
+  line-height: 1.35;
+}
+.rejoindre-etapes li::before {
+  content: counter(etape);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--bleu);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.rejoindre-etapes li span {
+  color: var(--encre-2);
+  font-size: 0.88rem;
+}
+.rejoindre-code {
+  margin: 0.8rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.code-pool {
+  font-family: var(--f-titre);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: var(--or);
+}
+.saisie-code-aide {
+  margin-top: 0.6rem;
+}

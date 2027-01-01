@@ -37,8 +37,7 @@ function Invitation({ pool }) {
       <h2>Inviter du monde</h2>
       <Inviter pool={pool} />
       <p className="note">
-        Code du pool : <b>{pool.code}</b>. Ceux qui ouvrent le lien créent leur compte et arrivent direct dans le pool. 20
-        membres maximum.
+        Maximum 20 membres par pool.
       </p>
     </section>
   )

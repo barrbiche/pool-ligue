@@ -297,7 +297,10 @@ export default function CreerPool() {
                 </button>
               </div>
             </div>
-            <p className="note">Les équipes ne changent plus une fois le pool créé.</p>
+            <p className="note">
+              Les équipes ne changent plus une fois le pool créé. Ensuite, tu invites tes amis avec un lien (Messenger, texto,
+              WhatsApp) ou le code du pool : ils créent leur compte et arrivent direct dans ton pool.
+            </p>
 
             {erreur && <p className="erreur" role="alert">{erreur}</p>}
             <button type="button" className="bouton-principal large creer-suivant" disabled={occupe} onClick={creer}>

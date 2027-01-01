@@ -70,6 +70,34 @@ export default function Inviter({ pool, compact = false }) {
         </button>
       </div>
       {qr && <CodeQR texte={lien} code={pool.code} />}
+      <CommentRejoindre code={pool.code} />
+    </div>
+  )
+}
+
+// Les étapes pour tes amis, expliquées simplement.
+export function CommentRejoindre({ code }) {
+  return (
+    <div className="rejoindre-etapes">
+      <h3>Comment tes amis rejoignent ton pool</h3>
+      <ol>
+        <li>
+          <b>Envoie-leur le lien</b>
+          <span>Touche « Inviter ta gang » : Messenger, texto, WhatsApp ou Copier. En personne, montre-leur le code QR.</span>
+        </li>
+        <li>
+          <b>Ils ouvrent le lien et créent leur compte</b>
+          <span>C’est gratuit et ça prend 30 secondes. Ceux qui ont déjà un compte se connectent, tout simplement.</span>
+        </li>
+        <li>
+          <b>Ils arrivent direct dans ton pool</b>
+          <span>Rien d’autre à faire. Tu les vois apparaître dans la liste des membres.</span>
+        </li>
+      </ol>
+      <p className="rejoindre-code">
+        Pas de lien? Ils vont dans <b>Pools</b>, tapent le code <b className="code-pool">{code}</b> dans « Code d’invitation », puis touchent
+        Rejoindre.
+      </p>
     </div>
   )
 }

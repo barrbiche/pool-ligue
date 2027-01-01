@@ -91,6 +91,9 @@ export default function MesPools({ profil, moi }) {
                   </button>
                 </form>
               </div>
+              <p className="note saisie-code-aide">
+                Un ami t’a invité? Ouvre le lien qu’il t’a envoyé, ou entre ici le code de 6 caractères qu’il t’a donné.
+              </p>
               {(erreur || erreurChargement) && (
                 <p className="erreur" role="alert">
                   {erreur || 'Impossible de charger tes pools. Recharge la page.'}
