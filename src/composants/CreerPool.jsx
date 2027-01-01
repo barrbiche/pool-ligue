@@ -23,9 +23,10 @@ export default function CreerPool() {
   const [nom, setNom] = useState('')
   const [type, setType] = useState('saison')
   const [equipes, setEquipes] = useState([])
-  const [nbHasard, setNbHasard] = useState(4)
+  const [nbHasard, setNbHasard] = useState(0) // 0 = pas de tirage, tu choisis toi-même
   // Tirage au hasard : remplace la sélection par nbHasard équipes.
   const tirer = () => {
+    if (nbHasard < 1) return
     const melange = EQUIPES.map((e) => e.abbrev)
     for (let i = melange.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
@@ -155,11 +156,11 @@ export default function CreerPool() {
             <div className="creer-hasard">
               <span className="creer-hasard-texte">
                 <b>Au hasard</b>
-                <span className="discret">Le site tire les équipes pour toi. Tu peux en changer après.</span>
+                <span className="discret">Mets un nombre d’équipes et le site les tire pour toi. À 0, tu choisis toi-même.</span>
               </span>
               <div className="creer-hasard-actions">
                 <div className="pointage-compteur">
-                  <button type="button" onClick={() => setNbHasard((n) => Math.max(1, n - 1))} disabled={nbHasard <= 1} aria-label="Une équipe de moins">
+                  <button type="button" onClick={() => setNbHasard((n) => Math.max(0, n - 1))} disabled={nbHasard <= 0} aria-label="Une équipe de moins">
                     −
                   </button>
                   <b>{nbHasard}</b>
@@ -167,8 +168,8 @@ export default function CreerPool() {
                     +
                   </button>
                 </div>
-                <button type="button" className="bouton-secondaire" onClick={tirer}>
-                  🎲 Tirer {nbHasard} équipe{nbHasard > 1 ? 's' : ''}
+                <button type="button" className="bouton-secondaire" onClick={tirer} disabled={nbHasard < 1}>
+                  {nbHasard < 1 ? 'Pas de tirage' : `🎲 Tirer ${nbHasard} équipe${nbHasard > 1 ? 's' : ''}`}
                 </button>
               </div>
             </div>
