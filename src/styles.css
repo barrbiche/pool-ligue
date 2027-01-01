@@ -8738,3 +8738,8 @@ button.banniere {
 .province-prono-ferme.pile b {
   color: var(--or);
 }
+
+.etiquette-complet {
+  background: rgba(255, 196, 0, 0.16);
+  color: var(--or);
+}

@@ -11,8 +11,7 @@ import {
   planifierMatchs,
   recalculerOrdres,
   supabaseAdmin,
-  urls,
-} from '../lib/commun.js'
+  urls, avecSeriesPool } from '../lib/commun.js'
 import { ABBREVS } from '../lib/equipes.js'
 
 // Appelé par le cron « orchestre » (plus de planification à part).
@@ -30,7 +29,7 @@ export async function synchroniserMatchs({ supabase, lire, poolId = null, comple
 
   // « complet » = aussi calculer les équipes éliminées (32 calendriers). Le
   // bouton du site s'en passe pour répondre vite; le cron, lui, le fait.
-  const avecSeries = complet && pools.some((p) => p.type === 'series')
+  const avecSeries = complet && pools.some((p) => avecSeriesPool(p.type))
 
   // Classement : les équipes déjà hors course (clinchIndicator « e »).
   const horsCourse = new Set()
@@ -45,7 +44,7 @@ export async function synchroniserMatchs({ supabase, lire, poolId = null, comple
   const demandes = new Map()
   for (const p of pools) {
     const equipes =
-      avecSeries && p.type === 'series' ? ABBREVS.filter((a) => !horsCourse.has(a)) : p.equipes
+      avecSeries && avecSeriesPool(p.type) ? ABBREVS.filter((a) => !horsCourse.has(a)) : p.equipes
     for (const e of equipes) demandes.set(`${e}:${p.saison}`, { equipe: e, saison: p.saison })
   }
   const calendriersParCle = {}
@@ -100,10 +99,14 @@ export async function synchroniserMatchs({ supabase, lire, poolId = null, comple
 
       bilan.ordres += await remettreOrdresAJour(supabase, pool.id, maintenant)
 
-      if (avecSeries && pool.type === 'series') {
-        const eliminees = ABBREVS.filter(
-          (e) => horsCourse.has(e) || (calendriers[e] && equipeEliminee(e, calendriers[e]))
-        )
+      if (avecSeries && avecSeriesPool(pool.type)) {
+        // Pool saison + séries : les équipes hors course comptent comme éliminées
+        // seulement une fois les séries commencées.
+        const seriesCommencees =
+          pool.type === 'series' || Object.values(calendriers).some((games) => games.some((g) => g.gameType === 3))
+        const eliminees = seriesCommencees
+          ? ABBREVS.filter((e) => horsCourse.has(e) || (calendriers[e] && equipeEliminee(e, calendriers[e])))
+          : []
         if (eliminees.join() !== (pool.equipes_eliminees || []).join()) {
           await supabase.from('pl_pools').update({ equipes_eliminees: eliminees }).eq('id', pool.id)
         }

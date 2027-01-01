@@ -60,7 +60,7 @@ export default function Rejoindre({ code, onFini }) {
             <p className="discret">{apercu.createur} t’invite dans</p>
             <h1 className="titre-page">{apercu.nom}</h1>
             <p>
-              {apercu.type === 'series' ? 'Pool des séries' : 'Pool de saison'}, {apercu.nb_membres} membre
+              {apercu.type === 'series' ? 'Pool des séries' : apercu.type === 'complet' ? 'Pool saison + séries' : 'Pool de saison'}, {apercu.nb_membres} membre
               {apercu.nb_membres > 1 ? 's' : ''}
             </p>
             <div className="rangee-pool-equipes">

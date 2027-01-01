@@ -6,6 +6,7 @@ import { EQUIPES, texteSur } from '../../netlify/lib/equipes.js'
 import { useEffets } from './Effets'
 import { LogoEquipe } from './Pastilles'
 import { oublierResumePools } from '../lib/resumePools'
+import { libelleType } from '../lib/format'
 
 // Créer un pool en 3 étapes : le pool, les équipes, la confirmation.
 const ETAPES = ['Ton pool', 'Tes équipes', 'C’est parti']
@@ -117,6 +118,7 @@ export default function CreerPool() {
                 {[
                   ['saison', 'Saison régulière', 'Les matchs de saison, à partir d’aujourd’hui.'],
                   ['series', 'Séries', 'Seulement les séries. Une équipe éliminée peut être remplacée.'],
+                  ['complet', 'Saison + séries', 'Toute l’année : la saison, puis les séries. Une équipe éliminée peut être remplacée.'],
                 ].map(([valeur, titre, texte]) => (
                   <button
                     key={valeur}
@@ -235,7 +237,7 @@ export default function CreerPool() {
               </div>
               <div className="creer-resume-ligne">
                 <span className="discret">Quand</span>
-                <b>{type === 'series' ? 'Séries' : 'Saison régulière'}</b>
+                <b>{type === 'saison' ? 'Saison régulière' : libelleType(type)}</b>
                 <button type="button" className="creer-changer" onClick={() => setEtape(0)}>
                   Changer
                 </button>

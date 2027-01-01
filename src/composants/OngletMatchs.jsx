@@ -14,7 +14,7 @@ import CarteJoker from './CarteJoker'
 import { useMatchEnDirect } from '../lib/useDirect'
 import { pointsProvisoires } from '../lib/direct'
 import { reglesPointage } from '../../netlify/lib/pointage.js'
-import { nomCourt, pts } from '../lib/format'
+import { nomCourt, pts, avecSeries } from '../lib/format'
 
 export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
   const { pool, matchs, choix, parId, bloques, membres } = donnees
@@ -27,7 +27,7 @@ export default function OngletMatchs({ donnees, moi, recharger, allerA }) {
   // Match commencé mais pas encore calculé : pointage et points provisoires en direct
   const jeu = useMatchEnDirect(match, !!match && maintenant >= new Date(match.date_match).getTime())
 
-  const eliminees = pool.type === 'series' ? pool.equipes.filter((e) => (pool.equipes_eliminees || []).includes(e)) : []
+  const eliminees = avecSeries(pool.type) ? pool.equipes.filter((e) => (pool.equipes_eliminees || []).includes(e)) : []
 
   // Pool presque vide : on met l'invitation en premier.
   const appel = membres.length < 3 && (

@@ -338,4 +338,11 @@ do $$ begin
   assert (select count(*) from pl_bracket) = 0, 'bracket supprimé en cascade';
   assert (select count(*) from pl_jokers) = 0, 'jokers supprimés en cascade';
 end $$;
+-- Pool saison + séries
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+do $$ declare v uuid; begin
+  v := pl_creer_pool('Pool de l''année', 'complet', array['MTL','TOR']);
+  assert (select type from pl_pools where id = v) = 'complet', 'pool saison + séries';
+end $$;
+select pg_temp.doit_echouer($$select pl_creer_pool('Mon pool', 'autre', array['MTL'])$$, 'Type de pool inconnu');
 select 'SCÉNARIO RÉUSSI' as resultat;

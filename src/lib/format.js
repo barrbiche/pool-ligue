@@ -47,3 +47,8 @@ export function nomCourt(nom) {
 
 // Points d'un pool : 12,5 plutôt que 12.5
 export const pts = (n) => Number(n || 0).toLocaleString('fr-CA', { maximumFractionDigits: 1 })
+
+// Types de pool : saison régulière, séries, ou les deux.
+export const TYPES_POOL = { saison: 'Saison', series: 'Séries', complet: 'Saison + séries' }
+export const libelleType = (type) => TYPES_POOL[type] || 'Saison'
+export const avecSeries = (type) => type === 'series' || type === 'complet'

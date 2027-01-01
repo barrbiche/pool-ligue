@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { naviguer } from '../lib/routeur'
 import { NOM_SITE } from '../lib/marque'
-import { rangFr } from '../lib/format'
+import { rangFr, libelleType } from '../lib/format'
 import { useResumePools } from '../lib/resumePools'
 import { useScoresDuJour } from '../lib/scoresDuJour'
 import { equipe, couleurSurFonce } from '../../netlify/lib/equipes.js'
@@ -133,7 +133,7 @@ function CartePool({ pool, moi, matchsDuJour }) {
     >
       <span className="carte-pool-haut">
         <span className="carte-pool-nom">{pool.nom}</span>
-        <span className={`etiquette etiquette-${pool.type}`}>{pool.type === 'series' ? 'Séries' : 'Saison'}</span>
+        <span className={`etiquette etiquette-${pool.type}`}>{libelleType(pool.type)}</span>
       </span>
 
       <span className="carte-pool-rang">

@@ -69,6 +69,10 @@ export function saisonEnCours(date = new Date()) {
 
 // gameType de l'API : 2 = saison régulière, 3 = séries.
 export const TYPE_API = { saison: 2, series: 3 }
+// Types de match de la LNH suivis par un pool (« complet » = saison puis séries).
+export const typesApi = (type) => (type === 'complet' ? [2, 3] : [TYPE_API[type]])
+// Pools où les séries comptent (bracket, équipes éliminées remplaçables).
+export const avecSeriesPool = (type) => type === 'series' || type === 'complet'
 
 // ---------------------------------------------------------------------------
 // Séries éliminatoires
@@ -135,7 +139,7 @@ const JOURS_A_LAVANCE = 30
 // Retourne, pour un pool, les matchs à créer / mettre à jour / annuler.
 // `calendriers` : { [abbrev]: [games de l'API] }. Fonction pure (testée).
 export function planifierMatchs(pool, calendriers, existants, maintenant = new Date()) {
-  const typeApi = TYPE_API[pool.type]
+  const types = typesApi(pool.type)
   const debut = new Date(pool.date_debut)
   const limite = new Date(maintenant.getTime() + JOURS_A_LAVANCE * 864e5)
   const suivies = new Set(pool.equipes)
@@ -143,7 +147,7 @@ export function planifierMatchs(pool, calendriers, existants, maintenant = new D
   const games = new Map()
   for (const abbrev of pool.equipes) {
     for (const g of calendriers[abbrev] || []) {
-      if (g.gameType === typeApi && !games.has(g.id)) games.set(g.id, g)
+      if (types.includes(g.gameType) && !games.has(g.id)) games.set(g.id, g)
     }
   }
 
@@ -165,7 +169,7 @@ export function planifierMatchs(pool, calendriers, existants, maintenant = new D
     if (!existant) {
       if (fini || annuleLnh || date <= maintenant || date > limite) continue
       if (g.gameScheduleState && g.gameScheduleState !== 'OK') continue
-      if (pool.type === 'series' && !matchSeriesConfirme(g)) continue
+      if (g.gameType === 3 && !matchSeriesConfirme(g)) continue
       if (equipesChoix.length === 0) continue
       aCreer.push({
         pool_id: pool.id,
@@ -189,7 +193,7 @@ export function planifierMatchs(pool, calendriers, existants, maintenant = new D
         date > maintenant &&
         date <= limite &&
         equipesChoix.length > 0 &&
-        (pool.type !== 'series' || matchSeriesConfirme(g))
+        (g.gameType !== 3 || matchSeriesConfirme(g))
       if (revient) {
         aModifier.push({ id: existant.id, statut: 'a_venir', date_match: date.toISOString(), equipes_choix: equipesChoix })
       }
@@ -200,7 +204,7 @@ export function planifierMatchs(pool, calendriers, existants, maintenant = new D
     if (
       annuleLnh ||
       equipesChoix.length === 0 ||
-      (pool.type === 'series' && pasJoue && serieDecidee(g))
+      (g.gameType === 3 && pasJoue && serieDecidee(g))
     ) {
       aAnnuler.push(existant.id)
       continue

@@ -10,7 +10,7 @@ import PanneauPool from './PanneauPool'
 import PageMembre from './PageMembre'
 import OngletBracket from './OngletBracket'
 import { oublierResumePools } from '../lib/resumePools'
-import { pts } from '../lib/format'
+import { pts, libelleType, avecSeries } from '../lib/format'
 
 // Quatre onglets (cinq en séries) : les stats du pool sont sous le classement,
 // et la LNH est dans le menu du site.
@@ -177,9 +177,9 @@ export default function Pool({ poolId, session, profil }) {
             </span>
           )}
         </div>
-        <span className="entete-pool-type">{donnees?.pool.type === 'series' ? 'Séries' : 'Saison'}</span>
+        <span className="entete-pool-type">{libelleType(donnees?.pool.type)}</span>
         <nav className="onglets-pool" aria-label="Sections du pool">
-          {ONGLETS.filter((o) => o.id !== 'bracket' || donnees?.pool.type === 'series').map((o) => (
+          {ONGLETS.filter((o) => o.id !== 'bracket' || avecSeries(donnees?.pool.type)).map((o) => (
             <button
               key={o.id}
               type="button"

@@ -22,7 +22,7 @@ create table if not exists pl_profils (
 create table if not exists pl_pools (
   id uuid primary key default gen_random_uuid(),
   nom text not null check (char_length(nom) between 2 and 40),
-  type text not null check (type in ('saison', 'series')),
+  type text not null check (type in ('saison', 'series', 'complet')), -- complet = saison puis séries
   saison text not null,                          -- format API : '20262027'
   equipes text[] not null check (cardinality(equipes) between 1 and 32),
   equipes_eliminees text[] not null default '{}', -- séries : rempli par le cron
@@ -237,7 +237,7 @@ declare
     'TOR','UTA','VAN','VGK','WSH','WPG'];
 begin
   if v_uid is null then raise exception 'Connecte-toi pour créer un pool.'; end if;
-  if p_type not in ('saison', 'series') then raise exception 'Type de pool inconnu.'; end if;
+  if p_type not in ('saison', 'series', 'complet') then raise exception 'Type de pool inconnu.'; end if;
   if char_length(trim(coalesce(p_nom, ''))) < 2 then raise exception 'Donne un nom d''au moins 2 lettres au pool.'; end if;
   select array_agg(distinct e order by e) into v_equipes
     from unnest(p_equipes) e where e = any(v_valides);
@@ -384,14 +384,14 @@ begin
   delete from pl_pools where id = p_pool;
 end $$;
 
--- Séries : remplacer une équipe éliminée par une équipe encore en vie.
+-- Séries (ou saison + séries) : remplacer une équipe éliminée par une équipe encore en vie.
 create or replace function pl_remplacer_equipe(p_pool uuid, p_eliminee text, p_nouvelle text)
 returns void language plpgsql security definer set search_path = public as $$
 declare v_pool pl_pools%rowtype;
 begin
   perform pl_exiger_createur(p_pool);
   select * into v_pool from pl_pools where id = p_pool;
-  if v_pool.type <> 'series' then raise exception 'Les équipes d''un pool de saison ne changent pas.'; end if;
+  if v_pool.type not in ('series', 'complet') then raise exception 'Les équipes d''un pool de saison ne changent pas.'; end if;
   if not (p_eliminee = any(v_pool.equipes)) or not (p_eliminee = any(v_pool.equipes_eliminees)) then
     raise exception 'Tu peux seulement remplacer une équipe éliminée.';
   end if;

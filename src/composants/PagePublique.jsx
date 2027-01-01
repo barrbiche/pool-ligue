@@ -112,7 +112,7 @@ function Contenu({ donnees, classement, stats, allerAuSite, connecte }) {
         </span>
         <h1 className="titre-page">{pool.nom}</h1>
         <p className="discret">
-          {pool.type === 'series' ? 'Pool des séries' : 'Pool de la saison'} {libelleSaison(pool.saison)}, {membres.length} membre
+          {pool.type === 'series' ? 'Pool des séries' : pool.type === 'complet' ? 'Pool saison + séries' : 'Pool de la saison'} {libelleSaison(pool.saison)}, {membres.length} membre
           {membres.length > 1 ? 's' : ''}, {finis.length} match{finis.length > 1 ? 's' : ''} joué{finis.length > 1 ? 's' : ''}
         </p>
       </section>

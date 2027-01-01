@@ -10,6 +10,7 @@ import BoutonNotifications from './BoutonNotifications'
 import Inviter from './Inviter'
 import SelecteurJoueur from './SelecteurJoueur'
 import { POINTAGE_DEFAUT, reglesPointage } from '../../netlify/lib/pointage.js'
+import { avecSeries } from '../lib/format'
 
 export default function OngletPool({ donnees, moi, createur, recharger }) {
   const { pool, membres } = donnees
@@ -122,7 +123,12 @@ function Reglements({ pool, nbMembres }) {
           Pointage deviné : devine le pointage final de chaque match (prolongation et tirs de barrage compris). Pile
           dessus : {pts(r.devine)} de plus. Tu peux le changer jusqu’au début du match.
         </li>
-        {pool.type === 'series' ? (
+        {pool.type === 'complet' ? (
+          <li>
+            Saison + séries : on suit les matchs de la saison, puis ceux des séries. Si une équipe suivie est éliminée en séries, le
+            créateur la remplace par une équipe encore en vie.
+          </li>
+        ) : pool.type === 'series' ? (
           <li>Pool des séries : si une équipe suivie est éliminée, le créateur la remplace par une équipe encore en vie.</li>
         ) : (
           <li>Les équipes suivies ne changent pas pendant la saison.</li>
@@ -147,7 +153,7 @@ function Gestion({ donnees, recharger }) {
     <section className="bloc gestion">
       <h2>Outils du créateur</h2>
       <ReglerPointage pool={pool} recharger={recharger} />
-      {pool.type === 'series' && <RemplacerEquipe pool={pool} recharger={recharger} />}
+      {avecSeries(pool.type) && <RemplacerEquipe pool={pool} recharger={recharger} />}
       <JoueursBloques donnees={donnees} recharger={recharger} />
       <CorrigerChoix donnees={donnees} recharger={recharger} />
       <PagePubliqueOutil pool={pool} recharger={recharger} />

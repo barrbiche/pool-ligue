@@ -222,3 +222,18 @@ test('planification : un match reporté puis replacé au calendrier revient', ()
   const toujours = planifierMatchs(poolSaison, { MTL: [game(30, -30, 'MTL', 'TOR', { gameScheduleState: 'PPD' })] }, existants, MAINTENANT)
   assert.deepEqual(toujours.aModifier, [])
 })
+
+test('planification : pool saison + séries = les matchs de saison et ceux des séries', () => {
+  const calendriers = {
+    MTL: [
+      game(20, 24, 'MTL', 'TOR'), // saison
+      game(21, 48, 'MTL', 'BOS', { gameType: 3 }), // séries
+      game(22, 72, 'MTL', 'NYR', { gameType: 1 }), // préparatoire : jamais
+    ],
+  }
+  const plan = planifierMatchs({ ...poolSaison, type: 'complet' }, calendriers, [], MAINTENANT)
+  assert.deepEqual(plan.aCreer.map((m) => m.nhl_game_id), [20, 21])
+  // Les autres types ne changent pas
+  assert.deepEqual(planifierMatchs(poolSaison, calendriers, [], MAINTENANT).aCreer.map((m) => m.nhl_game_id), [20])
+  assert.deepEqual(planifierMatchs({ ...poolSaison, type: 'series' }, calendriers, [], MAINTENANT).aCreer.map((m) => m.nhl_game_id), [21])
+})
