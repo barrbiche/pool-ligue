@@ -6621,35 +6621,6 @@ button.carte-pool:hover {
 }
 
 /* ==========================================================================
-   Bracket des séries
-   ========================================================================== */
-
-.bracket-attente {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 0.6rem;
-  padding: 1.5rem 0.5rem;
-}
-
-.bracket-attente h2 {
-  margin: 0.5rem 0 0;
-}
-
-.bracket-attente p {
-  margin: 0;
-  max-width: 34rem;
-  color: var(--encre-2);
-}
-
-.bracket-fantome {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.6rem;
-  width: min(100%, 420px);
-  height: 190px;
-  opacity: 0.55;
-}
 
 .colonne-fantome {
   display: flex;
@@ -6670,16 +6641,6 @@ button.carte-pool:hover {
 .colonne-fantome:last-child span {
   height: 22px;
   border-color: var(--or);
-}
-
-.regles-bracket {
-  margin: 0.75rem 0 0;
-  padding-left: 1.1rem;
-  text-align: left;
-  font-size: 0.85rem;
-  color: var(--encre-2);
-  display: grid;
-  gap: 0.25rem;
 }
 
 .ronde {

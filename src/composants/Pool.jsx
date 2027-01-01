@@ -8,21 +8,19 @@ import OngletStats from './OngletStats'
 import OngletPool from './OngletPool'
 import PanneauPool from './PanneauPool'
 import PageMembre from './PageMembre'
-import OngletBracket from './OngletBracket'
 import { oublierResumePools } from '../lib/resumePools'
-import { pts, libelleType, avecSeries } from '../lib/format'
+import { pts, libelleType } from '../lib/format'
 
 // Quatre onglets (cinq en séries) : les stats du pool sont sous le classement,
 // et la LNH est dans le menu du site.
 const ONGLETS = [
   { id: 'matchs', libelle: 'Matchs' },
   { id: 'classement', libelle: 'Classement' },
-  { id: 'bracket', libelle: 'Bracket' },
   { id: 'historique', libelle: 'Historique' },
   { id: 'pool', libelle: 'Pool' },
 ]
 // Anciennes adresses (?onglet=stats, ?onglet=lnh) : on les envoie au bon endroit.
-const ANCIENS = { stats: 'classement', lnh: 'matchs' }
+const ANCIENS = { stats: 'classement', lnh: 'matchs', bracket: 'matchs' }
 
 export default function Pool({ poolId, session, profil }) {
   const [donnees, setDonnees] = useState(null)
@@ -179,7 +177,7 @@ export default function Pool({ poolId, session, profil }) {
         </div>
         <span className="entete-pool-type">{libelleType(donnees?.pool.type)}</span>
         <nav className="onglets-pool" aria-label="Sections du pool">
-          {ONGLETS.filter((o) => o.id !== 'bracket' || avecSeries(donnees?.pool.type)).map((o) => (
+          {ONGLETS.map((o) => (
             <button
               key={o.id}
               type="button"
@@ -220,7 +218,6 @@ export default function Pool({ poolId, session, profil }) {
                 <OngletStats donnees={donnees} moi={moi} voirMembre={voirMembre} />
               </>
             )}
-            {!membreVu && onglet === 'bracket' && <OngletBracket donnees={donnees} moi={moi} />}
             {!membreVu && onglet === 'historique' && <OngletHistorique donnees={donnees} moi={moi} />}
             {!membreVu && onglet === 'pool' && (
               <OngletPool donnees={donnees} moi={moi} createur={createur} profil={profil} recharger={charger} />

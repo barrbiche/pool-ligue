@@ -1,13 +1,10 @@
-// Blessures, forme, la une, bracket.
+// Blessures, forme, la une.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { abbrevLnh, normaliserBlessures } from '../netlify/functions/blessures-lnh.js'
 import { calculerForme, derniersMatchs } from '../netlify/functions/forme.js'
-import { normaliserSerie, validerPrediction, chargerBracket } from '../netlify/lib/bracket.js'
-import { enregistrerPrediction } from '../netlify/functions/bracket-choix.js'
 import { etatForme, indexBlessures, texteBlessure, trouverBlessure } from '../src/lib/joueursInfos.js'
 import { manchettes } from '../src/lib/une.js'
-import { classementBracket, pointsPrediction } from '../src/lib/bracket.js'
 
 test('blessures : équipes ESPN converties, statut et blessure en français', () => {
   const data = {
@@ -77,71 +74,6 @@ test('la une : changement de meneur, tour du chapeau, pointage exact, blanchissa
   assert.equal(m[2].texte, 'Carl avait deviné 2–4.')
   const sansChapeau = manchettes({ membres, matchs: matchs.slice(0, 2), resultats, pronostics }).manchettes
   assert.ok(sansChapeau.some((x) => x.titre === '2e blanchissage de suite pour Carl'))
-})
-
-test('bracket : série normalisée, prédictions validées, points', () => {
-  const s = normaliserSerie(
-    { seriesLetter: 'B', playoffRound: 1, seriesAbbrev: 'R1', topSeedWins: 3, bottomSeedWins: 4, winningTeamId: 8, topSeedRankAbbrev: 'D2',
-      topSeedTeam: { id: 14, abbrev: 'TBL' }, bottomSeedTeam: { id: 8, abbrev: 'MTL' } },
-    { neededToWin: 4, games: [{ startTimeUTC: '2026-04-21T23:00:00Z' }, { startTimeUTC: '2026-04-19T21:45:00Z' }] }
-  )
-  assert.equal(s.gagnant, 'MTL')
-  assert.equal(s.matchs, 7)
-  assert.equal(s.debut, '2026-04-19T21:45:00Z')
-  assert.equal(pointsPrediction(s, { gagnant: 'MTL', matchs: 7 }), 3)
-  assert.equal(pointsPrediction(s, { gagnant: 'MTL', matchs: 6 }), 2)
-  assert.equal(pointsPrediction(s, { gagnant: 'TBL', matchs: 7 }), 0)
-
-  const avant = new Date('2026-04-18T12:00:00Z')
-  const ouverte = { ...s, gagnant: null, matchs: 0 }
-  assert.equal(validerPrediction(ouverte, 'MTL', 6, avant), null)
-  assert.match(validerPrediction(ouverte, 'BOS', 6, avant), /une des deux équipes/)
-  assert.match(validerPrediction(ouverte, 'MTL', 8, avant), /4 à 7/)
-  assert.match(validerPrediction(ouverte, 'MTL', 6, new Date('2026-04-20T00:00:00Z')), /commencée/)
-  assert.match(validerPrediction({ ...ouverte, debut: null }, 'MTL', 6, avant), /horaire/)
-
-  const c = classementBracket(membres, [s], [
-    { user_id: 'a', lettre: 'B', gagnant: 'MTL', matchs: 7 },
-    { user_id: 'b', lettre: 'B', gagnant: 'MTL', matchs: 5 },
-    { user_id: 'c', lettre: 'B', gagnant: 'TBL', matchs: 7 },
-  ])
-  assert.deepEqual(c.map((x) => [x.pseudo, x.points, x.rang]), [['Alice', 3, 1], ['Bob', 2, 2], ['Carl', 0, 3]])
-})
-
-test('bracket : pas encore de séries → fermé; prédiction enregistrée seulement par un membre', async () => {
-  assert.deepEqual(await chargerBracket(async () => null, '20262027'), { ouvert: false, series: [] })
-
-  const lire = async (url) =>
-    url.includes('playoff-bracket/2027')
-      ? { series: [{ seriesLetter: 'A', playoffRound: 1, topSeedTeam: { id: 1, abbrev: 'MTL' }, bottomSeedTeam: { id: 2, abbrev: 'TOR' }, topSeedWins: 0, bottomSeedWins: 0 }] }
-      : { neededToWin: 4, games: [{ startTimeUTC: '2027-04-18T23:00:00Z' }] }
-  const ecrits = []
-  const supabase = {
-    from: (table) => {
-      const q = {
-        filtres: {},
-        select: () => q,
-        eq: (k, v) => ((q.filtres[k] = v), q),
-        maybeSingle: async () => {
-          if (table === 'pl_pools') return { data: { id: 'P', saison: '20262027' } }
-          if (table === 'pl_membres') return { data: q.filtres.user_id === 'a' ? { user_id: 'a' } : null }
-          return { data: null }
-        },
-        upsert: async (ligne) => (ecrits.push(ligne), { error: null }),
-      }
-      return q
-    },
-  }
-  const maintenant = new Date('2027-04-15T12:00:00Z')
-  const corps = { pool_id: 'P', lettre: 'A', gagnant: 'MTL', matchs: 6 }
-  assert.equal((await enregistrerPrediction({ supabase, user: null, corps, lire, maintenant })).statut, 401)
-  assert.equal((await enregistrerPrediction({ supabase, user: { id: 'z' }, corps, lire, maintenant })).statut, 403)
-  const ok = await enregistrerPrediction({ supabase, user: { id: 'a' }, corps, lire, maintenant })
-  assert.equal(ok.statut, 200)
-  assert.equal(ecrits[0].debut, '2027-04-18T23:00:00Z')
-  assert.equal(ecrits[0].ronde, 1)
-  const tard = await enregistrerPrediction({ supabase, user: { id: 'a' }, corps, lire, maintenant: new Date('2027-04-19T00:00:00Z') })
-  assert.equal(tard.statut, 400)
 })
 
 test('résumé de la semaine : points, rang, remontée et meilleur choix', async () => {

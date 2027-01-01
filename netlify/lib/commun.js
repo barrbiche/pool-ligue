@@ -71,7 +71,7 @@ export function saisonEnCours(date = new Date()) {
 export const TYPE_API = { saison: 2, series: 3 }
 // Types de match de la LNH suivis par un pool (« complet » = saison puis séries).
 export const typesApi = (type) => (type === 'complet' ? [2, 3] : [TYPE_API[type]])
-// Pools où les séries comptent (bracket, équipes éliminées remplaçables).
+// Pools où les séries comptent (équipes éliminées remplaçables).
 export const avecSeriesPool = (type) => type === 'series' || type === 'complet'
 
 // ---------------------------------------------------------------------------
