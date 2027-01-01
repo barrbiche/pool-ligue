@@ -10,7 +10,7 @@ export const jourCourt = (d) => fmtCourt.format(new Date(d)).replace(/\./g, '')
 // Espaces insécables : « 13 h 25 » ne se coupe jamais en fin de ligne.
 export const heure = (d) => fmtHeure.format(new Date(d)).replace(/\s/g, '\u00a0')
 
-// Même règle que les fonctions Netlify (_commun.js) : 30 min par place, au
+// Même règle que les fonctions Netlify (netlify/lib/commun.js) : 30 min par place, au
 // plus 6 h pour le 1er quand le pool est gros.
 export function pasMinutes(total) {
   return Math.max(15, Math.min(30, Math.floor(360 / Math.max(1, total))))
