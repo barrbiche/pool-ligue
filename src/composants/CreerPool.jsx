@@ -7,9 +7,11 @@ import { useEffets } from './Effets'
 import { LogoEquipe } from './Pastilles'
 import { oublierResumePools } from '../lib/resumePools'
 import { libelleType } from '../lib/format'
+import CompteursPointage, { estPointageDeBase, virgule } from './CompteursPointage'
+import { POINTAGE_DEFAUT } from '../../netlify/lib/pointage.js'
 
 // Créer un pool en 3 étapes : le pool, les équipes, la confirmation.
-const ETAPES = ['Ton pool', 'Tes équipes', 'C’est parti']
+const ETAPES = ['Ton pool', 'Tes équipes', 'Ton pointage', 'C’est parti']
 
 // Une équipe joue environ un soir sur deux : avec n équipes, il y a un match
 // à peu près 7 × (1 − 0,5ⁿ) soirs par semaine. Juste une estimation.
@@ -23,6 +25,7 @@ export default function CreerPool() {
   const [nom, setNom] = useState('')
   const [type, setType] = useState('saison')
   const [equipes, setEquipes] = useState([])
+  const [pointage, setPointage] = useState({ ...POINTAGE_DEFAUT })
   const [nbHasard, setNbHasard] = useState(0) // 0 = pas de tirage, tu choisis toi-même
   // Tirage au hasard : ajoute nbHasard équipes parmi celles pas encore choisies
   // (tes équipes choisies à la main restent).
@@ -51,7 +54,7 @@ export default function CreerPool() {
     setErreur('')
     if (etape === 0 && nom.trim().length < 2) return setErreur('Donne un nom d’au moins 2 lettres à ton pool.')
     if (etape === 1 && equipes.length === 0) return setErreur('Choisis au moins une équipe.')
-    setEtape((x) => Math.min(2, x + 1))
+    setEtape((x) => Math.min(ETAPES.length - 1, x + 1))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -71,6 +74,11 @@ export default function CreerPool() {
         p_equipes: equipes,
       })
       if (error) throw error
+      // Pointage choisi à la création (sinon : celui de base)
+      if (!estPointageDeBase(pointage)) {
+        const { error: e } = await supabase.rpc('pl_regler_pointage', { p_pool: id, p_regles: pointage })
+        if (e) toast('Pool créé, mais le pointage n’a pas pu être enregistré. Change-le dans Pool > Outils du créateur.', 'erreur')
+      }
       // Crée les matchs à venir tout de suite (sinon le cron le fait dans les 3 h).
       await appelFonction('preparer-pool', { pool_id: id }).catch(() => {})
       toast(`Pool « ${nom.trim()} » créé`)
@@ -229,6 +237,25 @@ export default function CreerPool() {
 
         {etape === 2 && (
           <div className="creer-etape">
+            <h1 className="creer-titre">Ton pointage</h1>
+            <p className="creer-sous-titre">Combien vaut chaque chose dans ton pool. Garde le pointage de base ou change ce que tu veux.</p>
+            <CompteursPointage valeurs={pointage} setValeurs={setPointage} />
+            <div className="rangee-boutons creer-pointage-actions">
+              {!estPointageDeBase(pointage) && (
+                <button type="button" className="bouton-fantome" onClick={() => setPointage({ ...POINTAGE_DEFAUT })}>
+                  Revenir au pointage de base
+                </button>
+              )}
+            </div>
+            <p className="note">Tu pourras encore le changer plus tard dans Pool, puis Outils du créateur.</p>
+            <button type="button" className="bouton-principal large creer-suivant" onClick={suivant}>
+              Continuer
+            </button>
+          </div>
+        )}
+
+        {etape === 3 && (
+          <div className="creer-etape">
             <h1 className="creer-titre">Tout est prêt</h1>
             <p className="creer-sous-titre">Vérifie, crée ton pool, pis invite ta gang avec le lien.</p>
 
@@ -255,6 +282,17 @@ export default function CreerPool() {
                   ))}
                 </span>
                 <button type="button" className="creer-changer" onClick={() => setEtape(1)}>
+                  Changer
+                </button>
+              </div>
+              <div className="creer-resume-ligne">
+                <span className="discret">Pointage</span>
+                <b>
+                  {estPointageDeBase(pointage)
+                    ? 'De base'
+                    : `But ${virgule(pointage.but)}, passe ${virgule(pointage.passe)}, personnalisé`}
+                </b>
+                <button type="button" className="creer-changer" onClick={() => setEtape(2)}>
                   Changer
                 </button>
               </div>

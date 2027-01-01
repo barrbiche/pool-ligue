@@ -11,6 +11,7 @@ import Inviter from './Inviter'
 import SelecteurJoueur from './SelecteurJoueur'
 import { POINTAGE_DEFAUT, reglesPointage } from '../../netlify/lib/pointage.js'
 import { avecSeries } from '../lib/format'
+import CompteursPointage, { CHAMPS_POINTAGE, virgule } from './CompteursPointage'
 
 export default function OngletPool({ donnees, moi, createur, recharger }) {
   const { pool, membres } = donnees
@@ -164,18 +165,6 @@ function Gestion({ donnees, recharger }) {
 
 // Le lien public : n'importe qui avec le lien voit le classement (sans compte).
 // Le créateur choisit combien vaut chaque chose. S'applique aux prochains matchs.
-const CHAMPS_POINTAGE = [
-  ['but', 'Un but'],
-  ['passe', 'Une passe'],
-  ['but_an', 'But en avantage numérique (en plus)'],
-  ['passe_an', 'Passe en avantage numérique (en plus)'],
-  ['but_dn', 'But en désavantage numérique (en plus)'],
-  ['passe_dn', 'Passe en désavantage numérique (en plus)'],
-  ['but_gagnant', 'But gagnant (en plus)'],
-  ['chapeau', 'Tour du chapeau (en plus)'],
-  ['devine', 'Pointage deviné exact'],
-]
-const virgule = (n) => Number(n).toLocaleString('fr-CA', { maximumFractionDigits: 1 })
 
 function ReglerPointage({ pool, recharger }) {
   const { toast } = useEffets()
@@ -183,7 +172,6 @@ function ReglerPointage({ pool, recharger }) {
   const [valeurs, setValeurs] = useState(depart)
   const [envoi, setEnvoi] = useState(false)
   const modifie = CHAMPS_POINTAGE.some(([c]) => valeurs[c] !== depart[c])
-  const changer = (cle, delta) => setValeurs((v) => ({ ...v, [cle]: Math.max(0, Math.min(10, v[cle] + delta)) }))
   async function enregistrer() {
     setEnvoi(true)
     const { error } = await supabase.rpc('pl_regler_pointage', { p_pool: pool.id, p_regles: valeurs })
@@ -198,22 +186,7 @@ function ReglerPointage({ pool, recharger }) {
   return (
     <div className="outil">
       <h3>Pointage</h3>
-      <div className="pointage-reglage">
-        {CHAMPS_POINTAGE.map(([cle, libelle]) => (
-          <div key={cle} className="pointage-ligne">
-            <span>{libelle}</span>
-            <div className="pointage-compteur">
-              <button type="button" onClick={() => changer(cle, -0.5)} aria-label={`Moins pour ${libelle}`} disabled={valeurs[cle] <= 0}>
-                −
-              </button>
-              <b>{virgule(valeurs[cle])}</b>
-              <button type="button" onClick={() => changer(cle, 0.5)} aria-label={`Plus pour ${libelle}`} disabled={valeurs[cle] >= 10}>
-                +
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <CompteursPointage valeurs={valeurs} setValeurs={setValeurs} />
       <p className="note">Le changement compte pour les prochains matchs. Les points déjà donnés ne changent pas.</p>
       <div className="rangee-boutons">
         <button type="button" className="bouton-principal" disabled={!modifie || envoi} onClick={enregistrer}>

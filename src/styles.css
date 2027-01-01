@@ -8398,3 +8398,7 @@ button.banniere {
   background: rgba(255, 196, 0, 0.16);
   color: var(--or);
 }
+
+.creer-pointage-actions {
+  margin: 0.6rem 0 0;
+}
