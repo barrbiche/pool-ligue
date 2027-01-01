@@ -114,14 +114,18 @@ export default function PointageDevine({ match, moi, membres, pronostics, faits,
   )
 }
 
-// Une équipe : son logo, et son nombre de buts sur l'afficheur, avec + et −.
+// Une équipe : son logo, son nombre de buts sur l'écran géant, puis − et +.
 function Compteur({ abbrev, valeur, changer }) {
-  const texte = String(valeur)
   return (
     <div className="devine-equipe">
       <span className="devine-logo">
-        <LogoEquipe abbrev={abbrev} taille={34} />
+        <LogoEquipe abbrev={abbrev} taille={36} />
         <span>{abbrev}</span>
+      </span>
+      <span className="led devine-led" aria-live="polite" aria-label={`${abbrev} : ${valeur}`}>
+        <span key={valeur} className="led-texte devine-chiffre">
+          {valeur}
+        </span>
       </span>
       <div className="devine-reglage">
         <button
@@ -133,14 +137,6 @@ function Compteur({ abbrev, valeur, changer }) {
         >
           −
         </button>
-        <span className="led devine-led" aria-live="polite" aria-label={`${abbrev} : ${valeur}`}>
-          <span className="led-fond" aria-hidden="true">
-            {texte.replace(/[0-9]/g, '8')}
-          </span>
-          <span key={valeur} className="led-texte devine-chiffre">
-            {texte}
-          </span>
-        </span>
         <button
           type="button"
           className="devine-bouton"
