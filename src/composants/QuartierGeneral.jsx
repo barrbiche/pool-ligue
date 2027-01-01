@@ -111,7 +111,6 @@ export default function QuartierGeneral({ moi }) {
                 <Chiffre valeur={qg.membres} texte="membres" plus={qg.membres_7j} />
                 <Chiffre valeur={qg.pools_actifs} texte="pools actifs" plus={qg.pools_7j} />
                 <Chiffre valeur={qg.choix_24h} texte="choix en 24 h" detail={`${qg.choix_auto_24h} automatiques`} />
-                <Chiffre valeur={qg.province_aujourdhui ?? '–'} texte="choix province aujourd’hui" />
                 <Chiffre valeur={qg.matchs_24h} texte="matchs de pool en 24 h" />
                 <Chiffre valeur={qg.push_abonnes} texte="notifications actives" />
               </div>

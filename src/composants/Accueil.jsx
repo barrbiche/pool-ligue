@@ -109,19 +109,6 @@ export default function Accueil({ invitation }) {
       </section>
 
       <footer className="accueil-pied">
-        <p className="accueil-province">
-          Pas de pool? Essaie le{' '}
-          <a
-            href="/province"
-            onClick={(e) => {
-              e.preventDefault()
-              naviguer('/province')
-            }}
-          >
-            pool de la province
-          </a>{' '}
-          : un joueur par soir, contre tout le Québec.
-        </p>
         <p>
           {NOM_SITE} est un site de partisans indépendant, sans lien avec la LNH ni ses équipes.{' '}
           <a

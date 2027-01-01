@@ -5,7 +5,6 @@ import { NOM_SITE } from './lib/marque'
 import { FournisseurEffets } from './composants/Effets'
 import Accueil from './composants/Accueil'
 import PagePublique from './composants/PagePublique'
-import PageProvince from './composants/PageProvince'
 import Confidentialite from './composants/Confidentialite'
 import { NouveauMotDePasse } from './composants/Connexion'
 import MesPools from './composants/MesPools'
@@ -32,14 +31,13 @@ function lireInvitation() {
 }
 
 // Les pages que tout le monde peut voir, connecté ou non.
-const PAGES_OUVERTES = ['scores', 'joueurs', 'classement', 'joueur', 'province', 'blesses', 'confidentialite']
+const PAGES_OUVERTES = ['scores', 'joueurs', 'classement', 'joueur', 'blesses', 'confidentialite']
 
 function pageOuverte(route, moi) {
   if (route.page === 'joueurs') return <Joueurs />
   if (route.page === 'scores') return <Scores />
   if (route.page === 'classement') return <Classement />
   if (route.page === 'joueur') return <PageJoueur key={route.id} id={route.id} />
-  if (route.page === 'province') return <PageProvince moi={moi} />
   if (route.page === 'blesses') return <PageBlesses />
   return <Confidentialite />
 }
@@ -116,7 +114,7 @@ export default function App() {
   } else if (recuperation) {
     contenu = <NouveauMotDePasse onFini={() => setRecuperation(false)} />
   } else if (!session && PAGES_OUVERTES.includes(route.page)) {
-    // Scores, joueurs, classement, province : ouverts à tous, sans compte
+    // Scores, joueurs, classement : ouverts à tous, sans compte
     contenu = (
       <Coquille page={route.page} moi={null}>
         {pageOuverte(route, null)}

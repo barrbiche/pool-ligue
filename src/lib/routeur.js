@@ -33,7 +33,6 @@ export function lireRoute(cheminComplet) {
   const publique = chemin.match(/^\/p\/([a-f0-9]{10})\/?$/)
   if (publique) return { page: 'public', lien: publique[1] }
   if (chemin === '/creer') return { page: 'creer' }
-  if (chemin === '/province') return { page: 'province' }
   if (chemin === '/blesses') return { page: 'blesses' }
   if (chemin === '/qg') return { page: 'qg' }
   if (chemin === '/confidentialite') return { page: 'confidentialite' }

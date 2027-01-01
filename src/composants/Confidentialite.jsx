@@ -24,7 +24,6 @@ export default function Confidentialite() {
         <h2>Qui le voit</h2>
         <ul>
           <li>Les membres de tes pools voient ton pseudo, tes choix, tes points et tes messages.</li>
-          <li>Au pool de la province, ton pseudo et tes points apparaissent dans le classement public.</li>
           <li>Si le créateur d’un pool active sa page publique, les pseudos et les points de ce pool sont visibles par ceux qui ont le lien.</li>
           <li>Ton courriel n’est jamais affiché à personne.</li>
         </ul>

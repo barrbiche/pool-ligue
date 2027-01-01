@@ -16,7 +16,6 @@ const GROUPES = [
     liens: [
       ['/', 'Accueil', 'Les matchs, tes pools et les stats de ce soir'],
       ['/scores', 'Scores', 'Tous les matchs, en direct'],
-      ['/province', 'Pool de la province', 'Un joueur par soir, contre tout le Québec'],
     ],
   },
   {
