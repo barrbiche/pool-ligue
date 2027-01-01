@@ -2891,19 +2891,32 @@ select:focus {
    -------------------------------------------------------------------------- */
 
 .point-direct {
+  position: relative;
   display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--rouge);
-  box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7);
+}
+
+/* L'onde autour du point : transform et opacity seulement (léger pour le téléphone). */
+.point-direct::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--rouge);
   animation: pointDirect 1.6s ease-out infinite;
 }
 
 @keyframes pointDirect {
-  70%,
-  100% {
-    box-shadow: 0 0 0 8px rgba(255, 77, 94, 0);
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
   }
 }
 
@@ -3577,7 +3590,8 @@ button.carte-match:active {
    Animations et grands moments
    ========================================================================== */
 
-/* Les lumières de l'aréna bougent très lentement au plafond */
+/* Les lumières de l'aréna au plafond (fixes : une couche plein écran qui
+   bouge tout le temps ralentit les téléphones) */
 body::before {
   content: '';
   position: fixed;
@@ -3587,7 +3601,6 @@ body::before {
   background:
     radial-gradient(circle at 30% 20%, rgba(106, 166, 255, 0.09), transparent 35%),
     radial-gradient(circle at 70% 10%, rgba(255, 255, 255, 0.05), transparent 30%);
-  animation: plafond 38s ease-in-out infinite alternate;
 }
 
 @keyframes plafond {
@@ -3646,31 +3659,29 @@ button.carte-match,
    -------------------------------------------------------------------------- */
 
 .bandeau-scores {
-  position: sticky;
-  top: 0;
-  z-index: 25;
-  overflow: hidden;
+  position: relative;
   background: linear-gradient(180deg, #03060b, #060b13);
   border-bottom: 1px solid var(--bordure);
-  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
 
+/* Rangée qu'on glisse du doigt (ou avec la molette) : aucune animation
+   en continu, donc rien à redessiner quand on ne touche à rien. */
 .bandeau-piste {
   display: flex;
-  width: max-content;
-  animation: defile var(--duree, 40s) linear infinite;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
-.bandeau-scores:hover .bandeau-piste,
-.bandeau-scores:focus-within .bandeau-piste {
-  animation-play-state: paused;
+.bandeau-piste::-webkit-scrollbar {
+  display: none;
 }
 
-@keyframes defile {
-  to {
-    transform: translateX(-50%);
-  }
+.bandeau-piste > * {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
 }
 
 .bandeau-match {

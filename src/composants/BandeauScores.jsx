@@ -23,15 +23,13 @@ export default function BandeauScores() {
   const matchs = donnees?.matchs || []
   if (!matchs.length) return null
 
-  const elements = (cache) =>
+  const elements = () =>
     matchs.map((m) => {
       const avant = !estEnDirect(m) && !estFini(m)
       return (
         <a
-          key={`${m.id}${cache ? '-b' : ''}`}
+          key={m.id}
           href={`/scores?match=${m.id}`}
-          tabIndex={cache ? -1 : undefined}
-          aria-hidden={cache || undefined}
           className={`bandeau-match${estEnDirect(m) ? ' direct' : ''}${allumes.has(m.id) ? ' but' : ''}`}
           onClick={(e) => {
             e.preventDefault()
@@ -55,10 +53,8 @@ export default function BandeauScores() {
 
   return (
     <div className="bandeau-scores" role="region" aria-label="Scores du jour">
-      <div className="bandeau-piste" style={{ '--duree': `${Math.max(24, matchs.length * 7)}s` }}>
-        {elements(false)}
-        {elements(true)}
-      </div>
+      {/* Une rangée qu'on glisse du doigt : plus d'animation en continu (plus léger). */}
+      <div className="bandeau-piste">{elements()}</div>
     </div>
   )
 }
