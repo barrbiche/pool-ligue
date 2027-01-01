@@ -1,4 +1,4 @@
-// « Installer l'app » : Pool Ligue sur l'écran d'accueil comme une vraie app.
+// « Installer l'app » : Pick du soir sur l'écran d'accueil comme une vraie app.
 // Android et ordi : le navigateur offre une invite qu'on garde pour plus
 // tard. iPhone : pas d'invite, on explique Partager > Sur l'écran d'accueil.
 import { useSyncExternalStore } from 'react'

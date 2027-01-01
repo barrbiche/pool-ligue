@@ -22,13 +22,15 @@ export default function QuartierGeneral({ moi }) {
   const admin = useEstAdmin(moi)
   const [qg, setQg] = useState(null)
   const [sante, setSante] = useState(null)
+  const [retours, setRetours] = useState(null) // null = pas installé
   const [erreur, setErreur] = useState('')
   const [charge, setCharge] = useState(false)
 
   const charger = useCallback(async () => {
     setCharge(true)
     setErreur('')
-    const [a, b] = await Promise.allSettled([supabase.rpc('pl_admin_qg'), appelFonction('admin-sante')])
+    const [a, b, c] = await Promise.allSettled([supabase.rpc('pl_admin_qg'), appelFonction('admin-sante'), supabase.rpc('pl_admin_retours')])
+    setRetours(c.status === 'fulfilled' && !c.value.error ? c.value.data || [] : null)
     if (a.status === 'fulfilled' && !a.value.error) setQg(a.value.data)
     else setErreur(a.value?.error?.message || a.reason?.message || 'Impossible de lire les données.')
     setSante(b.status === 'fulfilled' ? b.value : { tests: [{ nom: 'Fonctions Netlify', ok: false, detail: b.reason?.message || 'erreur' }] })
@@ -142,6 +144,8 @@ export default function QuartierGeneral({ moi }) {
             )}
           </section>
 
+          <Retours retours={retours} setRetours={setRetours} />
+
           <section className="panneau qg-carte qg-journal">
             <h2>Journal du robot</h2>
             {!qg ? (
@@ -163,6 +167,62 @@ export default function QuartierGeneral({ moi }) {
         </div>
       </main>
     </div>
+  )
+}
+
+const TYPES_RETOUR = { bug: '🐞 Bug', idee: '💡 Idée', autre: '💬 Autre' }
+
+// Messages des usagers (page « Écris-nous »)
+function Retours({ retours, setRetours }) {
+  const [tous, setTous] = useState(false)
+  async function marquer(r, lu) {
+    const { error } = await supabase.rpc('pl_admin_retour_lu', { p_id: r.id, p_lu: lu })
+    if (!error) setRetours((liste) => liste.map((x) => (x.id === r.id ? { ...x, lu } : x)))
+  }
+  const nonLus = (retours || []).filter((r) => !r.lu)
+  const affiches = tous ? retours || [] : nonLus
+  return (
+    <section className="panneau qg-carte qg-retours">
+      <div className="qg-retours-entete">
+        <h2>
+          Messages des usagers {nonLus.length > 0 && <span className="qg-pastille">{nonLus.length} nouveau{nonLus.length > 1 ? 'x' : ''}</span>}
+        </h2>
+        {retours && retours.length > nonLus.length && (
+          <button type="button" className="lien-action" onClick={() => setTous((v) => !v)}>
+            {tous ? 'Seulement les nouveaux' : 'Voir aussi les lus'}
+          </button>
+        )}
+      </div>
+      {retours === null ? (
+        <p className="note">Roule le SQL des messages dans Supabase pour les recevoir ici.</p>
+      ) : affiches.length === 0 ? (
+        <p className="note">Aucun nouveau message. Les usagers écrivent depuis Menu, puis « Signaler un bug ou une idée ».</p>
+      ) : (
+        <ul className="qg-retours-liste">
+          {affiches.map((r) => (
+            <li key={r.id} className={r.lu ? 'lu' : ''}>
+              <div className="qg-retour-tete">
+                <b>{TYPES_RETOUR[r.type] || r.type}</b>
+                <span>{r.pseudo || 'Usager'}</span>
+                {r.courriel && (
+                  <a className="discret" href={`mailto:${r.courriel}`}>
+                    {r.courriel}
+                  </a>
+                )}
+                <span className="discret qg-retour-quand">{heure(r.quand)}</span>
+              </div>
+              <p className="qg-retour-message">{r.message}</p>
+              <div className="qg-retour-pied">
+                <span className="discret">{[r.page, r.appareil?.split(',')[0]].filter(Boolean).join(' · ')}</span>
+                <button type="button" className="lien-action" onClick={() => marquer(r, !r.lu)}>
+                  {r.lu ? 'Remettre en nouveau' : 'Marquer comme lu'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

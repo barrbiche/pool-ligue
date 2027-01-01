@@ -345,4 +345,12 @@ do $$ declare v uuid; begin
   assert (select type from pl_pools where id = v) = 'complet', 'pool saison + séries';
 end $$;
 select pg_temp.doit_echouer($$select pl_creer_pool('Mon pool', 'autre', array['MTL'])$$, 'Type de pool inconnu');
+-- Messages des usagers
+set role authenticated;
+select pg_temp.comme('aaaaaaaa-0000-0000-0000-000000000001');
+select pl_envoyer_retour('bug', 'Le bouton ne marche pas', '/pools', 'iPhone');
+select pg_temp.doit_echouer($$select pl_envoyer_retour('bug', 'a')$$, 'quelques mots');
+select pg_temp.doit_echouer($$select pl_envoyer_retour('spam', 'allo allo')$$, 'Type de message inconnu');
+select pg_temp.doit_echouer($$select * from pl_admin_retours()$$, 'Réservé à l''admin');
+do $$ begin assert (select count(*) from pl_retours) = 0, 'les messages restent cachés'; end $$;
 select 'SCÉNARIO RÉUSSI' as resultat;

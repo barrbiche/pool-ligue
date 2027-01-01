@@ -30,7 +30,7 @@ const PANNEAU_EN_BAS = ['scores', 'classement']
 // Sur cellulaire (connecté), le menu du bas garde 4 pages + Menu, qui ouvre
 // le menu complet; ces pages-là y sont.
 const SEULEMENT_ORDI = ['classement']
-const PAGES_DU_MENU = ['classement', 'confidentialite']
+const PAGES_DU_MENU = ['classement', 'confidentialite', 'ecris-nous']
 
 export default function Coquille({ page, moi, children }) {
   const panneau = AVEC_PANNEAU.includes(page)

@@ -2,7 +2,7 @@
 self.addEventListener('push', (event) => {
   const data = event.data ? event.data.json() : {}
   event.waitUntil(
-    self.registration.showNotification(data.titre || 'Pool Ligue', {
+    self.registration.showNotification(data.titre || 'Pick du soir', {
       body: data.corps || '',
       icon: '/icon-192.png',
       data: { url: data.url || '/' },

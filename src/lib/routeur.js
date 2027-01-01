@@ -35,6 +35,7 @@ export function lireRoute(cheminComplet) {
   if (chemin === '/creer') return { page: 'creer' }
   if (chemin === '/blesses') return { page: 'blesses' }
   if (chemin === '/qg') return { page: 'qg' }
+  if (chemin === '/ecris-nous') return { page: 'ecris-nous' }
   if (chemin === '/confidentialite') return { page: 'confidentialite' }
   if (chemin === '/pools') return { page: 'pools' }
   if (chemin === '/scores') return { page: 'scores' }

@@ -12,6 +12,7 @@ import CreerPool from './composants/CreerPool'
 import Rejoindre from './composants/Rejoindre'
 import Pool from './composants/Pool'
 import Coquille from './composants/Coquille'
+import EcrisNous from './composants/EcrisNous'
 import Joueurs from './composants/Joueurs'
 import { PageJoueur } from './composants/FicheJoueur'
 import CeSoir from './composants/CeSoir'
@@ -132,6 +133,8 @@ export default function App() {
       page = <Pool key={route.id} poolId={route.id} session={session} profil={profil} />
     } else if (route.page === 'qg') {
       page = <QuartierGeneral moi={session.user.id} />
+    } else if (route.page === 'ecris-nous') {
+      page = <EcrisNous />
     } else if (route.page === 'creer') {
       page = <CreerPool />
     } else if (route.page === 'pools') {

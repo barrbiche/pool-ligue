@@ -9,7 +9,7 @@ export const ADSENSE_CLIENT = 'ca-pub-8930239787504104'
 // Identifiants des blocs d'annonces (AdSense > Annonces > Par bloc
 // d'annonces). Un seul bloc « display » responsive peut servir partout.
 export const BLOCS = {
-  bandeau: '3919024004', // « Pool Ligue », sous le contenu des pages ouvertes
+  bandeau: '3919024004', // « Pick du soir », sous le contenu des pages ouvertes
   panneau: '', // panneau d'infos à droite, sur grand écran (vide : même bloc)
 }
 

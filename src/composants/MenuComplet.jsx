@@ -116,6 +116,7 @@ function ContenuMenu({ moi, aller }) {
           <>
             <div className="menu-notif"><BoutonNotifications /></div>
             <InstallerApp />
+            <Lien chemin="/ecris-nous" titre="Signaler un bug ou une idée" valeur="Bêta" aller={aller} />
             {admin && <Lien chemin="/qg" titre="Quartier général" valeur="Admin" aller={aller} />}
             <Lien chemin="/confidentialite" titre="Confidentialité" aller={aller} />
             <button type="button" className="menu-lien menu-deconnexion" onClick={() => supabase.auth.signOut()}>

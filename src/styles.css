@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Pool Ligue — la glace, le tableau indicateur, la lumière du but.
+   Pick du soir — la glace, le tableau indicateur, la lumière du but.
    Clair : glace d'aréna. Sombre : aréna le soir, lumières baissées.
    Le tableau indicateur reste toujours noir, comme dans un vrai aréna.
    ========================================================================== */
@@ -8424,4 +8424,150 @@ button.banniere {
 }
 .saisie-code-aide {
   margin-top: 0.6rem;
+}
+
+/* « Bêta » à côté du nom du site */
+.marque::after {
+  content: 'Bêta';
+  display: inline-block;
+  margin-left: 0.45em;
+  padding: 0.18em 0.5em;
+  border-radius: 999px;
+  vertical-align: 0.35em;
+  font-family: var(--f-texte, inherit);
+  font-size: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: #1a1300;
+  background: var(--or);
+}
+
+/* Écris-nous */
+.ecris-nous {
+  max-width: 40rem;
+}
+.ecris-nous-intro,
+.ecris-nous-merci {
+  color: var(--encre-2);
+  line-height: 1.5;
+  margin: 0.2rem 0 1.2rem;
+}
+.ecris-nous-types {
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 1rem;
+}
+@media (min-width: 640px) {
+  .ecris-nous-types {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.ecris-nous-type {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--encre);
+  font: inherit;
+  cursor: pointer;
+}
+.ecris-nous-type .discret {
+  font-size: 0.82rem;
+}
+.ecris-nous-type.actif {
+  border-color: var(--bleu);
+  background: rgba(106, 166, 255, 0.12);
+}
+.ecris-nous-champ {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.ecris-nous-champ textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.75rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--encre);
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.45;
+  resize: vertical;
+}
+.ecris-nous-compte {
+  justify-self: end;
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+/* Quartier général : messages des usagers */
+.qg-retours {
+  grid-column: 1 / -1;
+}
+.qg-retours-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.qg-pastille {
+  margin-left: 0.4rem;
+  padding: 0.1em 0.55em;
+  border-radius: 999px;
+  font-size: 0.7em;
+  vertical-align: 0.15em;
+  color: #fff;
+  background: var(--rouge);
+}
+.qg-retours-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.qg-retours-liste li {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.qg-retours-liste li.lu {
+  opacity: 0.55;
+}
+.qg-retour-tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+.qg-retour-quand {
+  margin-left: auto;
+}
+.qg-retour-message {
+  margin: 0.45rem 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.qg-retour-pied {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.82rem;
+}
+.lien-action {
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: #8cc4ff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }

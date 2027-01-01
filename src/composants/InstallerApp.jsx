@@ -39,7 +39,7 @@ function SurTonCell({ variante }) {
       <div className="installer-banniere sur-cell">
         <CodeQR taille={88} />
         <div>
-          <b>Pool Ligue marche super bien sur ton cell</b>
+          <b>Pick du soir marche super bien sur ton cell</b>
           <span className="discret">
             C’est une web app : scanne le code avec ta caméra, puis ajoute-la à ton écran d’accueil. Elle s’ouvre comme une
             vraie app, avec les notifications.
@@ -54,14 +54,14 @@ function SurTonCell({ variante }) {
   return (
     <>
       <button type="button" className="menu-lien" onClick={() => setOuvert(true)}>
-        <span className="menu-lien-titre">Pool Ligue sur ton cell</span>
+        <span className="menu-lien-titre">Pick du soir sur ton cell</span>
       </button>
       <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre="Sur ton cell">
         <div className="sur-cell-feuille">
           <CodeQR taille={200} />
           <p>
             Le site marche très bien sur cell : c’est une web app. Scanne ce code avec la caméra de ton téléphone, puis
-            ajoute Pool Ligue à ton écran d’accueil.
+            ajoute Pick du soir à ton écran d’accueil.
           </p>
         </div>
       </Feuille>
@@ -75,7 +75,7 @@ function CodeQR({ taille }) {
     if (canvas.current)
       QRCode.toCanvas(canvas.current, window.location.origin, { width: taille, margin: 1, color: { dark: '#0b1220', light: '#ffffff' } })
   }, [taille])
-  return <canvas ref={canvas} className="sur-cell-qr" aria-label="Code QR pour ouvrir Pool Ligue sur ton cell" />
+  return <canvas ref={canvas} className="sur-cell-qr" aria-label="Code QR pour ouvrir Pick du soir sur ton cell" />
 }
 
 function InstallerCell({ variante }) {
@@ -107,7 +107,7 @@ function InstallerCell({ variante }) {
         <div className="installer-banniere">
           <img src="/icon-192.png" alt="" width="40" height="40" />
           <div>
-            <b>Pool Ligue sur ton écran d’accueil</b>
+            <b>Pick du soir sur ton écran d’accueil</b>
             <span className="discret">S’ouvre comme une app, en un toucher.</span>
           </div>
           <button type="button" className="bouton-principal" onClick={installer}>
