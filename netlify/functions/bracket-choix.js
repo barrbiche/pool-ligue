@@ -1,8 +1,8 @@
 // Enregistrer sa prédiction pour une série : POST { pool_id, lettre, gagnant, matchs }.
 // Vérifie auprès de la LNH que la série n'est pas commencée (c'est pour ça
 // que l'écriture passe ici et pas directement par Supabase).
-import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from './_commun.js'
-import { chargerBracket, validerPrediction } from './_bracket.js'
+import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
+import { chargerBracket, validerPrediction } from '../lib/bracket.js'
 
 export async function enregistrerPrediction({ supabase, user, corps, lire, maintenant = new Date() }) {
   if (!user) return { statut: 401, erreur: 'Connecte-toi pour prédire.' }

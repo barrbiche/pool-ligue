@@ -2,12 +2,12 @@
 // chose à faire et s'arrête tout de suite sinon : pas d'appel à la LNH les
 // jours et les heures sans match. Remplace creer-matchs, calculer-points,
 // auto-assigner et rappels, qui sont maintenant appelés d'ici.
-import { envoyerPush, fetchJson, json, supabaseAdmin } from './_commun.js'
+import { envoyerPush, fetchJson, json, supabaseAdmin } from '../lib/commun.js'
 import { synchroniserMatchs } from './creer-matchs.js'
 import { calculerPoints } from './calculer-points.js'
 import { assignerChoix } from './auto-assigner.js'
 import { envoyerRappels } from './rappels.js'
-import { calculerProvince } from './_province.js'
+import { calculerProvince } from '../lib/province.js'
 
 // L'horaire (toutes les 15 minutes) est dans netlify.toml.
 

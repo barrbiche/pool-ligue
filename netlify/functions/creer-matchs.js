@@ -12,8 +12,8 @@ import {
   recalculerOrdres,
   supabaseAdmin,
   urls,
-} from './_commun.js'
-import { ABBREVS } from './_equipes.js'
+} from '../lib/commun.js'
+import { ABBREVS } from '../lib/equipes.js'
 
 // Appelé par le cron « orchestre » (plus de planification à part).
 

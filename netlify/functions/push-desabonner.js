@@ -1,5 +1,5 @@
 // Retire l'abonnement aux notifications d'un appareil (ou de tous, sans endpoint).
-import { SANS_CACHE, json, lireCorps, supabaseAdmin, utilisateurConnecte } from './_commun.js'
+import { SANS_CACHE, json, lireCorps, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST seulement.' }, SANS_CACHE)

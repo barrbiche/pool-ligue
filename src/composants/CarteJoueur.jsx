@@ -1,4 +1,4 @@
-import { equipe } from '../../netlify/functions/_equipes.js'
+import { equipe } from '../../netlify/lib/equipes.js'
 import { POSITIONS } from '../lib/format'
 import { naviguer } from '../lib/routeur'
 import { LogoEquipe, Photo } from './Pastilles'

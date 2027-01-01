@@ -1,6 +1,6 @@
 // Appelé par le site juste après la création d'un pool (ou quand quelqu'un le
 // rejoint) : crée ses matchs à venir tout de suite, sans attendre le cron.
-import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from './_commun.js'
+import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
 import { synchroniserMatchs } from './creer-matchs.js'
 
 export async function handler(event) {

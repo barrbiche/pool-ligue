@@ -1,6 +1,6 @@
 // Le bracket des séries d'une saison. ?saison=20262027. Cache 5 min.
-import { SANS_CACHE, fetchJson, json, saisonEnCours } from './_commun.js'
-import { chargerBracket } from './_bracket.js'
+import { SANS_CACHE, fetchJson, json, saisonEnCours } from '../lib/commun.js'
+import { chargerBracket } from '../lib/bracket.js'
 
 const CACHE_5_MIN = { 'Cache-Control': 'public, max-age=60', 'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' }
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { abbrevLnh, normaliserBlessures } from '../netlify/functions/blessures-lnh.js'
 import { calculerForme, derniersMatchs } from '../netlify/functions/forme.js'
-import { normaliserSerie, validerPrediction, chargerBracket } from '../netlify/functions/_bracket.js'
+import { normaliserSerie, validerPrediction, chargerBracket } from '../netlify/lib/bracket.js'
 import { enregistrerPrediction } from '../netlify/functions/bracket-choix.js'
 import { etatForme, indexBlessures, texteBlessure, trouverBlessure } from '../src/lib/joueursInfos.js'
 import { manchettes } from '../src/lib/une.js'
@@ -200,7 +200,7 @@ test('orchestre : ne fait rien quand aucun match n’est proche', async () => {
 })
 
 test('province : choix vérifié auprès de la LNH, verrouillé après le début', async () => {
-  const { enregistrerChoixProvince, calculerProvince } = await import('../netlify/functions/_province.js')
+  const { enregistrerChoixProvince, calculerProvince } = await import('../netlify/lib/province.js')
   const lire = async (url) => {
     if (url.includes('/landing')) return { startTimeUTC: '2026-12-23T00:00:00Z', gameState: 'FUT', gameDate: '2026-12-22', season: 20262027, awayTeam: { abbrev: 'TOR' }, homeTeam: { abbrev: 'MTL' } }
     if (url.includes('/roster/MTL')) return { forwards: [{ id: 8480018, firstName: { default: 'Nick' }, lastName: { default: 'Suzuki' } }], defensemen: [] }
@@ -225,7 +225,7 @@ test('province : choix vérifié auprès de la LNH, verrouillé après le début
   const pasLa = await enregistrerChoixProvince({ supabase, user: { id: 'a' }, corps: { nhl_game_id: 1, joueur_nhl_id: 999 }, lire, maintenant: avant })
   assert.match(pasLa.erreur, /ne joue pas/)
   // 12 matchs ce soir : le match 1 n'est pas dans le tirage des 5.
-  const { matchsDuSoir } = await import('../netlify/functions/_pointage.js')
+  const { matchsDuSoir } = await import('../netlify/lib/pointage.js')
   soir = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
   const tirage = matchsDuSoir('2026-12-22', soir)
   assert.equal(tirage.length, 5)
@@ -327,7 +327,7 @@ test('quartier général : liste les problèmes', () => {
   assert.match(p[0], /robot/)
 })
 
-import { calculerPointage, bonusPronostic, rangsAvantApres, phraseRang, reglesPointage } from '../netlify/functions/_commun.js'
+import { calculerPointage, bonusPronostic, rangsAvantApres, phraseRang, reglesPointage } from '../netlify/lib/commun.js'
 
 test('pointage choisi par le créateur', () => {
   const defaut = { but: 2, passe: 1, but_an: 1, passe_an: 0.5, but_dn: 2, passe_dn: 1, but_gagnant: 1, chapeau: 3, devine: 2 }
@@ -356,7 +356,7 @@ test('résumé du soir : rang avant et après le match', () => {
 })
 
 test('province : bonus AN, DN, but gagnant et tour du chapeau', async () => {
-  const { detailProvince, butGagnant, pointsProvince } = await import('../netlify/functions/_pointage.js')
+  const { detailProvince, butGagnant, pointsProvince } = await import('../netlify/lib/pointage.js')
   const but = (equipe, joueur, force = 'ev', passes = [], type_periode = 'REG') => ({ equipe, joueur_id: joueur, force, passes: passes.map((id) => ({ id })), type_periode })
   // MTL 3, TOR 2 : le 3e but de MTL est le gagnant.
   const buts = [
@@ -382,7 +382,7 @@ test('province : bonus AN, DN, but gagnant et tour du chapeau', async () => {
 })
 
 test('province : joker x2, 2 par saison, verrouillé au début du match', async () => {
-  const { basculerJokerProvince } = await import('../netlify/functions/_province.js')
+  const { basculerJokerProvince } = await import('../netlify/lib/province.js')
   const faux = ({ choix, autres }) => {
     const maj = []
     const chaine = (r) => {
@@ -421,7 +421,7 @@ test('province : joker x2, 2 par saison, verrouillé au début du match', async 
 })
 
 test('province : 5 matchs du soir, le même tirage pour tous', async () => {
-  const { matchsDuSoir } = await import('../netlify/functions/_pointage.js')
+  const { matchsDuSoir } = await import('../netlify/lib/pointage.js')
   const ids = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   const a = matchsDuSoir('2026-12-26', ids)
   assert.equal(a.length, 5)
@@ -431,7 +431,7 @@ test('province : 5 matchs du soir, le même tirage pour tous', async () => {
 })
 
 test('province : pointage deviné validé (pas d\'égalité, match du tirage, pas commencé)', async () => {
-  const { enregistrerPronoProvince } = await import('../netlify/functions/_province.js')
+  const { enregistrerPronoProvince } = await import('../netlify/lib/province.js')
   const lire = async (url) => {
     if (url.includes('/landing')) return { startTimeUTC: '2026-12-23T00:00:00Z', gameState: 'FUT', gameDate: '2026-12-22', season: 20262027 }
     if (url.includes('/score/')) return { games: [{ id: 1 }, { id: 2 }] }

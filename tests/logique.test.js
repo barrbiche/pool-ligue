@@ -12,7 +12,7 @@ import {
   recalculerOrdres,
   serieDecidee,
   statsDuBoxscore,
-} from '../netlify/functions/_commun.js'
+} from '../netlify/lib/commun.js'
 import { candidatsEquipe, joueurAAssigner } from '../netlify/functions/auto-assigner.js'
 
 const MAINTENANT = new Date('2026-12-18T15:00:00Z')

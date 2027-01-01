@@ -1,7 +1,7 @@
 // Appelé par le site juste après un choix : prévient tout de suite la
 // personne suivante que c'est son tour (si le match est dans les 48 h; plus
 // loin, le cron des rappels s'en charge le jour même).
-import { SANS_CACHE, envoyerPush, json, lireCorps, prochainAChoisir, supabaseAdmin, utilisateurConnecte } from './_commun.js'
+import { SANS_CACHE, envoyerPush, json, lireCorps, prochainAChoisir, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
 import { messageTour } from './rappels.js'
 
 export async function handler(event) {

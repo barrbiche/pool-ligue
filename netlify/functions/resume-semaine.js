@@ -1,6 +1,6 @@
 // Cron : le lundi matin, chaque membre reçoit le résumé de sa semaine dans
 // ses pools actifs (points, rang, meilleur choix), par notification.
-import { envoyerPush, supabaseAdmin } from './_commun.js'
+import { envoyerPush, supabaseAdmin } from '../lib/commun.js'
 
 // L'horaire (lundi 9 h 07) est dans netlify.toml.
 

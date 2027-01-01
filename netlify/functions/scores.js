@@ -1,7 +1,7 @@
 // Les matchs d'une journée avec pointage, période, temps qui reste, tirs et
 // buts (marqueur et passeurs). ?date=AAAA-MM-JJ (sinon aujourd'hui).
 // Pendant les matchs, la réponse est gardée 20 s seulement.
-import { SANS_CACHE, fetchJson, json } from './_commun.js'
+import { SANS_CACHE, fetchJson, json } from '../lib/commun.js'
 
 const texte = (v) => (v && typeof v === 'object' ? v.fr || v.default || '' : v || '')
 

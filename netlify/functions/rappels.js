@@ -8,7 +8,7 @@ import {
   libelleMatch,
   prochainAChoisir,
   supabaseAdmin,
-} from './_commun.js'
+} from '../lib/commun.js'
 
 // Appelé par le cron « orchestre » (plus de planification à part).
 

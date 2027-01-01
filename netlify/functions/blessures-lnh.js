@@ -1,7 +1,7 @@
 // Blessures de toute la LNH. Source non officielle (ESPN) : best-effort, on
 // l'affiche comme une indication, jamais comme un blocage. Cache 30 min.
-import { SANS_CACHE, fetchJson, json } from './_commun.js'
-import { ABBREVS } from './_equipes.js'
+import { SANS_CACHE, fetchJson, json } from '../lib/commun.js'
+import { ABBREVS } from '../lib/equipes.js'
 
 const SOURCE = 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries'
 const CACHE_30_MIN = { 'Cache-Control': 'public, max-age=300', 'Netlify-CDN-Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600' }

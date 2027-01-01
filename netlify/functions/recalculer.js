@@ -1,6 +1,6 @@
 // Bouton du créateur : recalcule tout de suite les points des matchs finis
 // de son pool (après avoir corrigé un choix), sans attendre le cron.
-import { SANS_CACHE, envoyerPush, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from './_commun.js'
+import { SANS_CACHE, envoyerPush, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
 import { calculerPoints } from './calculer-points.js'
 import { remettreOrdresAJour } from './creer-matchs.js'
 

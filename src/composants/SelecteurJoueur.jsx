@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { lireFonction } from '../lib/api'
-import { equipe as infoEquipe } from '../../netlify/functions/_equipes.js'
+import { equipe as infoEquipe } from '../../netlify/lib/equipes.js'
 import { Feuille } from './Effets'
 import { PastilleEquipe, Photo } from './Pastilles'
 import FicheJoueur from './FicheJoueur'

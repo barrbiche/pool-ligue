@@ -13,8 +13,8 @@ import {
   matchTermine,
   statsDuBoxscore,
   urls,
-} from './_commun.js'
-import { butsDeLApi, detailProvince } from './_pointage.js'
+} from '../lib/commun.js'
+import { butsDeLApi, detailProvince } from '../lib/pointage.js'
 
 // Appelé par le cron « orchestre » (plus de planification à part).
 

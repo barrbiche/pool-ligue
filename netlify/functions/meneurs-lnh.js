@@ -1,5 +1,5 @@
 // Les 50 meilleurs pointeurs de la LNH (saison, ou séries avec ?type=series).
-import { CACHE_15_MIN, SANS_CACHE, fetchJson, json, saisonEnCours } from './_commun.js'
+import { CACHE_15_MIN, SANS_CACHE, fetchJson, json, saisonEnCours } from '../lib/commun.js'
 import { chargerPatineurs } from './joueurs-lnh.js'
 
 export async function handler(event) {

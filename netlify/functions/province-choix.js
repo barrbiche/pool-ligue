@@ -1,8 +1,8 @@
 // Pool de la province : POST { nhl_game_id, joueur_nhl_id } pour choisir son joueur du soir,
 // { action: 'joker', jour, nhl_game_id, joker: true|false } pour jouer ou retirer son joker x2,
 // ou { action: 'prono', nhl_game_id, score_vis, score_dom } pour deviner le pointage d'un match.
-import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from './_commun.js'
-import { basculerJokerProvince, enregistrerChoixProvince, enregistrerPronoProvince } from './_province.js'
+import { SANS_CACHE, fetchJson, json, lireCorps, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
+import { basculerJokerProvince, enregistrerChoixProvince, enregistrerPronoProvince } from '../lib/province.js'
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST seulement.' }, SANS_CACHE)

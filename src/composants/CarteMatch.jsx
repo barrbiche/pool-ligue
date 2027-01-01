@@ -1,4 +1,4 @@
-import { couleurSurFonce, equipe } from '../../netlify/functions/_equipes.js'
+import { couleurSurFonce, equipe } from '../../netlify/lib/equipes.js'
 import { etatMatch, estEnDirect, estFini } from '../lib/direct'
 import { heure } from '../lib/temps'
 import { LogoEquipe } from './Pastilles'

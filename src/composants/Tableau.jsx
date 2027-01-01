@@ -1,5 +1,5 @@
 import { decompte, jour, heure, useMaintenant } from '../lib/temps'
-import { equipe } from '../../netlify/functions/_equipes.js'
+import { equipe } from '../../netlify/lib/equipes.js'
 import { PastilleEquipe } from './Pastilles'
 import { etatMatch, estEnDirect, estFini } from '../lib/direct'
 

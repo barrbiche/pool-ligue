@@ -1,7 +1,7 @@
 // Quartier général : vérifie que les sources du site répondent (API de la
 // LNH, blessés ESPN, base de données). Réservé à l'admin, appelé seulement
 // quand l'admin ouvre la page.
-import { SANS_CACHE, json, supabaseAdmin, utilisateurConnecte } from './_commun.js'
+import { SANS_CACHE, json, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
 
 async function tester(nom, f) {
   const debut = Date.now()

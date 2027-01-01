@@ -1,7 +1,7 @@
 // Cron : quelqu'un a manqué son délai pour choisir? On lui donne son joueur
 // du match précédent (s'il joue encore pour une équipe du match et qu'il est
 // libre), sinon le meilleur pointeur encore libre. Le suivant garde son délai.
-import { fetchJson, heureLimite, json, parLots, pasMinutes, supabaseAdmin, urls } from './_commun.js'
+import { fetchJson, heureLimite, json, parLots, pasMinutes, supabaseAdmin, urls } from '../lib/commun.js'
 
 // Appelé par le cron « orchestre » (plus de planification à part).
 

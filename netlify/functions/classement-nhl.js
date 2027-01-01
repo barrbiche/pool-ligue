@@ -1,5 +1,5 @@
 // Classement complet de la LNH (32 équipes), avec division et conférence.
-import { CACHE_15_MIN, SANS_CACHE, fetchJson, json, urls } from './_commun.js'
+import { CACHE_15_MIN, SANS_CACHE, fetchJson, json, urls } from '../lib/commun.js'
 
 const DIVISIONS = { Atlantic: 'Atlantique', Metropolitan: 'Métropolitaine', Central: 'Centrale', Pacific: 'Pacifique' }
 const CONFERENCES = { Eastern: 'Est', Western: 'Ouest' }

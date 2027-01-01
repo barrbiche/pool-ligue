@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { lireFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { POSITIONS_COURT, deuxDecimales, minutes, plusMoins, pourcentage } from '../lib/format'
-import { EQUIPES } from '../../netlify/functions/_equipes.js'
+import { EQUIPES } from '../../netlify/lib/equipes.js'
 import { LogoEquipe, Photo } from './Pastilles'
 
 // Colonnes du tableau. « cell » = visible aussi sur cellulaire.

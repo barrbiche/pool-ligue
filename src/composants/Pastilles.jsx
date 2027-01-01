@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { equipe, texteSur } from '../../netlify/functions/_equipes.js'
+import { equipe, texteSur } from '../../netlify/lib/equipes.js'
 
 // Logo officiel de l'équipe sur un médaillon couleur glace (les logos de la
 // LNH sont faits pour un fond pâle). Si l'image ne charge pas : l'abréviation.

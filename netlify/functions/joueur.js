@@ -1,6 +1,6 @@
 // Fiche complète d'un joueur : bio, saison en cours, carrière, saison par
 // saison et journal des matchs. ?id=8480018
-import { CACHE_15_MIN, SANS_CACHE, fetchJson, json } from './_commun.js'
+import { CACHE_15_MIN, SANS_CACHE, fetchJson, json } from '../lib/commun.js'
 
 const API = 'https://api-web.nhle.com/v1'
 

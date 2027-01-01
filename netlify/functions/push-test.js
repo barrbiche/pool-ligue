@@ -1,5 +1,5 @@
 // Envoie une notification d'essai à la personne connectée (juste après l'activation).
-import { SANS_CACHE, envoyerPush, json, supabaseAdmin, utilisateurConnecte } from './_commun.js'
+import { SANS_CACHE, envoyerPush, json, supabaseAdmin, utilisateurConnecte } from '../lib/commun.js'
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST seulement.' }, SANS_CACHE)

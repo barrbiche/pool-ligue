@@ -1,7 +1,7 @@
 // Forme des joueurs : leurs points dans les 5 derniers matchs de leur
 // équipe (saison en cours). ?equipes=MTL,TOR (4 équipes au plus). Cache 1 h.
-import { SANS_CACHE, fetchJson, json, matchTermine, parLots, saisonEnCours, statsDuBoxscore, urls } from './_commun.js'
-import { ABBREVS } from './_equipes.js'
+import { SANS_CACHE, fetchJson, json, matchTermine, parLots, saisonEnCours, statsDuBoxscore, urls } from '../lib/commun.js'
+import { ABBREVS } from '../lib/equipes.js'
 
 const CACHE_1_H = { 'Cache-Control': 'public, max-age=600', 'Netlify-CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' }
 export const NB_MATCHS = 5

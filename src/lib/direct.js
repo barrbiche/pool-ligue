@@ -1,4 +1,4 @@
-import { detailProvince, reglesPointage } from '../../netlify/functions/_pointage.js'
+import { detailProvince, reglesPointage } from '../../netlify/lib/pointage.js'
 // Points provisoires d'un joueur pendant un match (avant le calcul officiel) :
 // mêmes règles que le pool, à partir des buts du match en direct.
 // Les buts en tirs de barrage (période SO) ne comptent pas.

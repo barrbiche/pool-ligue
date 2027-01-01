@@ -2,8 +2,8 @@
 // Joueurs. ?type=series pour les séries. On lit les stats des 32 équipes sur
 // api-web.nhle.com (la même API que le reste du site) : l'ancienne API des
 // statistiques refuse maintenant les requêtes (HTTP 400). Cache 30 min.
-import { SANS_CACHE, fetchJson, json, parLots, saisonEnCours } from './_commun.js'
-import { ABBREVS } from './_equipes.js'
+import { SANS_CACHE, fetchJson, json, parLots, saisonEnCours } from '../lib/commun.js'
+import { ABBREVS } from '../lib/equipes.js'
 
 const texte = (v) => (v && typeof v === 'object' ? v.default || '' : v || '')
 

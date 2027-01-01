@@ -3,13 +3,13 @@ import { supabase, messageErreur } from '../lib/supabase'
 import { appelFonction, lireFonction } from '../lib/api'
 import { naviguer } from '../lib/routeur'
 import { jourCourt, pasMinutes } from '../lib/temps'
-import { EQUIPES, equipe } from '../../netlify/functions/_equipes.js'
+import { EQUIPES, equipe } from '../../netlify/lib/equipes.js'
 import { useEffets } from './Effets'
 import { PastilleEquipe, PastilleMembre } from './Pastilles'
 import BoutonNotifications from './BoutonNotifications'
 import Inviter from './Inviter'
 import SelecteurJoueur from './SelecteurJoueur'
-import { POINTAGE_DEFAUT, reglesPointage } from '../../netlify/functions/_pointage.js'
+import { POINTAGE_DEFAUT, reglesPointage } from '../../netlify/lib/pointage.js'
 
 export default function OngletPool({ donnees, moi, createur, recharger }) {
   const { pool, membres } = donnees

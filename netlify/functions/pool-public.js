@@ -1,7 +1,7 @@
 // La page publique d'un pool : ?lien=xxxxxxxxxx (activé par le créateur).
 // On ne renvoie que des pseudos, des couleurs et des points : aucun
 // identifiant de compte, aucun courriel, jamais le code d'invitation.
-import { SANS_CACHE, json, supabaseAdmin } from './_commun.js'
+import { SANS_CACHE, json, supabaseAdmin } from '../lib/commun.js'
 
 const CACHE_5_MIN = { 'Cache-Control': 'public, max-age=60', 'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' }
 const COLONNES_RESULTAT = ['match_id', 'user_id', 'points', 'buts', 'passes', 'tour_chapeau', 'bonus', 'joker', 'joueur_nhl_id', 'joueur_nom']

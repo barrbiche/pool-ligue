@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { EQUIPES } from '../../netlify/functions/_equipes.js'
+import { EQUIPES } from '../../netlify/lib/equipes.js'
 import { NOM_SITE } from '../lib/marque'
 import ListeBlesses from './Blesses'
 

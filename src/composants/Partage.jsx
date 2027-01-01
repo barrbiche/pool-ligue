@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NOM_SITE } from '../lib/marque'
-import { equipe } from '../../netlify/functions/_equipes.js'
+import { equipe } from '../../netlify/lib/equipes.js'
 import { useEffets } from './Effets'
 import { lireFonction } from '../lib/api'
 import { pts } from '../lib/format'

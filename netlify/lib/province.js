@@ -1,6 +1,6 @@
 // Pool de la province : enregistrer le choix du soir et noter les matchs finis.
-import { dateMontreal, matchTermine, statsDuBoxscore, urls } from './_commun.js'
-import { butsDeLApi, detailProvince, matchsDuSoir, MATCHS_PROVINCE, pointsProvince } from './_pointage.js'
+import { dateMontreal, matchTermine, statsDuBoxscore, urls } from './commun.js'
+import { butsDeLApi, detailProvince, matchsDuSoir, MATCHS_PROVINCE, pointsProvince } from './pointage.js'
 
 const nomComplet = (j) => `${j.firstName?.default || ''} ${j.lastName?.default || ''}`.trim()
 

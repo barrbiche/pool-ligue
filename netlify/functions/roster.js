@@ -1,8 +1,8 @@
 // Alignement actuel d'une équipe (patineurs seulement : les gardiens ne
 // rapportent pas de points dans le pool), du meilleur pointeur de la saison
 // au pire. Mis en cache 15 min par le réseau de Netlify.
-import { CACHE_15_MIN, SANS_CACHE, fetchJson, json, urls } from './_commun.js'
-import { ABBREVS } from './_equipes.js'
+import { CACHE_15_MIN, SANS_CACHE, fetchJson, json, urls } from '../lib/commun.js'
+import { ABBREVS } from '../lib/equipes.js'
 
 export async function handler(event) {
   const equipe = String(event.queryStringParameters?.equipe || '').toUpperCase()

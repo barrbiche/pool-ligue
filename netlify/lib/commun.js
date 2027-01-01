@@ -288,7 +288,7 @@ export function prochainAChoisir(ordre, idsAyantChoisi) {
 // valeurs (pl_pools.pointage); ça s'applique aux matchs calculés ensuite.
 // ---------------------------------------------------------------------------
 
-import { POINTAGE_DEFAUT, pointsSelonRegles, reglesPointage } from './_pointage.js'
+import { POINTAGE_DEFAUT, pointsSelonRegles, reglesPointage } from './pointage.js'
 export { POINTAGE_DEFAUT, reglesPointage }
 
 // extra : { an, dn, pan, pdn, bg } (buts et passes en AN / DN, but gagnant).
