@@ -9,7 +9,7 @@ import { assignerChoix } from './auto-assigner.js'
 import { envoyerRappels } from './rappels.js'
 import { calculerProvince } from './_province.js'
 
-export const config = { schedule: '*/15 * * * *' }
+// L'horaire (toutes les 15 minutes) est dans netlify.toml.
 
 const H = 3600e3
 

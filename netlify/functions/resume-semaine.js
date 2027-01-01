@@ -2,7 +2,7 @@
 // ses pools actifs (points, rang, meilleur choix), par notification.
 import { envoyerPush, supabaseAdmin } from './_commun.js'
 
-export const config = { schedule: '7 14 * * 1' } // lundi 9 h 07 (heure de l'Est, hiver)
+// L'horaire (lundi 9 h 07) est dans netlify.toml.
 
 const rangFr = (n) => (n === 1 ? '1er' : `${n}e`)
 const SEMAINE_MS = 7 * 864e5

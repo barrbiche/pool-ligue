@@ -10,3 +10,12 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Le robot : toutes les 15 minutes (calcul des points, choix auto, synchro).
+# Déclaré ici : l'horaire écrit dans la fonction n'est pas lu pour ce format de fonction.
+[functions."orchestre"]
+  schedule = "*/15 * * * *"
+
+# Résumé de la semaine : lundi 9 h 07 (heure de l'Est, hiver).
+[functions."resume-semaine"]
+  schedule = "7 14 * * 1"
