@@ -24,15 +24,19 @@ export default function CreerPool() {
   const [type, setType] = useState('saison')
   const [equipes, setEquipes] = useState([])
   const [nbHasard, setNbHasard] = useState(0) // 0 = pas de tirage, tu choisis toi-même
-  // Tirage au hasard : remplace la sélection par nbHasard équipes.
+  // Tirage au hasard : ajoute nbHasard équipes parmi celles pas encore choisies
+  // (tes équipes choisies à la main restent).
+  const restantes = EQUIPES.length - equipes.length
   const tirer = () => {
-    if (nbHasard < 1) return
-    const melange = EQUIPES.map((e) => e.abbrev)
+    const n = Math.min(nbHasard, restantes)
+    if (n < 1) return
+    const melange = EQUIPES.map((e) => e.abbrev).filter((a) => !equipes.includes(a))
     for (let i = melange.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
       ;[melange[i], melange[j]] = [melange[j], melange[i]]
     }
-    setEquipes(melange.slice(0, nbHasard))
+    setEquipes([...equipes, ...melange.slice(0, n)])
+    setNbHasard(0)
     setErreur('')
   }
   const [erreur, setErreur] = useState('')
@@ -156,7 +160,7 @@ export default function CreerPool() {
             <div className="creer-hasard">
               <span className="creer-hasard-texte">
                 <b>Au hasard</b>
-                <span className="discret">Mets un nombre d’équipes et le site les tire pour toi. À 0, tu choisis toi-même.</span>
+                <span className="discret">Choisis tes équipes plus bas, pis ajoutes-en au hasard si tu veux. Les équipes tirées s’ajoutent à celles que t’as choisies.</span>
               </span>
               <div className="creer-hasard-actions">
                 <div className="pointage-compteur">
@@ -164,12 +168,12 @@ export default function CreerPool() {
                     −
                   </button>
                   <b>{nbHasard}</b>
-                  <button type="button" onClick={() => setNbHasard((n) => Math.min(EQUIPES.length, n + 1))} disabled={nbHasard >= EQUIPES.length} aria-label="Une équipe de plus">
+                  <button type="button" onClick={() => setNbHasard((n) => Math.min(restantes, n + 1))} disabled={nbHasard >= restantes} aria-label="Une équipe de plus">
                     +
                   </button>
                 </div>
                 <button type="button" className="bouton-secondaire" onClick={tirer} disabled={nbHasard < 1}>
-                  {nbHasard < 1 ? 'Pas de tirage' : `🎲 Tirer ${nbHasard} équipe${nbHasard > 1 ? 's' : ''}`}
+                  {nbHasard < 1 ? 'Pas de tirage' : `🎲 Ajouter ${nbHasard} au hasard`}
                 </button>
               </div>
             </div>
